@@ -2467,6 +2467,7 @@ module Didit
     module MessageAttemptChannel
       SMS: String
       WHATSAPP: String
+      TELEGRAM: String
       EMAIL: String
 
       VALUES: Array[String]
@@ -2495,6 +2496,7 @@ module Didit
     module MessageChannel
       SMS: String
       WHATSAPP: String
+      TELEGRAM: String
       EMAIL: String
 
       VALUES: Array[String]
@@ -2503,6 +2505,7 @@ module Didit
     module MessageChannelPriceChannel
       SMS: String
       WHATSAPP: String
+      TELEGRAM: String
       EMAIL: String
 
       VALUES: Array[String]
@@ -2518,6 +2521,7 @@ module Didit
     module MessageChannels
       SMS: String
       WHATSAPP: String
+      TELEGRAM: String
       EMAIL: String
 
       VALUES: Array[String]
@@ -2575,6 +2579,7 @@ module Didit
       OPTED_OUT: String
       EXPIRED: String
       TEMPLATE_REQUIRED: String
+      TELEGRAM_NOT_CONNECTED: String
       CHANNEL_UNAVAILABLE: String
       INSUFFICIENT_CREDITS: String
       RATE_LIMITED: String
@@ -13698,6 +13703,11 @@ module Didit
       def about: () -> String?
       def privacy_status: () -> String?
       def business_account: () -> bool?
+    end
+
+    class TelegramLink < Didit::Model
+      def url: () -> String
+      def expires_at: () -> Time
     end
 
     class TransactionDetail < Didit::Model

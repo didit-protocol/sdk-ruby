@@ -888,6 +888,34 @@ RSpec.describe Didit::Resources::Messages do
     exercise_readers(result)
   end
 
+  it "messages.telegram_links.create sends POST /v3/messages/telegram/links/" do
+    calls = stub_api(status: 201, body: <<~'JSON')
+      {
+        "url": "https://example.invalid/example_bot?start=example-token",
+        "expires_at": "2026-11-22T10:00:00Z"
+      }
+    JSON
+    result = client.messages.telegram_links.create(
+      to: "+447700900123",
+      expires_in: 86400
+    )
+    request = expect_api_request(
+      calls,
+      method: :post,
+      url: "https://verification.didit.me/v3/messages/telegram/links/",
+      query: [],
+      auth: :api_key,
+      accept: "application/json"
+    )
+    expect_json_body(request, {
+      "to" => "+447700900123",
+      "expires_in" => 86400
+    })
+    expect(result).to be_a(Didit::Types::TelegramLink)
+    expect(result.to_h).to eq(JSON.parse(calls.body, symbolize_names: true))
+    exercise_readers(result)
+  end
+
   it "messages.templates.delete sends DELETE /v3/messages/templates/{template_id}/" do
     calls = stub_api(status: 204, body: nil, content_type: nil)
     result = client.messages.templates.delete(

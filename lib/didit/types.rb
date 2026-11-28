@@ -1962,6 +1962,7 @@ module Didit
     autoload :SocialFootprintPlatformScope, "didit/types/components"
     autoload :SocialFootprintProfile, "didit/types/components"
     autoload :SocialFootprintProfilePrivacyStatus, "didit/types/components"
+    autoload :TelegramLink, "didit/types/components"
     autoload :TransactionDetail, "didit/types/components"
     autoload :TransactionDetailActionRequired, "didit/types/components"
     autoload :TransactionDetailActionRequiredType, "didit/types/components"
