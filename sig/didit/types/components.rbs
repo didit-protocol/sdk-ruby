@@ -3177,6 +3177,14 @@ module Didit
       VALUES: Array[String]
     end
 
+    module PhoneIntelligenceReachability
+      REACHABLE: String
+      UNREACHABLE: String
+      UNKNOWN: String
+
+      VALUES: Array[String]
+    end
+
     module PhoneIntelligenceReasonCodesDirection
       RISK: String
       TRUST: String
@@ -11027,6 +11035,7 @@ module Didit
       def phone_type_risk: () -> String?
       def phone_trust_index: () -> Float?
       def network_stability_index: () -> Float?
+      def reachability: () -> String?
       def is_disposable: () -> bool?
       def is_ported: () -> bool?
       def is_recently_ported: () -> bool?
@@ -11175,6 +11184,9 @@ module Didit
       def country_code: () -> String?
       def country_name: () -> String?
       def carrier: () -> Didit::Types::PhoneRiskResponsePhoneCarrier?
+      def original_carrier: () -> String?
+      def is_ported: () -> bool?
+      def is_valid: () -> bool?
       def is_disposable: () -> bool?
       def is_virtual: () -> bool?
       def verification_method: () -> String?

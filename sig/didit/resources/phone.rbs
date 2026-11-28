@@ -20,7 +20,7 @@ module Didit
       def stats: () -> Didit::Resources::Phone::Stats
       def verifications: () -> Didit::Resources::Phone::Verifications
       def voices: () -> Didit::Resources::Phone::Voices
-      def assess_risk: (phone_number: String, ?country_code: String, ?signals: Didit::Types::risk_signals, ?vendor_data: String, ?metadata: (Hash[String | Symbol, untyped])?, ?enable_social: bool, ?idempotency_key: String, ?request_options: Didit::request_options?) -> Didit::Types::PhoneRiskResponse
+      def assess_risk: (phone_number: String, ?tier: String, ?country_code: String, ?signals: Didit::Types::risk_signals, ?vendor_data: String, ?metadata: (Hash[String | Symbol, untyped])?, ?enable_social: bool, ?idempotency_key: String, ?request_options: Didit::request_options?) -> Didit::Types::PhoneRiskResponse
       def assess_risk_bulk: (file: Didit::upload, ?fields: Array[String], ?callback_url: String, ?idempotency_key: String, ?request_options: Didit::request_options?) -> Didit::Types::PhoneRiskBulkJob
       def check_code: (phone_number: String, code: String, ?duplicated_phone_number_action: String, ?disposable_number_action: String, ?voip_number_action: String, ?enable_enrichment: bool, ?phone_intelligence_score_action: String, ?phone_type_risk_action: String, ?recent_port_action: String, ?low_phone_trust_action: String, ?enable_social: bool, ?phone_no_social_presence_action: String, ?factor_id: String, ?verification_id: String, ?idempotency_key: String, ?request_options: Didit::request_options?) -> Didit::Types::PhoneVerificationCheckResponse
       def download_risk_bulk_results: (String job_id, ?request_options: Didit::request_options?) -> String
