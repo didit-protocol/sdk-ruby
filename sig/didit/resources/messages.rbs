@@ -9,6 +9,7 @@ module Didit
       def conversations: () -> Didit::Resources::Messages::Conversations
       def feedback: () -> Didit::Resources::Messages::Feedback
       def rules: () -> Didit::Resources::Messages::Rules
+      def telegram_links: () -> Didit::Resources::Messages::TelegramLinks
       def templates: () -> Didit::Resources::Messages::Templates
       def cancel: (String message_id, ?request_options: Didit::request_options?) -> Didit::Types::Message
       def delete: (String message_id, ?request_options: Didit::request_options?) -> nil
@@ -45,6 +46,9 @@ module Didit
       end
       class Rules < Didit::Resource
         def create: (action: String, match: Didit::Types::messages_rules_create_params_match, ?direction: String, ?channels: Array[String], ?idempotency_key: String, ?request_options: Didit::request_options?) -> Didit::Types::MessagesRulesCreateResponse
+      end
+      class TelegramLinks < Didit::Resource
+        def create: (to: String, ?expires_in: Integer, ?from: String, ?request_options: Didit::request_options?) -> Didit::Types::TelegramLink
       end
       class Templates < Didit::Resource
         def delete: (String template_id, ?idempotency_key: String, ?request_options: Didit::request_options?) -> nil

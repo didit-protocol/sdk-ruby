@@ -93,6 +93,7 @@ module Didit
     module MessagesListParamsChannel
       SMS: String
       WHATSAPP: String
+      TELEGRAM: String
       EMAIL: String
 
       VALUES: Array[String]
@@ -128,6 +129,7 @@ module Didit
     module MessagesSendParamsChannels
       SMS: String
       WHATSAPP: String
+      TELEGRAM: String
       EMAIL: String
 
       VALUES: Array[String]
@@ -180,6 +182,8 @@ module Didit
     type messages_send_params = { to: String, ?to_email: String, ?channels: Array[String], ?body: String, ?template_id: String, ?variables: Hash[String | Symbol, String], ?locale: String, ?subject: String, ?schedule_at: Time | String, ?expires_at: Time | String, ?correlation_id: String, ?options: Didit::Types::messages_send_params_options, ?configuration_id: String }
 
     type messages_send_params_options = { ?append_opt_out_line: bool }
+
+    type messages_telegram_links_create_params = { to: String, ?expires_in: Integer, ?from: String }
 
     type messages_templates_update_params = { ?name: String, ?description: String, ?variable_examples: Hash[String | Symbol, String], ?contents: Array[Didit::Types::message_template_content_input] }
 

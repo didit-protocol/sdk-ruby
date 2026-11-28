@@ -105,9 +105,10 @@ module Didit
     module MessagesListParamsChannel
       SMS = "sms"
       WHATSAPP = "whatsapp"
+      TELEGRAM = "telegram"
       EMAIL = "email"
 
-      VALUES = [SMS, WHATSAPP, EMAIL].freeze
+      VALUES = [SMS, WHATSAPP, TELEGRAM, EMAIL].freeze
     end
 
     # Known values of an open enum: the API may send others.
@@ -144,9 +145,10 @@ module Didit
     module MessagesSendParamsChannels
       SMS = "sms"
       WHATSAPP = "whatsapp"
+      TELEGRAM = "telegram"
       EMAIL = "email"
 
-      VALUES = [SMS, WHATSAPP, EMAIL].freeze
+      VALUES = [SMS, WHATSAPP, TELEGRAM, EMAIL].freeze
     end
 
     # Known values of an open enum: the API may send others.

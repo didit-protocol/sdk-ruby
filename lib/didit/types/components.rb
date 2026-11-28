@@ -2986,9 +2986,10 @@ module Didit
     module MessageAttemptChannel
       SMS = "sms"
       WHATSAPP = "whatsapp"
+      TELEGRAM = "telegram"
       EMAIL = "email"
 
-      VALUES = [SMS, WHATSAPP, EMAIL].freeze
+      VALUES = [SMS, WHATSAPP, TELEGRAM, EMAIL].freeze
     end
 
     # SMS only: the alphabet the text is sent in. `null` once the text is erased.
@@ -3017,18 +3018,20 @@ module Didit
     module MessageChannel
       SMS = "sms"
       WHATSAPP = "whatsapp"
+      TELEGRAM = "telegram"
       EMAIL = "email"
 
-      VALUES = [SMS, WHATSAPP, EMAIL].freeze
+      VALUES = [SMS, WHATSAPP, TELEGRAM, EMAIL].freeze
     end
 
     # Known values of an open enum: the API may send others.
     module MessageChannelPriceChannel
       SMS = "sms"
       WHATSAPP = "whatsapp"
+      TELEGRAM = "telegram"
       EMAIL = "email"
 
-      VALUES = [SMS, WHATSAPP, EMAIL].freeze
+      VALUES = [SMS, WHATSAPP, TELEGRAM, EMAIL].freeze
     end
 
     # Known values of an open enum: the API may send others.
@@ -3043,9 +3046,10 @@ module Didit
     module MessageChannels
       SMS = "sms"
       WHATSAPP = "whatsapp"
+      TELEGRAM = "telegram"
       EMAIL = "email"
 
-      VALUES = [SMS, WHATSAPP, EMAIL].freeze
+      VALUES = [SMS, WHATSAPP, TELEGRAM, EMAIL].freeze
     end
 
     # The channel this consent applies to.
@@ -3104,15 +3108,17 @@ module Didit
 
     # `invalid_recipient`: the address is not valid for the channel, or the number has no account on it.
     # `unreachable`: the carrier could not reach the device. `rejected`: the carrier or platform refused the message.
-    # `opted_out`: the recipient opted out of the channel. On Didit's shared WhatsApp number two opt-outs can apply: a
-    # STOP to the shared number blocks it for every organization that sends from it, while an organization's own
-    # opt-out blocks only that organization. The code alone does not say which one blocked the attempt. `expired`:
-    # `expires_at` passed before it could go out. `template_required`: WhatsApp only delivers an approved WhatsApp
-    # template. `channel_unavailable`: the channel is switched off, not configured, not in your contract or locked
-    # until a paid plan or your first top-up. `insufficient_credits`: the balance does not cover it. `rate_limited`:
-    # throttled and retries ran out. `delivery_unconfirmed`: the outcome is unknown and it is not sent again
-    # automatically. `cancelled`: cancelled before its time. `template_channel_missing`, `template_variable_missing`,
-    # `empty_body`, `body_too_long`: the content cannot go out on this channel. `unknown`: any other failure.
+    # `opted_out`: the recipient opted out of the channel (STOP, or on Telegram blocking the bot). On Didit's shared
+    # WhatsApp number two opt-outs can apply: a STOP to the shared number blocks it for every organization that sends
+    # from it, while an organization's own opt-out blocks only that organization. The code alone does not say which
+    # one blocked the attempt. `expired`: `expires_at` passed before it could go out. `template_required`: WhatsApp
+    # only delivers an approved WhatsApp template. `telegram_not_connected`: Telegram: the recipient never opted in
+    # through one of your opt-in links, or the chat is gone. `channel_unavailable`: the channel is switched off, not
+    # configured, not in your contract or locked until a paid plan or your first top-up. `insufficient_credits`: the
+    # balance does not cover it. `rate_limited`: throttled and retries ran out. `delivery_unconfirmed`: the outcome is
+    # unknown and it is not sent again automatically. `cancelled`: cancelled before its time.
+    # `template_channel_missing`, `template_variable_missing`, `empty_body`, `body_too_long`: the content cannot go
+    # out on this channel. `unknown`: any other failure.
     module MessageErrorCode
       INVALID_RECIPIENT = "invalid_recipient"
       UNREACHABLE = "unreachable"
@@ -3120,6 +3126,7 @@ module Didit
       OPTED_OUT = "opted_out"
       EXPIRED = "expired"
       TEMPLATE_REQUIRED = "template_required"
+      TELEGRAM_NOT_CONNECTED = "telegram_not_connected"
       CHANNEL_UNAVAILABLE = "channel_unavailable"
       INSUFFICIENT_CREDITS = "insufficient_credits"
       RATE_LIMITED = "rate_limited"
@@ -3131,7 +3138,7 @@ module Didit
       BODY_TOO_LONG = "body_too_long"
       UNKNOWN = "unknown"
 
-      VALUES = [INVALID_RECIPIENT, UNREACHABLE, REJECTED, OPTED_OUT, EXPIRED, TEMPLATE_REQUIRED, CHANNEL_UNAVAILABLE, INSUFFICIENT_CREDITS, RATE_LIMITED, DELIVERY_UNCONFIRMED, CANCELLED, TEMPLATE_CHANNEL_MISSING, TEMPLATE_VARIABLE_MISSING, EMPTY_BODY, BODY_TOO_LONG, UNKNOWN].freeze
+      VALUES = [INVALID_RECIPIENT, UNREACHABLE, REJECTED, OPTED_OUT, EXPIRED, TEMPLATE_REQUIRED, TELEGRAM_NOT_CONNECTED, CHANNEL_UNAVAILABLE, INSUFFICIENT_CREDITS, RATE_LIMITED, DELIVERY_UNCONFIRMED, CANCELLED, TEMPLATE_CHANNEL_MISSING, TEMPLATE_VARIABLE_MISSING, EMPTY_BODY, BODY_TOO_LONG, UNKNOWN].freeze
     end
 
     # As sent.
@@ -11862,10 +11869,11 @@ module Didit
       field :results, "results", [:array, "Message"]
     end
 
-    # What the message costs, in `currency`. `carrier` is the carrier's or WhatsApp's part, passed through at cost;
-    # `fee` is Didit's fee with your plan's discount. Both are `null` when one flat amount prices the message (email,
-    # or a contract or negotiated rate). `final` is `false` while the amount is an estimate, before the carrier's
-    # delivery report gives the real price.
+    # What the message costs, in `currency`. `carrier` is the carrier's or WhatsApp's part, passed through at cost.
+    # `fee` is Didit's fee with your plan's discount. When a contract rate card prices a live Telegram message, both
+    # are `null`. For all other live Telegram rates, including a negotiated rate, `carrier` is `0.0000` and `fee`
+    # equals `amount`. On other channels both fields are `null` when one flat amount prices the message (email, or a
+    # contract or negotiated rate). `final` is `false` for an estimate and `true` once the amount is billed.
     class MessagePrice < Didit::Model
       field :amount, "amount", :string
       field :currency, "currency", :string
@@ -15548,6 +15556,11 @@ module Didit
       field :about, "about", :string
       field :privacy_status, "privacy_status", :string
       field :business_account, "business_account", :boolean
+    end
+
+    class TelegramLink < Didit::Model
+      field :url, "url", :string
+      field :expires_at, "expires_at", :datetime
     end
 
     # Full monitoring record for one transaction, as returned by `GET /v3/transactions/{transaction_id}/` and `POST
