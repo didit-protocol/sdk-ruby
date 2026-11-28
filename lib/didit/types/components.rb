@@ -3808,6 +3808,16 @@ module Didit
       VALUES = [CODES].freeze
     end
 
+    # Whether the line could be reached on its network at the time of the lookup: `reachable`, `unreachable` or
+    # `unknown`. `null` when reachability was not checked.
+    module PhoneIntelligenceReachability
+      REACHABLE = "reachable"
+      UNREACHABLE = "unreachable"
+      UNKNOWN = "unknown"
+
+      VALUES = [REACHABLE, UNREACHABLE, UNKNOWN].freeze
+    end
+
     # Whether the signal raised the risk or added trust.
     module PhoneIntelligenceReasonCodesDirection
       RISK = "risk"
@@ -12675,6 +12685,7 @@ module Didit
       field :phone_type_risk, "phone_type_risk", :string
       field :phone_trust_index, "phone_trust_index", :float
       field :network_stability_index, "network_stability_index", :float
+      field :reachability, "reachability", :string
       field :is_disposable, "is_disposable", :boolean
       field :is_ported, "is_ported", :boolean
       field :is_recently_ported, "is_recently_ported", :boolean
@@ -12829,6 +12840,9 @@ module Didit
       field :country_code, "country_code", :string
       field :country_name, "country_name", :string
       field :carrier, "carrier", "PhoneRiskResponsePhoneCarrier"
+      field :original_carrier, "original_carrier", :string
+      field :is_ported, "is_ported", :boolean
+      field :is_valid, "is_valid", :boolean
       field :is_disposable, "is_disposable", :boolean
       field :is_virtual, "is_virtual", :boolean
       field :verification_method, "verification_method", :string
@@ -12957,8 +12971,9 @@ module Didit
       field :live_at, "live_at", :datetime
     end
 
-    # Social footprint of the phone number: the online platforms it is registered on. Present only when
-    # `enable_social` was set and the check completed. Every count may be null when no data was returned for it.
+    # Social footprint of the phone number: the online platforms it is registered on. Returned when a requested social
+    # check completes. Request it with `tier: "social"` on a Phone Risk lookup, or with `enable_social: true` on a
+    # risk-tier lookup or Phone Verification check. Every count may be null when no data was returned for it.
     # `profiles_registered: 0` means the platforms were checked and the phone number was found on none of them - a
     # valid, billable answer and a common synthetic-identity signal.
     class PhoneSocialFootprint < Didit::Model

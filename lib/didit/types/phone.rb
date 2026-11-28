@@ -18,6 +18,19 @@ module Didit
       VALUES = [FORMAT, LINE_TYPE, NETWORK, REACHABILITY, SIM_SWAP, SMS_PUMPING_RISK, PREFILL, SCAM_SIGNAL, IDENTITY_MATCH].freeze
     end
 
+    # Lookup tier. `basic` ($0.006) reports line type, current carrier, porting status, country and validity. It
+    # identifies the original carrier and flags temporary numbers when that information is available. `risk` ($0.04,
+    # the default) adds the `phone_intelligence` block: the 0-100 risk score, reachability and network intelligence.
+    # `social` ($0.05) adds the `phone_social` block instead. An invalid number, or a fixed line where only mobile is
+    # allowed, is answered without a paid lookup and is not billed.
+    module PhoneAssessRiskParamsTier
+      BASIC = "basic"
+      RISK = "risk"
+      SOCIAL = "social"
+
+      VALUES = [BASIC, RISK, SOCIAL].freeze
+    end
+
     # What to do when the carrier lookup flags the number as a temporary/burner line (`phone.is_disposable`).
     # `DECLINE` flips the final `status` to `Declined`; `NO_ACTION` records the risk in `phone.warnings`.
     module PhoneCheckCodeParamsDisposableNumberAction
