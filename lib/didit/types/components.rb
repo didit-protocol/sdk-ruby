@@ -3149,6 +3149,33 @@ module Didit
       VALUES = [CONVERTED, NOT_CONVERTED].freeze
     end
 
+    # Known values of an open enum: the API may send others.
+    module MessageSenderChannel
+      SMS = "sms"
+      WHATSAPP = "whatsapp"
+      TELEGRAM = "telegram"
+      EMAIL = "email"
+
+      VALUES = [SMS, WHATSAPP, TELEGRAM, EMAIL].freeze
+    end
+
+    # `didit`: Didit's shared sender; `customer`: your own (a connected WhatsApp Business number, your own Telegram
+    # bot, your own email domain).
+    module MessageSenderKind
+      DIDIT = "didit"
+      CUSTOMER = "customer"
+
+      VALUES = [DIDIT, CUSTOMER].freeze
+    end
+
+    # `unavailable`: the sender is not configured, so a message from it is refused (`channel_unavailable`).
+    module MessageSenderStatus
+      ACTIVE = "active"
+      UNAVAILABLE = "unavailable"
+
+      VALUES = [ACTIVE, UNAVAILABLE].freeze
+    end
+
     # `scheduled`: waiting for `schedule_at`. `queued`: accepted, waiting to go out. `sending`: being handed to the
     # carrier. `sent`: the carrier or platform accepted it. `delivered`: delivered to the device or inbox. `read`: a
     # WhatsApp read receipt or an email open. `failed`: not delivered, see `error`. `cancelled`: cancelled before its
@@ -11896,6 +11923,22 @@ module Didit
       field :country, "country", :string
       field :currency, "currency", :string
       field :channels, "channels", [:array, "MessageChannelPrice"]
+    end
+
+    class MessageSender < Didit::Model
+      field :id, "id", :string
+      field :channel, "channel", :string
+      field :kind, "kind", :string
+      field :name, "name", :string
+      field :status, "status", :string
+      field :default, "default", :boolean
+    end
+
+    class MessageSenderList < Didit::Model
+      field :count, "count", :integer
+      field :next, "next", :string
+      field :previous, "previous", :string
+      field :results, "results", [:array, "MessageSender"]
     end
 
     # A message you write once and send in several channels and languages, with variables you name.

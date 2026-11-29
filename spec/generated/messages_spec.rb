@@ -888,6 +888,71 @@ RSpec.describe Didit::Resources::Messages do
     exercise_readers(result)
   end
 
+  it "messages.senders.list sends GET /v3/messages/senders/" do
+    calls = stub_api(status: 200, body: <<~'JSON')
+      {
+        "count": 5,
+        "next": null,
+        "previous": null,
+        "results": [
+          {
+            "id": "didit-sms",
+            "channel": "sms",
+            "kind": "didit",
+            "name": "Acme",
+            "status": "active",
+            "default": true
+          },
+          {
+            "id": "didit-whatsapp",
+            "channel": "whatsapp",
+            "kind": "didit",
+            "name": "Didit",
+            "status": "active",
+            "default": false
+          },
+          {
+            "id": "whatsapp-<number id>",
+            "channel": "whatsapp",
+            "kind": "customer",
+            "name": "Acme Shop",
+            "status": "active",
+            "default": true
+          },
+          {
+            "id": "didit-telegram",
+            "channel": "telegram",
+            "kind": "didit",
+            "name": "@example_bot",
+            "status": "active",
+            "default": true
+          },
+          {
+            "id": "didit-email",
+            "channel": "email",
+            "kind": "didit",
+            "name": "Acme Shop (email sender)",
+            "status": "active",
+            "default": true
+          }
+        ]
+      }
+    JSON
+    result = client.messages.senders.list
+    request = expect_api_request(
+      calls,
+      method: :get,
+      url: "https://verification.didit.me/v3/messages/senders/",
+      query: [],
+      auth: :api_key,
+      accept: "application/json"
+    )
+    expect_no_body(request)
+    expect(result).to be_a(Didit::Types::MessageSenderList)
+    expect(result.to_h).to eq(JSON.parse(calls.body, symbolize_names: true))
+    exercise_readers(result)
+  end
+
   it "messages.telegram_links.create sends POST /v3/messages/telegram/links/" do
     calls = stub_api(status: 201, body: <<~'JSON')
       {
