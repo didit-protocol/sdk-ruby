@@ -2601,6 +2601,29 @@ module Didit
       VALUES: Array[String]
     end
 
+    module MessageSenderChannel
+      SMS: String
+      WHATSAPP: String
+      TELEGRAM: String
+      EMAIL: String
+
+      VALUES: Array[String]
+    end
+
+    module MessageSenderKind
+      DIDIT: String
+      CUSTOMER: String
+
+      VALUES: Array[String]
+    end
+
+    module MessageSenderStatus
+      ACTIVE: String
+      UNAVAILABLE: String
+
+      VALUES: Array[String]
+    end
+
     module MessageStatus
       SCHEDULED: String
       QUEUED: String
@@ -10306,6 +10329,22 @@ module Didit
       def country: () -> String
       def currency: () -> String
       def channels: () -> Array[Didit::Types::MessageChannelPrice]
+    end
+
+    class MessageSender < Didit::Model
+      def id: () -> String
+      def channel: () -> String
+      def kind: () -> String
+      def name: () -> String
+      def status: () -> String
+      def default: () -> bool
+    end
+
+    class MessageSenderList < Didit::Model
+      def count: () -> Integer
+      def `next`: () -> String?
+      def previous: () -> String?
+      def results: () -> Array[Didit::Types::MessageSender]
     end
 
     class MessageTemplate < Didit::Model

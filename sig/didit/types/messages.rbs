@@ -179,7 +179,7 @@ module Didit
 
     type messages_rules_create_params_match = { ?country: String, ?prefix: String, ?number: String }
 
-    type messages_send_params = { to: String, ?to_email: String, ?channels: Array[String], ?body: String, ?template_id: String, ?variables: Hash[String | Symbol, String], ?locale: String, ?subject: String, ?schedule_at: Time | String, ?expires_at: Time | String, ?correlation_id: String, ?options: Didit::Types::messages_send_params_options, ?configuration_id: String }
+    type messages_send_params = { to: String, ?to_email: String, ?channels: Array[String], ?body: String, ?template_id: String, ?variables: Hash[String | Symbol, String], ?locale: String, ?subject: String, ?schedule_at: Time | String, ?expires_at: Time | String, ?correlation_id: String, ?options: Didit::Types::messages_send_params_options, ?configuration_id: String, ?from: String }
 
     type messages_send_params_options = { ?append_opt_out_line: bool }
 

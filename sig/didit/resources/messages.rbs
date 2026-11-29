@@ -9,6 +9,7 @@ module Didit
       def conversations: () -> Didit::Resources::Messages::Conversations
       def feedback: () -> Didit::Resources::Messages::Feedback
       def rules: () -> Didit::Resources::Messages::Rules
+      def senders: () -> Didit::Resources::Messages::Senders
       def telegram_links: () -> Didit::Resources::Messages::TelegramLinks
       def templates: () -> Didit::Resources::Messages::Templates
       def cancel: (String message_id, ?request_options: Didit::request_options?) -> Didit::Types::Message
@@ -17,7 +18,7 @@ module Didit
       def list_prices: (country: String, ?request_options: Didit::request_options?) -> Didit::Types::MessagePrices
       def retrieve: (String message_id, ?request_options: Didit::request_options?) -> Didit::Types::Message
       def retrieve_settings: (?request_options: Didit::request_options?) -> Didit::Types::MessagesSettings
-      def send_message: (to: String, ?to_email: String, ?channels: Array[String], ?body: String, ?template_id: String, ?variables: Hash[String | Symbol, String], ?locale: String, ?subject: String, ?schedule_at: Time | String, ?expires_at: Time | String, ?correlation_id: String, ?options: Didit::Types::messages_send_params_options, ?configuration_id: String, ?idempotency_key: String, ?request_options: Didit::request_options?) -> Didit::Types::Message
+      def send_message: (to: String, ?to_email: String, ?channels: Array[String], ?body: String, ?template_id: String, ?variables: Hash[String | Symbol, String], ?locale: String, ?subject: String, ?schedule_at: Time | String, ?expires_at: Time | String, ?correlation_id: String, ?options: Didit::Types::messages_send_params_options, ?configuration_id: String, ?from: String, ?idempotency_key: String, ?request_options: Didit::request_options?) -> Didit::Types::Message
       def update_settings: (retention_days: Integer, ?request_options: Didit::request_options?) -> Didit::Types::MessagesSettings
       class Capabilities < Didit::Resource
         def retrieve: (to: String, ?request_options: Didit::request_options?) -> Didit::Types::MessageCapabilities
@@ -46,6 +47,9 @@ module Didit
       end
       class Rules < Didit::Resource
         def create: (action: String, match: Didit::Types::messages_rules_create_params_match, ?direction: String, ?channels: Array[String], ?idempotency_key: String, ?request_options: Didit::request_options?) -> Didit::Types::MessagesRulesCreateResponse
+      end
+      class Senders < Didit::Resource
+        def list: (?request_options: Didit::request_options?) -> Didit::Types::MessageSenderList
       end
       class TelegramLinks < Didit::Resource
         def create: (to: String, ?expires_in: Integer, ?from: String, ?request_options: Didit::request_options?) -> Didit::Types::TelegramLink

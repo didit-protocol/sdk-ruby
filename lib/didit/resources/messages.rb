@@ -35,6 +35,11 @@ module Didit
         @rules ||= Rules.new(@client)
       end
 
+      # @return [Didit::Resources::Messages::Senders]
+      def senders
+        @senders ||= Senders.new(@client)
+      end
+
       # @return [Didit::Resources::Messages::TelegramLinks]
       def telegram_links
         @telegram_links ||= TelegramLinks.new(@client)
@@ -267,6 +272,10 @@ module Didit
       # **Callback URL.** Give `callback_url` to receive this message's status events at a URL of your own, besides
       # your webhook destinations.
       #
+      # **Sender.** `from` names one of the senders `GET /v3/messages/senders/` lists, to send from it instead of the
+      # channel's default (for example Didit's shared WhatsApp number instead of your own, or Didit's Telegram bot
+      # instead of yours). Only registered senders are accepted.
+      #
       # **Telegram.** Telegram reaches only people who opted in: create an opt-in link with `POST
       # /v3/messages/telegram/links/`, show it to the person, and once they tapped Start and shared their phone number
       # with the bot, `channels: ["telegram", "sms"]` sends on Telegram and falls back to SMS for a number that never
@@ -303,6 +312,10 @@ module Didit
       #   its channel order applies unless this request sets `channels` itself, its status callback URL is used for the
       #   message's status events, and its `append_opt_out_line` applies unless `options.append_opt_out_line` is sent. A
       #   configuration that sets a sender (`from`), an `inbound_url` or `opt_out` rules cannot be used in a sen...
+      # @param from [String] The `id` of one of your registered senders (`GET /v3/messages/senders/`) to send from,
+      #   used on that sender's channel, which `channels` must list; every other channel goes out from its default
+      #   sender. Sending from Didit's WhatsApp number while your own is connected, or the other way round, is the use.
+      #   A sender that is not registered is refused (`400 sender_not_found`; `400 sender_channel_not_reque...
       # @param idempotency_key [String] sent as the Idempotency-Key header
       # @param request_options [Hash, nil] :timeout, :max_retries, :extra_headers, :extra_query, :extra_body
       # @return [Didit::Types::Message]
@@ -320,6 +333,7 @@ module Didit
         correlation_id: OMIT,
         options: OMIT,
         configuration_id: OMIT,
+        from: OMIT,
         idempotency_key: OMIT,
         request_options: nil
       )
@@ -339,7 +353,8 @@ module Didit
             "expires_at" => expires_at,
             "correlation_id" => correlation_id,
             "options" => options,
-            "configuration_id" => configuration_id
+            "configuration_id" => configuration_id,
+            "from" => from
           },
           headers: { "Idempotency-Key" => idempotency_key },
           response: Types::Message,
@@ -861,6 +876,35 @@ module Didit
             },
             headers: { "Idempotency-Key" => idempotency_key },
             response: Types::MessagesRulesCreateResponse,
+            request_options: request_options
+          )
+        end
+      end
+
+      # The +messages.senders+ resource.
+      class Senders < Didit::Resource
+        # List senders
+        #
+        # The senders your application can send from, per channel: Didit's shared ones and your own (a connected
+        # WhatsApp Business number, your own Telegram bot, the SMS sender name and email domain you set in
+        # Customization). `default` marks the one a message with no `from` goes out from; pass another one's `id` as
+        # `from` in `POST /v3/messages/` to send from it.
+        #
+        # Connect your own WhatsApp number or Telegram bot in the console, under Messages > Channels. Your own
+        # Telegram bot is the default as soon as it is connected: your opt-in links open it and your messages go out
+        # from it. The bot token is stored encrypted and never returned.
+        #
+        # A scoped API key needs read access to messages.
+        #
+        # +GET /v3/messages/senders/+
+        #
+        # @param request_options [Hash, nil] :timeout, :max_retries, :extra_headers, :extra_query, :extra_body
+        # @return [Didit::Types::MessageSenderList]
+        def list(request_options: nil)
+          @client.request(
+            :get,
+            "/v3/messages/senders/",
+            response: Types::MessageSenderList,
             request_options: request_options
           )
         end
