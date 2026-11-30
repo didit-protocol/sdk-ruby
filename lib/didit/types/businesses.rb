@@ -33,6 +33,8 @@ module Didit
 
     class BusinessesBatchDeleteResponse < Didit::Model
       field :deleted, "deleted", :integer
+      field :deleted_verifications, "deleted_verifications", :integer
+      field :deleted_transactions, "deleted_transactions", :integer
     end
 
     class BusinessesListResponse < Didit::Model

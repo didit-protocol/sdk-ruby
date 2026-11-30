@@ -2299,6 +2299,7 @@ RSpec.describe Didit::Resources::Sessions do
                   {
                     "uuid": "618636d9-7d5c-41ce-b8d0-1ab2a4be20db",
                     "value": "question_1",
+                    "field_key": "question_1",
                     "element_type": "DROPDOWN",
                     "is_required": true,
                     "title": "What is your primary source of funds?",
@@ -2353,6 +2354,7 @@ RSpec.describe Didit::Resources::Sessions do
                   {
                     "uuid": "2d16b527-72be-42e0-8e96-b164b818386c",
                     "value": "question_2",
+                    "field_key": "question_2",
                     "element_type": "LONG_TEXT",
                     "is_required": true,
                     "title": "Provide details of the primary source.",
@@ -2369,6 +2371,7 @@ RSpec.describe Didit::Resources::Sessions do
                   {
                     "uuid": "a9239b7c-fbfb-4ea7-b7e4-c835cd4016e0",
                     "value": "question_3",
+                    "field_key": "question_3",
                     "element_type": "DROPDOWN",
                     "is_required": true,
                     "title": "What is your annual income range (pre-tax)?",
@@ -2406,6 +2409,7 @@ RSpec.describe Didit::Resources::Sessions do
                   {
                     "uuid": "93dede62-6d0c-4a7f-934d-42175eb94011",
                     "value": "question_4",
+                    "field_key": "question_4",
                     "element_type": "DROPDOWN",
                     "is_required": true,
                     "title": "What is your approximate net worth (range)?",
@@ -2443,6 +2447,7 @@ RSpec.describe Didit::Resources::Sessions do
                   {
                     "uuid": "2af60d6f-6961-4692-9ee7-24b3033610a6",
                     "value": "question_5",
+                    "field_key": "question_5",
                     "element_type": "LONG_TEXT",
                     "is_required": true,
                     "title": "For your initial deposit/funding, indicate the exact source and amount.",
@@ -2459,6 +2464,7 @@ RSpec.describe Didit::Resources::Sessions do
                   {
                     "uuid": "0ad9d1aa-736f-46cf-947b-9e1241b53e40",
                     "value": "question_6",
+                    "field_key": "question_6",
                     "element_type": "LONG_TEXT",
                     "is_required": true,
                     "title": "Breakdown of sources by percentage.",
@@ -2475,6 +2481,7 @@ RSpec.describe Didit::Resources::Sessions do
                   {
                     "uuid": "1bf8a2a3-14ee-48a8-bb3d-175481aae4aa",
                     "value": "question_7",
+                    "field_key": "question_7",
                     "element_type": "SINGLE_CHOICE",
                     "is_required": true,
                     "title": "Will any funds originate from third parties? If yes, please provide details.",
@@ -2502,6 +2509,7 @@ RSpec.describe Didit::Resources::Sessions do
                   {
                     "uuid": "e18d4dd3-b7bf-4883-ba18-d6046adbe313",
                     "value": "question_8",
+                    "field_key": "question_8",
                     "element_type": "SINGLE_CHOICE",
                     "is_required": true,
                     "title": "Do you hold or plan to use virtual assets (e.g., crypto) to fund this account? If yes, please provide details.",
@@ -2529,6 +2537,7 @@ RSpec.describe Didit::Resources::Sessions do
                   {
                     "uuid": "a90a073d-e098-404c-bbce-5130d8b12a13",
                     "value": "question_9",
+                    "field_key": "question_9",
                     "element_type": "FILE_UPLOAD",
                     "is_required": true,
                     "title": "Upload a proof of funds document",
@@ -2548,6 +2557,7 @@ RSpec.describe Didit::Resources::Sessions do
                   {
                     "uuid": "9503b486-7cb8-4c3b-a97d-4b64926a5a47",
                     "value": "question_10",
+                    "field_key": "question_10",
                     "element_type": "LONG_TEXT",
                     "is_required": false,
                     "title": "Would you like to add any details to help us expedite our review of the documents you submitted?",

@@ -27,7 +27,9 @@ module Didit
     end
 
     class BusinessesBatchDeleteResponse < Didit::Model
-      def deleted: () -> Integer?
+      def deleted: () -> Integer
+      def deleted_verifications: () -> Integer
+      def deleted_transactions: () -> Integer
     end
 
     class BusinessesListResponse < Didit::Model
