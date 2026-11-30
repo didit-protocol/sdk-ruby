@@ -9,7 +9,9 @@ RSpec.describe Didit::Resources::Businesses do
   it "businesses.batch_delete sends POST /v3/businesses/delete/" do
     calls = stub_api(status: 200, body: <<~'JSON')
       {
-        "deleted": 2
+        "deleted": 2,
+        "deleted_verifications": 5,
+        "deleted_transactions": 12
       }
     JSON
     result = client.businesses.batch_delete(

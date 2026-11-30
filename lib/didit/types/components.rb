@@ -12050,6 +12050,8 @@ module Didit
       field :device_context, "device_context", :any
       field :field_sources, "field_sources", [:map, :string]
       field :session_sequence, "session_sequence", :integer
+      field :session_page_url, "session_page_url", :string
+      field :session_referrer, "session_referrer", :string
       field :table_id, "table_id", :string
       field :hand_id, "hand_id", :string
       field :match_id, "match_id", :string
@@ -15083,6 +15085,7 @@ module Didit
     class SessionDecisionQuestionnaireResponsesSectionsItems < Didit::Model
       field :uuid, "uuid", :string
       field :value, "value", :string
+      field :field_key, "field_key", :string
       field :element_type, "element_type", :string
       field :is_required, "is_required", :boolean
       field :title, "title", :string

@@ -10446,6 +10446,8 @@ module Didit
       def device_context: () -> Hash[String, untyped]
       def field_sources: () -> Hash[String, String]
       def session_sequence: () -> Integer?
+      def session_page_url: () -> String?
+      def session_referrer: () -> String?
       def table_id: () -> String?
       def hand_id: () -> String?
       def match_id: () -> String?
@@ -13260,6 +13262,7 @@ module Didit
     class SessionDecisionQuestionnaireResponsesSectionsItems < Didit::Model
       def uuid: () -> String
       def value: () -> String?
+      def field_key: () -> String?
       def element_type: () -> String
       def is_required: () -> bool
       def title: () -> String

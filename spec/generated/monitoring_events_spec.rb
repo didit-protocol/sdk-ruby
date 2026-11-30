@@ -562,6 +562,8 @@ RSpec.describe Didit::Resources::MonitoringEvents do
           "device_context.network_context.is_data_center": "server"
         },
         "session_sequence": 142,
+        "session_page_url": null,
+        "session_referrer": null,
         "table_id": null,
         "hand_id": null,
         "match_id": null,
