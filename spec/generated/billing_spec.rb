@@ -60,4 +60,122 @@ RSpec.describe Didit::Resources::Billing do
     expect(result.to_h).to eq(JSON.parse(calls.body, symbolize_names: true))
     exercise_readers(result)
   end
+
+  it "billing.top_up_invoices.create sends POST /v3/billing/top-up-invoices/" do
+    calls = stub_api(status: 201, body: <<~'JSON')
+      {
+        "id": "9a4f2c1e-7b3d-4e8a-a1c5-6f0d2b9e8c47",
+        "lane": "bank_transfer",
+        "status": "open",
+        "credit_amount": "5000.00",
+        "total": "5000.00",
+        "tax": "0.00",
+        "currency": "usd",
+        "amount_received": "0.00",
+        "amount_credited": "0.00",
+        "amount_open": "5000.00",
+        "presented": null,
+        "method": {
+          "type": "customer_balance",
+          "name": "Bank transfer"
+        },
+        "invoice_number": "7F3A2C1B-0012",
+        "hosted_invoice_url": "https://invoice.example.com/i/7F3A2C1B-0012",
+        "invoice_pdf": "https://invoice.example.com/i/7F3A2C1B-0012/pdf",
+        "po_number": "PO-88213",
+        "due_at": "2027-01-14T10:00:00Z",
+        "confirmed_at": null,
+        "closed_at": null,
+        "failure_reason": null,
+        "created_at": "2026-11-30T10:00:00Z",
+        "bank_details": {
+          "currency": "USD",
+          "amount_due": "5000.00",
+          "account_holder_name": "Didit",
+          "bank_name": "Example Bank, N.A.",
+          "account_number": "000123456789",
+          "routing_number": "000000000",
+          "swift_code": "EXAMUS33XXX",
+          "reference": "7F3A2C1B-0012"
+        }
+      }
+    JSON
+    result = client.billing.top_up_invoices.create(
+      amount_in_dollars: 5000,
+      po_number: "PO-88213",
+      idempotency_key: "idem-key-1"
+    )
+    request = expect_api_request(
+      calls,
+      method: :post,
+      url: "https://verification.didit.me/v3/billing/top-up-invoices/",
+      query: [],
+      auth: :api_key,
+      accept: "application/json"
+    )
+    expect_json_body(request, {
+      "amount_in_dollars" => 5000,
+      "po_number" => "PO-88213"
+    })
+    expect(request.headers["Idempotency-Key"]).to eq("idem-key-1")
+    expect(result).to be_a(Didit::Types::BillingTopUpInvoice)
+    expect(result.to_h).to eq(JSON.parse(calls.body, symbolize_names: true))
+    exercise_readers(result)
+  end
+
+  it "billing.top_up_invoices.retrieve sends GET /v3/billing/top-up-invoices/{top_up_id}/" do
+    calls = stub_api(status: 200, body: <<~'JSON')
+      {
+        "id": "9a4f2c1e-7b3d-4e8a-a1c5-6f0d2b9e8c47",
+        "lane": "bank_transfer",
+        "status": "open",
+        "credit_amount": "5000.00",
+        "total": "5000.00",
+        "tax": "0.00",
+        "currency": "usd",
+        "amount_received": "0.00",
+        "amount_credited": "0.00",
+        "amount_open": "5000.00",
+        "presented": null,
+        "method": {
+          "type": "customer_balance",
+          "name": "Bank transfer"
+        },
+        "invoice_number": "7F3A2C1B-0012",
+        "hosted_invoice_url": "https://invoice.example.com/i/7F3A2C1B-0012",
+        "invoice_pdf": "https://invoice.example.com/i/7F3A2C1B-0012/pdf",
+        "po_number": "PO-88213",
+        "due_at": "2027-01-14T10:00:00Z",
+        "confirmed_at": null,
+        "closed_at": null,
+        "failure_reason": null,
+        "created_at": "2026-11-30T10:00:00Z",
+        "bank_details": {
+          "currency": "USD",
+          "amount_due": "5000.00",
+          "account_holder_name": "Didit",
+          "bank_name": "Example Bank, N.A.",
+          "account_number": "000123456789",
+          "routing_number": "000000000",
+          "swift_code": "EXAMUS33XXX",
+          "reference": "7F3A2C1B-0012"
+        }
+      }
+    JSON
+    result = client.billing.top_up_invoices.retrieve(
+      "3f1c2a9e-5b7d-4e2f-9a1b-6c8d0e4f2a7b"
+    )
+    request = expect_api_request(
+      calls,
+      method: :get,
+      url: "https://verification.didit.me/v3/billing/top-up-invoices/3f1c2a9e-5b7d-4e2f-9a1b-6c8d0e4f2a7b/",
+      query: [],
+      auth: :api_key,
+      accept: "application/json"
+    )
+    expect_no_body(request)
+    expect(result).to be_a(Didit::Types::BillingTopUpInvoice)
+    expect(result.to_h).to eq(JSON.parse(calls.body, symbolize_names: true))
+    exercise_readers(result)
+  end
 end

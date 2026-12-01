@@ -1102,6 +1102,37 @@ module Didit
       VALUES = [PAID, PROCESSING].freeze
     end
 
+    # Always `usd`.
+    module BillingTopUpInvoiceCurrency
+      USD = "usd"
+
+      VALUES = [USD].freeze
+    end
+
+    # Always `bank_transfer`.
+    module BillingTopUpInvoiceLane
+      BANK_TRANSFER = "bank_transfer"
+
+      VALUES = [BANK_TRANSFER].freeze
+    end
+
+    # `open`: waiting for the transfer. `part_paid`: part of `total` arrived and its share of the credit was added;
+    # send `amount_open` with the same reference before `due_at`. `paid`: `total` arrived and `credit_amount` was
+    # added. `expired`: `due_at` passed before all of `total` arrived; what arrived stays added, and a transfer that
+    # still arrives with the reference is added for what it pays. `cancelled`: a person cancelled it in the console
+    # before anything arrived (an invoice can no longer be cancelled once money arrived). `failed`: the invoice could
+    # not be issued; nothing was issued.
+    module BillingTopUpInvoiceStatus
+      OPEN = "open"
+      PART_PAID = "part_paid"
+      PAID = "paid"
+      EXPIRED = "expired"
+      CANCELLED = "cancelled"
+      FAILED = "failed"
+
+      VALUES = [OPEN, PART_PAID, PAID, EXPIRED, CANCELLED, FAILED].freeze
+    end
+
     # What was blocklisted.
     module BlocklistedItemType
       FACE = "face"
@@ -10003,6 +10034,59 @@ module Didit
       field :outcome, "outcome", :string
       field :top_up, "top_up", "AgentTopUp"
       field :detail, "detail", :string
+    end
+
+    # A top-up invoice paid by bank transfer: the same invoice the console's Top up dialog issues. Read `status` and
+    # the amounts to know where it stands; the timestamps only record events.
+    class BillingTopUpInvoice < Didit::Model
+      field :id, "id", :string
+      field :lane, "lane", :string
+      field :status, "status", :string
+      field :credit_amount, "credit_amount", :string
+      field :total, "total", :string
+      field :tax, "tax", :string
+      field :currency, "currency", :string
+      field :amount_received, "amount_received", :string
+      field :amount_credited, "amount_credited", :string
+      field :amount_open, "amount_open", :string
+      field :presented, "presented", "BillingTopUpInvoicePresented"
+      field :method_, "method", "BillingTopUpInvoiceMethod"
+      field :invoice_number, "invoice_number", :string
+      field :hosted_invoice_url, "hosted_invoice_url", :string
+      field :invoice_pdf, "invoice_pdf", :string
+      field :po_number, "po_number", :string
+      field :due_at, "due_at", :datetime
+      field :confirmed_at, "confirmed_at", :datetime
+      field :closed_at, "closed_at", :datetime
+      field :failure_reason, "failure_reason", :string
+      field :created_at, "created_at", :datetime
+      field :bank_details, "bank_details", "BillingTopUpInvoiceBankDetails"
+    end
+
+    # Where to send the money, while the invoice can take a transfer (`open` or `part_paid`). Null once it is closed,
+    # and also when the bank details cannot be read right now: then use `hosted_invoice_url`, which shows them too.
+    # Not part of `open_invoice` in an error.
+    class BillingTopUpInvoiceBankDetails < Didit::Model
+      field :currency, "currency", :string
+      field :amount_due, "amount_due", :string
+      field :account_holder_name, "account_holder_name", :string
+      field :bank_name, "bank_name", :string
+      field :account_number, "account_number", :string
+      field :routing_number, "routing_number", :string
+      field :swift_code, "swift_code", :string
+      field :reference, "reference", :string
+    end
+
+    # How it is paid, as billing history names it.
+    class BillingTopUpInvoiceMethod < Didit::Model
+      field :type, "type", :string
+      field :name, "name", :string
+    end
+
+    # Always null for a top-up invoice.
+    class BillingTopUpInvoicePresented < Didit::Model
+      field :amount, "amount", :string
+      field :currency, "currency", :string
     end
 
     # When the live biometric data of this session is deleted.

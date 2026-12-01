@@ -5,6 +5,11 @@ module Didit
   module Resources
     # The +billing+ resource.
     class Billing < Didit::Resource
+      # @return [Didit::Resources::Billing::TopUpInvoices]
+      def top_up_invoices
+        @top_up_invoices ||= TopUpInvoices.new(@client)
+      end
+
       # Get credit balance
       #
       # Get current pre-paid credit balance in USD (organization-wide) plus auto-refill config. Amounts are decimal
@@ -28,6 +33,8 @@ module Didit
       # Add credits to the organization's balance (**\$50 to \$20,000** per top-up). Top-ups are available on the
       # Free, Growth and Scale plans, added at face value with no discount or bonus, and last 12 months; Enterprise
       # annual contracts cannot top up.
+      #
+      # To pay by bank transfer instead, create a top-up invoice with `POST /v3/billing/top-up-invoices/`.
       #
       # Two payment methods, chosen with `payment_method`:
       #
@@ -97,6 +104,93 @@ module Didit
           response: { 200 => Types::BillingTopUpResponse, 201 => Types::BillingTopUpCharge, 202 => Types::BillingTopUpCharge },
           request_options: request_options
         )
+      end
+
+      # The +billing.top_up_invoices+ resource.
+      class TopUpInvoices < Didit::Resource
+        # Create a top-up invoice
+        #
+        # Issue a USD invoice that tops up the organization's balance when it is paid by bank transfer, from any bank,
+        # within **45 days**: the same invoice a person creates in the console's Top up dialog. Built for finance
+        # teams that automate top-ups: watch `GET /v3/billing/balance/`, create an invoice, pay it, and follow it with
+        # `GET /v3/billing/top-up-invoices/{top_up_id}/`.
+        #
+        # - **Amount.** `amount_in_dollars` is the credit, from **\$1,000 to \$20,000**, at most two decimals. Tax is
+        #   added to the invoice when it applies, so `total` (what you transfer) can be higher than `credit_amount`.
+        # - **Paying it.** While `status` is `open` or `part_paid` and `amount_open` is above zero, transfer
+        #   `amount_open` with `invoice_number` as the reference, to the account in `bank_details` (`routing_number`
+        #   for ACH and US wires, `swift_code` for international wires). The organization's billing contacts also
+        #   receive the invoice by email, and `hosted_invoice_url` and `invoice_pdf` show the same details. When
+        #   `bank_details` is null, use `hosted_invoice_url`.
+        # - **Credit.** Only what arrives is added, when it arrives. A transfer of all of `total` adds
+        #   `credit_amount`; a part payment adds credit in proportion to the share of `total` it pays, and the rest
+        #   stays open with the same reference until `due_at`, the date stated on the invoice. If `total` has not all
+        #   arrived by then, the status becomes `expired`; a transfer that still arrives with the reference is added
+        #   for what it pays.
+        # - **One at a time.** While an invoice is open or part paid, another returns `409` `top_up_invoice_open` with
+        #   `open_invoice`: pay what it still owes or wait for it to expire. A person can cancel an invoice in the
+        #   console only while nothing has arrived.
+        # - **Billing details.** The invoice is issued to the company's legal name and address, which a person saves
+        #   once in the console's billing details; until then the request returns `400` `billing_details_required`
+        #   with the `missing` fields.
+        # - **Plans.** Available where top-ups are: the Free, Growth and Scale plans. Annual Enterprise contracts
+        #   return `409` `top_up_not_allowed`.
+        #
+        # **Idempotency.** The `Idempotency-Key` header is required: a missing, blank or longer-than-255-character key
+        # returns `400` `idempotency_key_required`. Use one key per invoice you intend to create, store it, and reuse
+        # it only to retry that same request: the same key and amount from the same credential returns that invoice
+        # (`201`) in whatever state it is now, even paid, cancelled or expired, so give payment instructions only
+        # while `status` is `open` or `part_paid` and `amount_open` is above zero. The same key with another amount,
+        # or from another credential, returns `409` `idempotency_key_conflict`.
+        #
+        # **If a request fails.** A `502` `payment_provider_error` means the invoice's state could not be confirmed.
+        # Retry with the same key: the retry returns the invoice if it was issued, or `409` `top_up_not_completed` if
+        # nothing was issued. Only after `top_up_not_completed` create a new invoice with a new key; a new key after a
+        # `502` alone can find the first invoice still open (`409` `top_up_invoice_open`).
+        #
+        # +POST /v3/billing/top-up-invoices/+
+        #
+        # @param amount_in_dollars [Numeric] The credit to add, in USD, **from 1,000 to 20,000**, with at most two
+        #   decimals. Tax is added to the invoice when it applies.
+        # @param po_number [String] Your purchase order number, printed on the invoice.
+        # @param idempotency_key [String] sent as the Idempotency-Key header
+        # @param request_options [Hash, nil] :timeout, :max_retries, :extra_headers, :extra_query, :extra_body
+        # @return [Didit::Types::BillingTopUpInvoice]
+        def create(amount_in_dollars:, po_number: OMIT, idempotency_key: OMIT, request_options: nil)
+          @client.request(
+            :post,
+            "/v3/billing/top-up-invoices/",
+            body: {
+              "amount_in_dollars" => amount_in_dollars,
+              "po_number" => po_number
+            },
+            headers: { "Idempotency-Key" => idempotency_key },
+            response: Types::BillingTopUpInvoice,
+            request_options: request_options
+          )
+        end
+
+        # Get a top-up invoice
+        #
+        # Read one of the organization's top-up invoices: its `status`, what arrived (`amount_received`), what was
+        # added to the balance (`amount_credited`), what is still to send (`amount_open`) and, while it can take a
+        # transfer, the `bank_details`. Settle on `status` and the amounts, not on the timestamps, and stop following
+        # it once `status` is `paid`, `expired`, `cancelled` or `failed`.
+        #
+        # +GET /v3/billing/top-up-invoices/{top_up_id}/+
+        #
+        # @param top_up_id [String] The invoice's `id`, from `POST /v3/billing/top-up-invoices/`.
+        # @param request_options [Hash, nil] :timeout, :max_retries, :extra_headers, :extra_query, :extra_body
+        # @return [Didit::Types::BillingTopUpInvoice]
+        def retrieve(top_up_id, request_options: nil)
+          @client.request(
+            :get,
+            "/v3/billing/top-up-invoices/{top_up_id}/",
+            path_params: { "top_up_id" => top_up_id },
+            response: Types::BillingTopUpInvoice,
+            request_options: request_options
+          )
+        end
       end
     end
   end

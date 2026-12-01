@@ -926,6 +926,29 @@ module Didit
       VALUES: Array[String]
     end
 
+    module BillingTopUpInvoiceCurrency
+      USD: String
+
+      VALUES: Array[String]
+    end
+
+    module BillingTopUpInvoiceLane
+      BANK_TRANSFER: String
+
+      VALUES: Array[String]
+    end
+
+    module BillingTopUpInvoiceStatus
+      OPEN: String
+      PART_PAID: String
+      PAID: String
+      EXPIRED: String
+      CANCELLED: String
+      FAILED: String
+
+      VALUES: Array[String]
+    end
+
     module BlocklistedItemType
       FACE: String
       DOCUMENT: String
@@ -8517,6 +8540,52 @@ module Didit
       def outcome: () -> String
       def top_up: () -> Didit::Types::AgentTopUp
       def detail: () -> String?
+    end
+
+    class BillingTopUpInvoice < Didit::Model
+      def id: () -> String
+      def lane: () -> String
+      def status: () -> String
+      def credit_amount: () -> String
+      def total: () -> String
+      def tax: () -> String
+      def currency: () -> String
+      def amount_received: () -> String
+      def amount_credited: () -> String
+      def amount_open: () -> String
+      def presented: () -> Didit::Types::BillingTopUpInvoicePresented?
+      def method_: () -> Didit::Types::BillingTopUpInvoiceMethod?
+      def invoice_number: () -> String?
+      def hosted_invoice_url: () -> String?
+      def invoice_pdf: () -> String?
+      def po_number: () -> String?
+      def due_at: () -> Time?
+      def confirmed_at: () -> Time?
+      def closed_at: () -> Time?
+      def failure_reason: () -> String?
+      def created_at: () -> Time
+      def bank_details: () -> Didit::Types::BillingTopUpInvoiceBankDetails?
+    end
+
+    class BillingTopUpInvoiceBankDetails < Didit::Model
+      def currency: () -> String
+      def amount_due: () -> String
+      def account_holder_name: () -> String
+      def bank_name: () -> String
+      def account_number: () -> String
+      def routing_number: () -> String
+      def swift_code: () -> String
+      def reference: () -> String
+    end
+
+    class BillingTopUpInvoiceMethod < Didit::Model
+      def `type`: () -> String?
+      def name: () -> String?
+    end
+
+    class BillingTopUpInvoicePresented < Didit::Model
+      def amount: () -> String?
+      def currency: () -> String?
     end
 
     class BiometricRetention < Didit::Model
