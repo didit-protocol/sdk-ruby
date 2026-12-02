@@ -32,7 +32,7 @@ module Didit
       #
       # Add credits to the organization's balance (**\$50 to \$20,000** per top-up). Top-ups are available on the
       # Free, Growth and Scale plans, added at face value with no discount or bonus, and last 12 months; Enterprise
-      # annual contracts cannot top up.
+      # annual contracts cannot top up unless the contract includes top-ups.
       #
       # To pay by bank transfer instead, create a top-up invoice with `POST /v3/billing/top-up-invoices/`.
       #
@@ -48,7 +48,8 @@ module Didit
       # card". It is off by default and only a person signed in to the console can turn it on (Billing > Payment
       # methods), never an API key or an agent. While it is on, agents and API keys can top up with the primary saved
       # card. When it is off, the request returns `403` `agent_top_up_not_enabled` with a link a person can use to top
-      # up in the console.
+      # up in the console. On an Enterprise contract that includes top-ups the console has no Top up dialog, so create
+      # a `checkout` top-up instead and send the person to its `checkout_session_url`.
       #
       # The balance is credited once the payment is confirmed, usually within seconds, and tax is added to the amount
       # charged when it applies, so `total` can be higher than `credit_amount`. Read `GET /v3/billing/balance/` to
@@ -133,8 +134,8 @@ module Didit
         # - **Billing details.** The invoice is issued to the company's legal name and address, which a person saves
         #   once in the console's billing details; until then the request returns `400` `billing_details_required`
         #   with the `missing` fields.
-        # - **Plans.** Available where top-ups are: the Free, Growth and Scale plans. Annual Enterprise contracts
-        #   return `409` `top_up_not_allowed`.
+        # - **Plans.** Available where top-ups are: the Free, Growth and Scale plans, and annual Enterprise contracts
+        #   that include top-ups. Other annual Enterprise contracts return `409` `top_up_not_allowed`.
         #
         # **Idempotency.** The `Idempotency-Key` header is required: a missing, blank or longer-than-255-character key
         # returns `400` `idempotency_key_required`. Use one key per invoice you intend to create, store it, and reuse
