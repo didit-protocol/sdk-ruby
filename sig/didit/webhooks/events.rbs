@@ -98,6 +98,27 @@ module Didit
       def direction: () -> String?
     end
 
+    class WalletAlertTriggeredEvent < Event
+      WEBHOOK_TYPE: String
+
+      def alert_id: () -> String?
+      def alert_event: () -> String?
+      def alert_status: () -> String?
+      def alert_code: () -> String?
+      def alert_title: () -> String?
+      def risk_score: () -> Integer?
+      def severity: () -> String?
+      def sanctions_hit: () -> bool?
+      def triggered_at: () -> Time?
+      def screened_address_id: () -> String?
+      def wallet_address: () -> String?
+      def blockchain: () -> String?
+      def dominant_risk_category: () -> String?
+      def ongoing_monitoring: () -> bool?
+      def screening_source: () -> String?
+      def transaction_id: () -> String?
+    end
+
     class ActivityCreatedEvent < Event
       WEBHOOK_TYPE: String
     end

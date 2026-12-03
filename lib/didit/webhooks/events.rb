@@ -165,6 +165,44 @@ module Didit
       field :direction, "direction", :string
     end
 
+    # +wallet.alert.triggered+: a screened wallet's alert opened, reopened or got worse.
+    class WalletAlertTriggeredEvent < Event
+      WEBHOOK_TYPE = "wallet.alert.triggered"
+
+      # The alert id.
+      field :alert_id, "alert_id", :string
+      # What happened to the alert: +"opened"+, +"reopened"+ or +"worsened"+.
+      field :alert_event, "alert_event", :string
+      # The review status: +"OPEN"+, +"UNDER_REVIEW"+, +"ESCALATED"+ or +"CLEARED"+.
+      field :alert_status, "alert_status", :string
+      # What raised the alert: +"HIGH_WALLET_RISK_SCORE"+ or +"SANCTIONS_EXPOSURE"+.
+      field :alert_code, "alert_code", :string
+      # The alert code's English label.
+      field :alert_title, "alert_title", :string
+      # The wallet's risk score, 0 to 100.
+      field :risk_score, "risk_score", :integer
+      # +"UNKNOWN"+, +"LOW"+, +"MEDIUM"+, +"HIGH"+ or +"CRITICAL"+.
+      field :severity, "severity", :string
+      # Whether the screening found sanctions exposure.
+      field :sanctions_hit, "sanctions_hit", :boolean
+      # When the alert was last triggered; +nil+ when not known.
+      field :triggered_at, "triggered_at", :datetime
+      # The screened address id.
+      field :screened_address_id, "screened_address_id", :string
+      # The wallet address, as it was screened.
+      field :wallet_address, "wallet_address", :string
+      # The chain of the wallet.
+      field :blockchain, "blockchain", :string
+      # The wallet's main risk category; +nil+ when the screening named none.
+      field :dominant_risk_category, "dominant_risk_category", :string
+      # Whether ongoing monitoring is on for the address.
+      field :ongoing_monitoring, "ongoing_monitoring", :boolean
+      # Where the last screening came from: +"API"+, +"MANUAL"+, +"TRANSACTION"+ or +"MONITORING"+.
+      field :screening_source, "screening_source", :string
+      # The transaction the wallet was screened for; +nil+ outside transactions.
+      field :transaction_id, "transaction_id", :string
+    end
+
     # +activity.created+: an activity was recorded; read other fields with #[].
     class ActivityCreatedEvent < Event
       WEBHOOK_TYPE = "activity.created"
@@ -432,6 +470,7 @@ module Didit
       TransactionCreatedEvent::WEBHOOK_TYPE => TransactionCreatedEvent,
       TransactionStatusUpdatedEvent::WEBHOOK_TYPE => TransactionStatusUpdatedEvent,
       TravelRuleStatusUpdatedEvent::WEBHOOK_TYPE => TravelRuleStatusUpdatedEvent,
+      WalletAlertTriggeredEvent::WEBHOOK_TYPE => WalletAlertTriggeredEvent,
       WorkflowComplianceChangedEvent::WEBHOOK_TYPE => WorkflowComplianceChangedEvent,
       KybRegistrySearchResolvedEvent::WEBHOOK_TYPE => KybRegistrySearchResolvedEvent,
       BankLinkCompletedEvent::WEBHOOK_TYPE => BankLinkCompletedEvent,

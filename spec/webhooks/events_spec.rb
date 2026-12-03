@@ -28,6 +28,7 @@ module WebhookSpecs
       "transaction.created" => [Didit::Webhooks::TransactionCreatedEvent, { amount: "10.00", txn_id: "t-1" }],
       "transaction.status.updated" => [Didit::Webhooks::TransactionStatusUpdatedEvent, { severity: "LOW" }],
       "travel_rule.status.updated" => [Didit::Webhooks::TravelRuleStatusUpdatedEvent, { rail: "TRP" }],
+      "wallet.alert.triggered" => [Didit::Webhooks::WalletAlertTriggeredEvent, { alert_event: "opened" }],
       "workflow.compliance_changed" => [Didit::Webhooks::WorkflowComplianceChangedEvent, { workflow_id: "w-1" }],
       "kyb.registry_search.resolved" => [Didit::Webhooks::KybRegistrySearchResolvedEvent, { request_id: "r-1" }]
     }.each do |type, (klass, fields)|
@@ -132,7 +133,7 @@ module WebhookSpecs
       expect(Didit::Webhooks::EVENT_CLASSES.keys).to contain_exactly(
         "status.updated", "data.updated", "user.status.updated", "user.data.updated", "business.status.updated",
         "business.data.updated", "activity.created", "transaction.created", "transaction.status.updated",
-        "travel_rule.status.updated", "workflow.compliance_changed", "kyb.registry_search.resolved",
+        "travel_rule.status.updated", "wallet.alert.triggered", "workflow.compliance_changed", "kyb.registry_search.resolved",
         "bank.link.completed", "bank.link.cancelled", "bank.link.expired", "bank.link.failed",
         "bank.connection.created", "bank.connection.updated", "bank.connection.consent_expiring",
         "bank.connection.renewal_required", "bank.connection.renewed", "bank.connection.revoked",
@@ -180,6 +181,48 @@ module WebhookSpecs
                     travel_rule_status: "COMPLETED", rail: "TRP", direction: "inbound")
       expect(event).to have_attributes(transaction_id: "t-1", txn_id: "x-1", travel_rule_status: "COMPLETED",
                                        rail: "TRP", direction: "inbound")
+    end
+
+    describe "wallet.alert.triggered" do
+      let(:fields) do
+        {
+          alert_id: "aaaaaaaa-0000-4000-8000-000000000001",
+          alert_event: "opened",
+          alert_status: "OPEN",
+          alert_code: "SANCTIONS_EXPOSURE",
+          alert_title: "Sanctions exposure",
+          risk_score: 92,
+          severity: "CRITICAL",
+          sanctions_hit: true,
+          triggered_at: "2026-12-03T09:00:00.123456+00:00",
+          screened_address_id: "bbbbbbbb-0000-4000-8000-000000000001",
+          wallet_address: "0x1111111111111111111111111111111111111111",
+          blockchain: "BASE",
+          dominant_risk_category: "sanctions",
+          ongoing_monitoring: true,
+          screening_source: "TRANSACTION",
+          transaction_id: "cccccccc-0000-4000-8000-000000000001"
+        }
+      end
+
+      def receive_alert(**changes)
+        body, headers = delivery(payload(webhook_type: "wallet.alert.triggered", **changes))
+        Didit::Webhooks.verify(body, headers, SECRET, now: NOW)
+      end
+
+      it "reads every field of a signed delivery" do
+        event = receive_alert(**fields)
+        expect(event).to be_an_instance_of(Didit::Webhooks::WalletAlertTriggeredEvent).and(be_body_authenticated)
+        expect(event).to have_attributes(**fields, triggered_at: Time.iso8601(fields[:triggered_at]))
+      end
+
+      it "keeps null fields and values this version does not know" do
+        changes = { alert_event: "some_future_event", alert_status: "SOME_FUTURE_STATUS",
+                    alert_code: "SOME_FUTURE_CODE", severity: "SOME_FUTURE_SEVERITY",
+                    screening_source: "SOME_FUTURE_SOURCE", triggered_at: nil,
+                    dominant_risk_category: nil, transaction_id: nil }
+        expect(receive_alert(**fields, **changes)).to have_attributes(**changes)
+      end
     end
 
     describe "the KYB registry search callback" do
