@@ -129,7 +129,9 @@ module Didit
       # @param driver_license_card_number [String] Physical driver licence card number, where required separately from
       #   the licence number.
       # @param driver_license_state [String] Driver licence state or territory of issue.
-      # @param driver_license_version [String] Driver licence version code (NZL).
+      # @param driver_license_version [String] New Zealand only: the 3-digit version number printed on the licence
+      #   card (field 5b, next to the licence number), for example 123. It changes each time a new card is issued. It is
+      #   not the licence class or stage.
       # @param passport_number [String] Passport number for government passport-verification services (NZL, IND, CHN).
       # @param passport_expiration_date [Date, String] Passport expiry date, `YYYY-MM-DD`, for passport-verification
       #   services.
