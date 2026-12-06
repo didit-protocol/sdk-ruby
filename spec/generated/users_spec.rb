@@ -9,7 +9,10 @@ RSpec.describe Didit::Resources::Users do
   it "users.batch_delete sends POST /v3/users/delete/" do
     calls = stub_api(status: 200, body: <<~'JSON')
       {
-        "deleted": 2
+        "deleted": 2,
+        "deleted_verifications": 3,
+        "deleted_transactions": 5,
+        "retained_face_templates": []
       }
     JSON
     result = client.users.batch_delete(

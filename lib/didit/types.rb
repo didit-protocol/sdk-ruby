@@ -2311,6 +2311,7 @@ module Didit
     autoload :UserListItemStatus, "didit/types/components"
     autoload :UserListItemTags, "didit/types/components"
     autoload :UsersBatchDeleteResponse, "didit/types/users"
+    autoload :UsersBatchDeleteResponseRetainedFaceTemplates, "didit/types/users"
     autoload :UsersCreateParamsStatus, "didit/types/users"
     autoload :UsersCreateResponse, "didit/types/users"
     autoload :UsersCreateResponseComments, "didit/types/users"
