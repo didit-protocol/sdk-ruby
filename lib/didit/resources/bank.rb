@@ -133,8 +133,8 @@ module Didit
       # @param connection_id [String] The connection to renew. Only with `mode: renew`.
       # @param access [String] `one_time` (default) reads the data once: when the read completes the connection ends
       #   itself and reads `status: revoked` with `status_reason: collection_complete`, and its data stays readable
-      #   until `consent.retain_until`. `ongoing` keeps access open until the consent ends or someone stops it. With
-      #   `institution_id` set, a bank that cannot keep access open answers `400 ongoing_access_not_available`...
+      #   until `consent.retain_until`. `ongoing` keeps access open until the consent ends or someone stops it. With a
+      #   preselected bank that cannot keep access open for the requested segment, you get `400 ongoing_acce...
       # @param country [String] Optional. Without it the person picks among the countries your application enabled. It
       #   has to be a country Bank Link serves; a malformed value answers `400 invalid_request`, and a country the
       #   product does not serve, or where no bank is offered, answers `400 country_not_available`, both with `field:
@@ -178,10 +178,11 @@ module Didit
       # @param expires_in [Integer] Lifetime of the link in seconds, 300 to 86400. Default 3600.
       # @param duplicates [String] `reuse` (default) completes a link that resolves to accounts you already share as a
       #   renewal of that connection. `allow` creates an independent second connection.
-      # @param allow_one_time_fallback [Boolean] With `ongoing`, lets the person continue with a one-time read at a
-      #   bank that cannot keep access open, after confirming the reduced access on its own screen. The quote shows what
-      #   that costs. Only with `access: ongoing`: with one-time access it answers `400 invalid_request` with `field:
-      #   allow_one_time_fallback`.
+      # @param allow_one_time_fallback [Boolean] Lets the person choose a one-time read at a bank that cannot keep
+      #   access open, after confirming the reduced access on its own screen: a bank the picker would otherwise show
+      #   disabled in an enabled country, or a preselected bank that passed the creation-time checks but refuses ongoing
+      #   access during sign-in. With no preselected bank it also lets a link through in an enabled country where no
+      #   bank is...
       # @param accept_reduced_grant [Boolean] When the bank or the person grants less data than the link required (a
       #   data scope or an account), complete the link and charge only what was granted. Otherwise the link ends
       #   `failed` with `reduced_grant` and nothing is charged. A shorter history than asked for is never a reduced
@@ -246,6 +247,38 @@ module Didit
           },
           headers: { "Idempotency-Key" => idempotency_key },
           response: Types::BankLink,
+          request_options: request_options
+        )
+      end
+
+      # Create a manage link
+      #
+      # On your server, verify that the connection belongs to the signed-in user before you request a manage link.
+      # Open the single-use URL immediately. It bypasses identity proof and expires in 15 minutes. Never email or log
+      # it. Retrying the same operation with the same `Idempotency-Key` and the same credential within 24 hours
+      # returns the original URL. The replay does not survive deleting the connection: that retry answers `409
+      # idempotency_key_forgotten`. Use a new key to issue a fresh link after use or expiry.
+      #
+      # The person can review or stop sharing. After bank confirmation, the revocation event reports `ended_by:
+      # end_user`. You can mint a link for a one-time connection even when its persistent `manage_url` is null. After
+      # collection, its page shows that access ended.
+      #
+      # Use an application client-credentials bearer token or an API key. A scoped key needs `bank-data` write access.
+      # A full-access key also works.
+      #
+      # +POST /v3/bank/connections/{id}/manage-link/+
+      #
+      # @param id [String] The connection id.
+      # @param idempotency_key [String] sent as the Idempotency-Key header
+      # @param request_options [Hash, nil] :timeout, :max_retries, :extra_headers, :extra_query, :extra_body
+      # @return [Didit::Types::BankManageLink]
+      def create_manage_link(id, idempotency_key: OMIT, request_options: nil)
+        @client.request(
+          :post,
+          "/v3/bank/connections/{id}/manage-link/",
+          path_params: { "id" => id },
+          headers: { "Idempotency-Key" => idempotency_key },
+          response: Types::BankManageLink,
           request_options: request_options
         )
       end
