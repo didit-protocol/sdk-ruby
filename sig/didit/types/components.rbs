@@ -10610,6 +10610,7 @@ module Didit
     end
 
     class NetworkDetail < Didit::Types::NetworkListItem
+      def first_account_at: () -> Time?
       def stats: () -> Hash[String, untyped]?
       def fraud_tags: () -> Array[Hash[String, untyped]]?
       def risk_signals: () -> Hash[String, untyped]?
@@ -10632,6 +10633,7 @@ module Didit
       def signal_coverage: () -> Hash[String, untyped]?
       def first_activity_at: () -> Time?
       def last_activity_at: () -> Time?
+      def first_account_at: () -> Time?
       def stats: () -> Hash[String, untyped]?
       def fraud_tags: () -> Array[Hash[String, untyped]]?
       def risk_signals: () -> Hash[String, untyped]?

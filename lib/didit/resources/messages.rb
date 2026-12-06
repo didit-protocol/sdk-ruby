@@ -696,7 +696,8 @@ module Didit
         #
         # The stored answer is replayed only while the conversation is inside your key's access: once the session was
         # erased the key is refused with `409` `idempotency_key_forgotten`, and a repeat the access no longer reaches
-        # answers `404`. Send it again with a new key.
+        # answers `404`. The first write already ran: if you only need its result, do not resend; to write again, send
+        # it again with a new key.
         #
         # +PATCH /v3/messages/conversations/{conversation_id}/+
         #
@@ -747,7 +748,8 @@ module Didit
           #
           # The stored answer is replayed only while the conversation is inside your key's access: once the session
           # was erased the key is refused with `409` `idempotency_key_forgotten`, and a repeat the access no longer
-          # reaches answers `404`. Send it again with a new key.
+          # reaches answers `404`. The first write already ran: if you only need its result, do not resend; to write
+          # again, send it again with a new key.
           #
           # +POST /v3/messages/conversations/{conversation_id}/webhooks/+
           #
@@ -785,7 +787,8 @@ module Didit
           #
           # The stored answer is replayed only while the conversation is inside your key's access: once the session
           # was erased the key is refused with `409` `idempotency_key_forgotten`, and a repeat the access no longer
-          # reaches answers `404`. Send it again with a new key.
+          # reaches answers `404`. The first write already ran: if you only need its result, do not resend; to write
+          # again, send it again with a new key.
           #
           # +DELETE /v3/messages/conversations/{conversation_id}/webhooks/{webhook_id}/+
           #
