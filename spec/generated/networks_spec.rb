@@ -693,6 +693,7 @@ RSpec.describe Didit::Resources::Networks do
           "signal_coverage": {},
           "first_activity_at": "2026-01-02T03:04:05Z",
           "last_activity_at": "2026-01-02T03:04:05Z",
+          "first_account_at": "2026-01-02T03:04:05Z",
           "stats": {},
           "fraud_tags": [
             {}
@@ -784,6 +785,7 @@ RSpec.describe Didit::Resources::Networks do
           "signal_coverage": {},
           "first_activity_at": "2026-01-02T03:04:05Z",
           "last_activity_at": "2026-01-02T03:04:05Z",
+          "first_account_at": "2026-01-02T03:04:05Z",
           "stats": {},
           "fraud_tags": [
             {}

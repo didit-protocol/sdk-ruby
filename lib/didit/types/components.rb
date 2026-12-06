@@ -12252,6 +12252,7 @@ module Didit
       field :signal_coverage, "signal_coverage", :any
       field :first_activity_at, "first_activity_at", :datetime
       field :last_activity_at, "last_activity_at", :datetime
+      field :first_account_at, "first_account_at", :datetime
       field :stats, "stats", :any
       field :fraud_tags, "fraud_tags", [:array, :any]
       field :risk_signals, "risk_signals", :any
@@ -12431,6 +12432,7 @@ module Didit
     end
 
     class NetworkDetail < NetworkListItem
+      field :first_account_at, "first_account_at", :datetime
       field :stats, "stats", :any
       field :fraud_tags, "fraud_tags", [:array, :any]
       field :risk_signals, "risk_signals", :any
