@@ -18,7 +18,7 @@ group :test do
   else
     gem "simplecov", "~> 0.22", require: false
   end
-  gem "webmock", "~> 3.25"
+  gem "webmock", "~> 4.0"
 end
 
 group :lint do
