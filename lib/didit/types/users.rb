@@ -81,6 +81,14 @@ module Didit
 
     class UsersBatchDeleteResponse < Didit::Model
       field :deleted, "deleted", :integer
+      field :deleted_verifications, "deleted_verifications", :integer
+      field :deleted_transactions, "deleted_transactions", :integer
+      field :retained_face_templates, "retained_face_templates", [:array, "UsersBatchDeleteResponseRetainedFaceTemplates"]
+    end
+
+    class UsersBatchDeleteResponseRetainedFaceTemplates < Didit::Model
+      field :uuid, "uuid", :string
+      field :expires_at, "expires_at", :datetime
     end
 
     class UsersCreateResponse < Didit::Model

@@ -69,7 +69,15 @@ module Didit
     end
 
     class UsersBatchDeleteResponse < Didit::Model
-      def deleted: () -> Integer?
+      def deleted: () -> Integer
+      def deleted_verifications: () -> Integer
+      def deleted_transactions: () -> Integer
+      def retained_face_templates: () -> Array[Didit::Types::UsersBatchDeleteResponseRetainedFaceTemplates]
+    end
+
+    class UsersBatchDeleteResponseRetainedFaceTemplates < Didit::Model
+      def uuid: () -> String
+      def expires_at: () -> Time
     end
 
     class UsersCreateResponse < Didit::Model
