@@ -449,9 +449,11 @@ module Didit
       VALUES = [CONNECTION_MONTH, ONE_TIME].freeze
     end
 
-    # Who ended access, set from evidence. `system` when Didit ended it: a one-time connection once its read is
-    # complete (`status_reason: collection_complete`), or a connection whose coming month was not paid by the deadline
-    # (`status_reason: unpaid`). `unknown` when neither the bank nor the sync says.
+    # Who ended access, set from evidence. `end_user` when the person stopped sharing on their access page. A
+    # bank-side revocation can report `end_user` or `bank`, depending on the evidence. `system` when Didit ended it: a
+    # one-time connection once its read is complete (`status_reason: collection_complete`), or a connection whose
+    # coming month was not paid by the deadline (`status_reason: unpaid`). `unknown` when neither the bank nor the
+    # sync says.
     module BankConnectionConsentEndedBy
       END_USER = "end_user"
       BANK = "bank"
@@ -9636,6 +9638,12 @@ module Didit
       field :meter, "meter", :string
       field :unit, "unit", :string
       field :price_usd, "price_usd", :string
+    end
+
+    # A short-lived link to the person's own access page.
+    class BankManageLink < Didit::Model
+      field :url, "url", :string
+      field :expires_at, "expires_at", :datetime
     end
 
     # A refresh was accepted. A second call while a sync runs returns the same `sync_id`.

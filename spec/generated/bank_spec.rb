@@ -213,6 +213,32 @@ RSpec.describe Didit::Resources::Bank do
     exercise_readers(result)
   end
 
+  it "bank.create_manage_link sends POST /v3/bank/connections/{id}/manage-link/" do
+    calls = stub_api(status: 201, body: <<~'JSON')
+      {
+        "url": "https://verify.didit.me/bank/access/bam_9Wc3Rk7Tn2Xv5Lq1Hd8Zs4Py6Ma0",
+        "expires_at": "2026-11-21T12:25:00Z"
+      }
+    JSON
+    result = client.bank.create_manage_link(
+      "3f1c2a9e-5b7d-4e2f-9a1b-6c8d0e4f2a7b",
+      idempotency_key: "idem-key-1"
+    )
+    request = expect_api_request(
+      calls,
+      method: :post,
+      url: "https://verification.didit.me/v3/bank/connections/3f1c2a9e-5b7d-4e2f-9a1b-6c8d0e4f2a7b/manage-link/",
+      query: [],
+      auth: :api_key,
+      accept: "application/json"
+    )
+    expect_no_body(request)
+    expect(request.headers["Idempotency-Key"]).to eq("idem-key-1")
+    expect(result).to be_a(Didit::Types::BankManageLink)
+    expect(result.to_h).to eq(JSON.parse(calls.body, symbolize_names: true))
+    exercise_readers(result)
+  end
+
   it "bank.delete_connection sends DELETE /v3/bank/connections/{id}/" do
     calls = stub_api(status: 202, body: <<~'JSON')
       {
@@ -461,7 +487,7 @@ RSpec.describe Didit::Resources::Bank do
         "end_user": {
           "reference": "client-7731"
         },
-        "manage_url": null,
+        "manage_url": "https://verify.didit.me/bank/access/mgu_5e1d2a703b944c1f8a6ed2f07b9c1e35-1-0123456789abcdef0123456789abcdef",
         "billing": {
           "unit": "connection_month",
           "price_usd": "0.9000",
@@ -880,7 +906,7 @@ RSpec.describe Didit::Resources::Bank do
             "end_user": {
               "reference": "client-7731"
             },
-            "manage_url": null,
+            "manage_url": "https://verify.didit.me/bank/access/mgu_5e1d2a703b944c1f8a6ed2f07b9c1e35-1-0123456789abcdef0123456789abcdef",
             "billing": {
               "unit": "connection_month",
               "price_usd": "0.9000",
@@ -1385,7 +1411,7 @@ RSpec.describe Didit::Resources::Bank do
         "end_user": {
           "reference": "client-7731"
         },
-        "manage_url": null,
+        "manage_url": "https://verify.didit.me/bank/access/mgu_5e1d2a703b944c1f8a6ed2f07b9c1e35-1-0123456789abcdef0123456789abcdef",
         "billing": {
           "unit": "connection_month",
           "price_usd": "0.9000",
@@ -1516,7 +1542,7 @@ RSpec.describe Didit::Resources::Bank do
         "end_user": {
           "reference": "client-7731"
         },
-        "manage_url": null,
+        "manage_url": "https://verify.didit.me/bank/access/mgu_5e1d2a703b944c1f8a6ed2f07b9c1e35-1-0123456789abcdef0123456789abcdef",
         "billing": {
           "unit": "connection_month",
           "price_usd": "0.9000",

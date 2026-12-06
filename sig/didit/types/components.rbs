@@ -8181,6 +8181,11 @@ module Didit
       def price_usd: () -> String
     end
 
+    class BankManageLink < Didit::Model
+      def url: () -> String
+      def expires_at: () -> Time
+    end
+
     class BankRefreshAccepted < Didit::Model
       def sync_id: () -> String
       def status: () -> String

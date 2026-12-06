@@ -247,6 +247,7 @@ module Didit
     autoload :BankListInstitutionsParamsAccess, "didit/types/bank"
     autoload :BankListInstitutionsParamsSegment, "didit/types/bank"
     autoload :BankListTransactionsParamsStatus, "didit/types/bank"
+    autoload :BankManageLink, "didit/types/components"
     autoload :BankRefreshAccepted, "didit/types/components"
     autoload :BankRefreshAcceptedStatus, "didit/types/components"
     autoload :BankRemovedTransaction, "didit/types/components"
