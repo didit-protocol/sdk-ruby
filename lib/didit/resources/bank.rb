@@ -186,7 +186,8 @@ module Didit
       # @param accept_reduced_grant [Boolean] When the bank or the person grants less data than the link required (a
       #   data scope or an account), complete the link and charge only what was granted. Otherwise the link ends
       #   `failed` with `reduced_grant` and nothing is charged. A shorter history than asked for is never a reduced
-      #   grant: the link completes and `history_coverage` reports what was obtained.
+      #   grant: the link completes and `history_coverage` reports what was obtained. A bank that does not finish making
+      #   accounts...
       # @param sandbox [Hash] Sandbox applications only: picks the Didit Test Bank customer. A live application that
       #   sends it, with any key, answers `400 invalid_request` with `field: sandbox` and no link is created.
       # @param idempotency_key [String] sent as the Idempotency-Key header
