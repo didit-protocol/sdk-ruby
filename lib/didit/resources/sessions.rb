@@ -161,13 +161,17 @@ module Didit
       # @param retain_face_embeddings [Boolean, nil] Override the application's `face_retention_policy` for this
       #   deletion. `true` keeps one image-free face biometric template anchored to the session's User after the session
       #   is deleted; `false` deletes the face embedding with the session; omit or `null` to follow the application
-      #   policy. Ignored for KYB sessions and for sessions without a face embedding.
+      #   policy. Ignored for KYB sessions. Retention is requested when this is `true`, or when it is omitted or `null`
+      #   and the appl...
       # @param face_retention_days [Integer] Finite retention duration, in days, for a retained template. Required
       #   when a template is retained unless the application already sets `face_retention_days`. The template's
-      #   `expires_at` is the earliest of this duration, the application's general data-retention window, and
-      #   `face_retention_deadline`.
+      #   `expires_at` is the earliest of this duration, the application's general data-retention window,
+      #   `face_retention_deadline`, and the session's `biometric_retention.deletes_at` when US state biometric rules
+      #   cover the session.
       # @param face_retention_deadline [Time, String] Optional hard expiry for a retained template. Must be in the
-      #   future.
+      #   future. The template expires at the earliest of `face_retention_days`, the application's data-retention
+      #   window, this deadline, and the session's `biometric_retention.deletes_at` when US state biometric rules cover
+      #   the session.
       # @param deletion_instruction [String] The class of instruction you are giving. `operational_session_delete`
       #   deletes the session and retains a template only when the policy or `retain_face_embeddings` says so.
       #   `privacy_erasure` purges every retained biometric template anchored to the session's User before deleting the
@@ -662,14 +666,22 @@ module Didit
       # **Face biometric data:** by default the session's face embedding is deleted with the session
       # (`face_retention_outcome: deleted`). An application that opted in to biometric-template retention
       # (`face_retention_policy: retain_until_user_deleted` on `PATCH /v3/webhook/`), or a request with
-      # `retain_face_embeddings: true`, keeps one separately managed, image-free face biometric template anchored to
-      # the session's User (`retained_with_user`) so that duplicate detection, Face Search, and biometric
+      # `retain_face_embeddings: true`, can keep one separately managed, image-free face biometric template anchored
+      # to the session's User (`retained_with_user`) so that duplicate detection, Face Search, and biometric
       # authentication keep working. The template never contains the face image, media, identity fields, the decision,
       # or the deleted session's id; it is biometric data deleted at `biometric_template_expires_at`, or earlier on
-      # User deletion, privacy erasure, or an explicit purge through `/v3/biometric-templates/`. A session without a
-      # linked User cannot retain a template (`ineligible_no_vendor_user`). Send `deletion_instruction:
-      # privacy_erasure` for data-subject requests: it purges every retained template for that User and never retains
-      # a new one.
+      # User deletion, privacy erasure, or an explicit purge through `/v3/biometric-templates/`. Every plan can enable
+      # retention; the application's data retention window still caps how long a template is kept, so the earliest of
+      # the requested days, that window, the optional per-request `face_retention_deadline`, and the session's
+      # `biometric_retention.deletes_at` when US state biometric rules cover the session applies. Didit applies no
+      # other legal deadline for you, so send a shorter `face_retention_deadline` when one applies. A KYC session that
+      # US state biometric rules cover and whose `biometric_retention.deletes_at` has already passed never keeps a
+      # template, whatever the request or the application policy asks: it reports `deleted` if it had a face record
+      # and `none` if it had none, even without a linked User. Otherwise, when retention is requested for a KYC
+      # session, a missing linked User takes precedence (`ineligible_no_vendor_user`). With a linked User, a face that
+      # was never indexed yields `none`, as in sandbox or with Face Search disabled on the Liveness step. Send
+      # `deletion_instruction: privacy_erasure` for data-subject requests: it purges every retained template for that
+      # User and never retains a new one.
       #
       # **Irreversible:** deletion is permanent and there is no restore endpoint. Export anything you need (for
       # example a decision PDF) before you call it.
@@ -707,13 +719,17 @@ module Didit
       # @param retain_face_embeddings [Boolean, nil] Override the application's `face_retention_policy` for this
       #   deletion. `true` keeps one image-free face biometric template anchored to the session's User after the session
       #   is deleted; `false` deletes the face embedding with the session; omit or `null` to follow the application
-      #   policy. Ignored for KYB sessions and for sessions without a face embedding.
+      #   policy. Ignored for KYB sessions. Retention is requested when this is `true`, or when it is omitted or `null`
+      #   and the appl...
       # @param face_retention_days [Integer] Finite retention duration, in days, for a retained template. Required
       #   when a template is retained unless the application already sets `face_retention_days`. The template's
-      #   `expires_at` is the earliest of this duration, the application's general data-retention window, and
-      #   `face_retention_deadline`.
+      #   `expires_at` is the earliest of this duration, the application's general data-retention window,
+      #   `face_retention_deadline`, and the session's `biometric_retention.deletes_at` when US state biometric rules
+      #   cover the session.
       # @param face_retention_deadline [Time, String] Optional hard expiry for a retained template. Must be in the
-      #   future.
+      #   future. The template expires at the earliest of `face_retention_days`, the application's data-retention
+      #   window, this deadline, and the session's `biometric_retention.deletes_at` when US state biometric rules cover
+      #   the session.
       # @param deletion_instruction [String] The class of instruction you are giving. `operational_session_delete`
       #   deletes the session and retains a template only when the policy or `retain_face_embeddings` says so.
       #   `privacy_erasure` purges every retained biometric template anchored to the session's User before deleting the

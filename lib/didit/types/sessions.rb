@@ -24,12 +24,16 @@ module Didit
 
     # What happened to the session's face biometric data. `deleted`: the face embedding was deleted with the session
     # (default). `retained_with_user`: the session is deleted and one image-free biometric template stays anchored to
-    # the User; see `biometric_template_uuid`. `none`: the session had no face embedding (for example a document-only
-    # KYC session without a liveness selfie; KYB sessions are never selected by this endpoint).
-    # `ineligible_no_vendor_user`: retention was requested but the session has no linked User, so the embedding was
-    # deleted with the session. `failed_retryable` (batch endpoint only): the group this session was deleted with
-    # could not be deleted (a storage service, a biometric store, or a monitoring provider was unavailable); this
-    # session is still in place, repeat the request for it.
+    # the User; see `biometric_template_uuid`. `none`: there was no face embedding to delete or retain. When retention
+    # is requested for a session with a linked User, this covers faces that were never indexed, such as in sandbox or
+    # with Face Search off on the live Liveness step. `ineligible_no_vendor_user`: retention was requested
+    # (`retain_face_embeddings: true`, or omitted with a retaining application policy) for a KYC session with no
+    # linked User. This outcome takes precedence even if the session had no indexed face, except for a KYC session
+    # that US state biometric rules cover and whose `biometric_retention.deletes_at` has already passed, which keeps
+    # no template and reports `deleted` or `none`. Any face embedding is deleted with the session. `failed_retryable`
+    # (batch endpoint only): the group this session was deleted with could not be deleted (a storage service, a
+    # biometric store, or a monitoring provider was unavailable); this session is still in place, repeat the request
+    # for it.
     module SessionsBatchDeleteResponseResultsFaceRetentionOutcome
       RETAINED_WITH_USER = "retained_with_user"
       DELETED = "deleted"
@@ -348,10 +352,14 @@ module Didit
 
     # What happened to the session's face biometric data. `deleted`: the face embedding was deleted with the session
     # (default). `retained_with_user`: the session is deleted and one image-free biometric template stays anchored to
-    # the User; see `biometric_template_uuid`. `none`: the session had no face embedding (for example a KYB session,
-    # or a KYC session without a liveness selfie). `ineligible_no_vendor_user`: retention was requested but the
-    # session has no linked User, so the embedding was deleted with the session. A biometric-store failure is never
-    # reported through this field on this endpoint: it returns `503` and the session is not deleted.
+    # the User; see `biometric_template_uuid`. `none`: there was no face embedding to delete or retain. When retention
+    # is requested for a KYC session with a linked User, this covers faces that were never indexed, such as in sandbox
+    # or with Face Search off on the live Liveness step. `ineligible_no_vendor_user`: retention was requested
+    # (`retain_face_embeddings: true`, or omitted with a retaining application policy) for a KYC session with no
+    # linked User. This outcome takes precedence even if the session had no indexed face, except for a KYC session
+    # that US state biometric rules cover and whose `biometric_retention.deletes_at` has already passed, which keeps
+    # no template and reports `deleted` or `none`. Any face embedding is deleted with the session. A biometric-store
+    # failure is never reported through this field on this endpoint: it returns `503` and the session is not deleted.
     module SessionsDeleteResponseFaceRetentionOutcome
       RETAINED_WITH_USER = "retained_with_user"
       DELETED = "deleted"
