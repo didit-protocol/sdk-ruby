@@ -9,7 +9,7 @@ module Contract
   ROOT = File.expand_path("..", __dir__)
   HTTP_METHODS = %w[get put post delete patch head options].freeze
   # Hand-written methods mounted on generated resources.
-  EXTRA = %w[webhooks.verify webhooks.verify_parsed].freeze
+  EXTRA = %w[webhooks.verify webhooks.verify_parsed webhooks.verify_alert].freeze
 
   module_function
 
@@ -134,7 +134,7 @@ RSpec.describe "API contract" do
   end
 
   it "keeps the hand-written webhook methods on didit.webhooks" do
-    expect(Contract.client.webhooks).to respond_to(:verify, :verify_parsed)
+    expect(Contract.client.webhooks).to respond_to(:verify, :verify_parsed, :verify_alert)
   end
 
   it "takes path parameters positionally, without the application scope ids" do
