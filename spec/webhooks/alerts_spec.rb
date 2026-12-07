@@ -1,5 +1,7 @@
 # frozen_string_literal: true
 
+require "rack"
+require "stringio"
 require_relative "webhooks_helper"
 
 module WebhookSpecs
@@ -49,7 +51,7 @@ module WebhookSpecs
                                                         name: payload["organization"]["name"])
           expect(alert.data).to have_attributes(event: payload["data"]["event"], label: payload["data"]["label"],
                                                 value: payload["data"]["value"])
-          expect(alert.to_h).to eq(payload)
+          expect(JSON.parse(alert.to_json)).to eq(payload)
         end
       end
 
@@ -210,7 +212,7 @@ module WebhookSpecs
         expect(alert).to be_a(Didit::Webhooks::VerificationInReviewAlert)
         expect(alert[:priority]).to eq("p1")
         expect(alert.data[:region]).to eq("eu")
-        expect(alert.to_h).to eq(payload)
+        expect(JSON.parse(alert.to_json)).to eq(payload)
       end
 
       it "pattern matches on the alert class and its fields" do
@@ -239,6 +241,47 @@ module WebhookSpecs
         expect(client.webhooks.verify_alert(body, headers, SECRET, now: NOW))
           .to be_a(Didit::Webhooks::VerificationInReviewAlert)
       end
+    end
+  end
+
+  RSpec.describe "examples/alert_webhooks.ru" do
+    include WebhookSpecs
+
+    let(:app) { Rack::Builder.parse_file(File.expand_path("../../examples/alert_webhooks.ru", __dir__)) }
+    let(:errors) { StringIO.new }
+
+    before { ENV["DIDIT_ALERT_SECRET"] = SECRET } # spec_helper clears it after
+
+    def post(type, timestamp: Time.now.to_i, body: JSON.generate(ALERT_EXAMPLES.fetch(type)))
+      env = { "HTTP_X_TIMESTAMP" => timestamp.to_s, "HTTP_X_SIGNATURE_V2" => sign(SECRET, "#{timestamp}.#{body}") }
+      Rack::MockRequest.new(app).post("/alerts/didit", input: body, "rack.errors" => errors, **env)
+    end
+
+    it "answers 204 to a signed alert, dispatches on its class and handles a retry once" do
+      expect(post("alert.service.degraded").status).to eq(204)
+      expect(post("alert.billing.autorefill_failed").status).to eq(204)
+      expect(post("alert.billing.autorefill_failed").status).to eq(204)
+      expect(post("alert.test").status).to eq(204)
+      unknown = JSON.generate(ALERT_EXAMPLES.fetch("alert.test").merge("webhook_type" => "alert.new", "alert_id" => "x"))
+      expect(post("alert.test", body: unknown).status).to eq(204)
+      expect(errors.string.lines).to eq([
+                                          "Didit service AML screening is degraded\n",
+                                          "Didit auto-refill failed and is paused\n",
+                                          "Didit alert.test (info): Test alert https://business.didit.me/console/" \
+                                          "00000000-0000-4000-8000-000000000001\n",
+                                          "Didit alert.new alert, unknown to this SDK version\n"
+                                        ])
+    end
+
+    it "answers 400 with the reason, never 401, to a stale or forged alert" do
+      expect(post("alert.test", timestamp: Time.now.to_i - 301))
+        .to have_attributes(status: 400, body: "timestamp_out_of_tolerance")
+      body = JSON.generate(ALERT_EXAMPLES.fetch("alert.test"))
+      forged = Rack::MockRequest.new(app).post("/alerts/didit", input: body.sub("info", "critical"),
+                                               "HTTP_X_TIMESTAMP" => Time.now.to_i.to_s,
+                                               "HTTP_X_SIGNATURE_V2" => sign(SECRET, "#{Time.now.to_i}.#{body}"))
+      expect(forged).to have_attributes(status: 400, body: "invalid_signature")
+      expect(Rack::MockRequest.new(app).get("/alerts/didit").status).to eq(405)
     end
   end
 end
