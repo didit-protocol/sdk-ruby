@@ -30,6 +30,9 @@ module Didit
     def self.verify_parsed: (Hash[String | Symbol, untyped] payload, headers headers, secret secret,
                              ?tolerance: tolerance, ?now: (Integer | Float)?) -> Event
 
+    def self.verify_alert: (String raw_body, headers headers, secret secret, ?tolerance: tolerance,
+                            ?now: (Integer | Float)?) -> Alert
+
     def self.canonical_json: (untyped value) -> String
 
     def self.parse_event: (Hash[String | Symbol, untyped] payload) -> Event

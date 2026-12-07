@@ -62,6 +62,36 @@ module Didit
         Verifier.new(secret, headers, tolerance: tolerance, now: now).verify_parsed(payload)
       end
 
+      # Verifies an Alert webhook delivery (a team alert, +alert.*+) and returns its typed alert.
+      #
+      # Alert webhooks have their own secret and signing scheme: +X-Signature-V2+ is the hex
+      # HMAC-SHA256 of +"<X-Timestamp>.<raw body>"+, keyed with the destination's full secret
+      # (including +whsec_+). This checks +X-Timestamp+ against the tolerance first, then the
+      # signature in constant time, and parses the body only after both pass. Do not pass
+      # verification webhooks here, nor alerts to {verify}.
+      #
+      #   alert = Didit::Webhooks.verify_alert(request.raw_post, request.headers, ENV.fetch("DIDIT_ALERT_SECRET"))
+      #   case alert
+      #   in Didit::Webhooks::ServiceDegradedAlert(data:) then page_on_call(data.service_name, data.status)
+      #   in Didit::Webhooks::UnknownAlert then nil # a type this SDK version does not know yet
+      #   else nil
+      #   end
+      #
+      # @param raw_body [String] the request body exactly as received
+      # @param headers [Hash, #each] request headers, as for {verify}
+      # @param secret [String, Array<String>] the Alert webhook destination's secret; a list is
+      #   tried in order (Didit keeps no overlap when you rotate it)
+      # @param tolerance [Integer, Float] largest accepted distance in seconds between X-Timestamp and now
+      # @param now [Integer, Float, nil] the current unix time, for tests
+      # @return [Alert]
+      # @raise [Didit::WebhookVerificationError] +:missing_timestamp+, +:timestamp_out_of_tolerance+,
+      #   +:missing_signature+, +:invalid_signature+ or +:invalid_payload+
+      # @raise [Didit::ConfigurationError] for a missing or empty secret, a negative tolerance or
+      #   headers that cannot be read
+      def verify_alert(raw_body, headers, secret, tolerance: DEFAULT_TOLERANCE, now: nil)
+        AlertVerifier.new(secret, headers, tolerance: tolerance, now: now).verify_alert(raw_body)
+      end
+
       # The canonical JSON of a parsed body, the text +X-Signature-V2+ signs: exactly Python's
       # +json.dumps(shorten_floats(value), sort_keys=True, separators=(",", ":"), ensure_ascii=False)+.
       #
@@ -96,4 +126,6 @@ require_relative "webhooks/canonical_json"
 require_relative "webhooks/headers"
 require_relative "webhooks/verifier"
 require_relative "webhooks/events"
+require_relative "webhooks/alert_verifier"
+require_relative "webhooks/alerts"
 require_relative "webhooks/client_methods"
