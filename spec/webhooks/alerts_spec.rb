@@ -244,10 +244,15 @@ module WebhookSpecs
     end
   end
 
+  # examples/alert_webhooks.ru, loaded once (it defines a class).
+  def self.alert_example
+    @alert_example ||= Rack::Builder.parse_file(File.expand_path("../../examples/alert_webhooks.ru", __dir__))
+  end
+
   RSpec.describe "examples/alert_webhooks.ru" do
     include WebhookSpecs
 
-    let(:app) { Rack::Builder.parse_file(File.expand_path("../../examples/alert_webhooks.ru", __dir__)) }
+    let(:app) { WebhookSpecs.alert_example }
     let(:errors) { StringIO.new }
 
     before { ENV["DIDIT_ALERT_SECRET"] = SECRET } # spec_helper clears it after
