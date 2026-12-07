@@ -1,0 +1,106 @@
+module Didit
+  module Webhooks
+    ALERT_CLASSES: Hash[String, singleton(Alert)]
+
+    class AlertOrganization < Didit::Model
+      def id: () -> String?
+      def name: () -> String?
+    end
+
+    class AlertData < Didit::Model
+      def event: () -> String?
+      def label: () -> String?
+      def value: () -> String?
+    end
+
+    class BillingAutorefillFailedAlertData < AlertData
+      def paused: () -> bool?
+    end
+
+    class ServiceStatusAlertData < AlertData
+      def service: () -> String?
+      def status: () -> String?
+      def incident_id: () -> String?
+      def service_name: () -> String?
+      def state: () -> String?
+      def affected: () -> String?
+      def country_name: () -> String?
+      def started_at: () -> Time?
+      def resolved_at: () -> Time?
+      def duration_minutes: () -> Integer?
+      def title: () -> String?
+      def body: () -> String?
+    end
+
+    class Alert < Didit::Model
+      def self.build: (Hash[untyped, untyped] payload) -> Alert
+
+      def webhook_type: () -> String?
+      def alert_id: () -> String?
+      def created_at: () -> Integer?
+      def severity: () -> String?
+      def organization: () -> AlertOrganization?
+      def title: () -> String?
+      def subtitle: () -> String?
+      def data: () -> AlertData?
+      def url: () -> String?
+    end
+
+    class VerificationInReviewAlert < Alert
+      WEBHOOK_TYPE: String
+    end
+
+    class BusinessVerificationInReviewAlert < Alert
+      WEBHOOK_TYPE: String
+    end
+
+    class TransactionHeldAlert < Alert
+      WEBHOOK_TYPE: String
+    end
+
+    class AmlMonitoringHitAlert < Alert
+      WEBHOOK_TYPE: String
+    end
+
+    class BillingLowBalanceAlert < Alert
+      WEBHOOK_TYPE: String
+    end
+
+    class BillingBankConnectionsEndingAlert < Alert
+      WEBHOOK_TYPE: String
+    end
+
+    class BillingAutorefillFailedAlert < Alert
+      WEBHOOK_TYPE: String
+
+      def data: () -> BillingAutorefillFailedAlertData?
+    end
+
+    class BillingBackupCardChargedAlert < Alert
+      WEBHOOK_TYPE: String
+    end
+
+    class WebhookDeliveryFailingAlert < Alert
+      WEBHOOK_TYPE: String
+    end
+
+    class ServiceDegradedAlert < Alert
+      WEBHOOK_TYPE: String
+
+      def data: () -> ServiceStatusAlertData?
+    end
+
+    class ServiceRecoveredAlert < Alert
+      WEBHOOK_TYPE: String
+
+      def data: () -> ServiceStatusAlertData?
+    end
+
+    class TestAlert < Alert
+      WEBHOOK_TYPE: String
+    end
+
+    class UnknownAlert < Alert
+    end
+  end
+end
