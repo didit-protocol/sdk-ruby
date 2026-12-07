@@ -91,8 +91,8 @@ module WebhookSpecs
     describe "the signature" do
       it "matches a known answer for X-Timestamp, a period and the raw body" do
         raw = '{"alert_id":"alt_0000000000000001","webhook_type":"alert.test"}'
-        alert = verify_alert(raw, { "X-Timestamp" => NOW.to_s,
-                                    "X-Signature-V2" => "a0abb1f3d24a6fd419ffb20dd274890b08c9ecfd0a7e6087fe6270f721cb677a" })
+        known = "a0abb1f3d24a6fd419ffb20dd274890b08c9ecfd0a7e6087fe6270f721cb677a" # Python hmac, independently
+        alert = verify_alert(raw, { "X-Timestamp" => NOW.to_s, "X-Signature-V2" => known })
         expect(alert).to be_a(Didit::Webhooks::TestAlert)
       end
 
@@ -219,7 +219,7 @@ module WebhookSpecs
         raw = alert_body(ALERT_EXAMPLES.fetch("alert.billing.autorefill_failed"))
         matched =
           case verify_alert(raw, alert_headers(raw))
-          in Didit::Webhooks::BillingAutorefillFailedAlert(data: Didit::Webhooks::BillingAutorefillFailedAlertData(paused: true))
+          in Didit::Webhooks::BillingAutorefillFailedAlert(data: { paused: true })
             :paused
           else
             :other
@@ -262,24 +262,26 @@ module WebhookSpecs
       expect(post("alert.billing.autorefill_failed").status).to eq(204)
       expect(post("alert.billing.autorefill_failed").status).to eq(204)
       expect(post("alert.test").status).to eq(204)
-      unknown = JSON.generate(ALERT_EXAMPLES.fetch("alert.test").merge("webhook_type" => "alert.new", "alert_id" => "x"))
-      expect(post("alert.test", body: unknown).status).to eq(204)
-      expect(errors.string.lines).to eq([
-                                          "Didit service AML screening is degraded\n",
-                                          "Didit auto-refill failed and is paused\n",
-                                          "Didit alert.test (info): Test alert https://business.didit.me/console/" \
-                                          "00000000-0000-4000-8000-000000000001\n",
-                                          "Didit alert.new alert, unknown to this SDK version\n"
-                                        ])
+      unknown = ALERT_EXAMPLES.fetch("alert.test").merge("webhook_type" => "alert.new", "alert_id" => "x")
+      expect(post("alert.test", body: JSON.generate(unknown)).status).to eq(204)
+      console = "https://business.didit.me/console/00000000-0000-4000-8000-000000000001"
+      expect(errors.string.lines).to eq(
+        [
+          "Didit service AML screening is degraded\n",
+          "Didit auto-refill failed and is paused\n",
+          "Didit alert.test (info): Test alert from Didit #{console}/settings/notifications\n",
+          "Didit alert.new alert, unknown to this SDK version\n"
+        ]
+      )
     end
 
     it "answers 400 with the reason, never 401, to a stale or forged alert" do
       expect(post("alert.test", timestamp: Time.now.to_i - 301))
         .to have_attributes(status: 400, body: "timestamp_out_of_tolerance")
       body = JSON.generate(ALERT_EXAMPLES.fetch("alert.test"))
-      forged = Rack::MockRequest.new(app).post("/alerts/didit", input: body.sub("info", "critical"),
-                                               "HTTP_X_TIMESTAMP" => Time.now.to_i.to_s,
-                                               "HTTP_X_SIGNATURE_V2" => sign(SECRET, "#{Time.now.to_i}.#{body}"))
+      now = Time.now.to_i
+      env = { "HTTP_X_TIMESTAMP" => now.to_s, "HTTP_X_SIGNATURE_V2" => sign(SECRET, "#{now}.#{body}") }
+      forged = Rack::MockRequest.new(app).post("/alerts/didit", input: body.sub("info", "critical"), **env)
       expect(forged).to have_attributes(status: 400, body: "invalid_signature")
       expect(Rack::MockRequest.new(app).get("/alerts/didit").status).to eq(405)
     end
