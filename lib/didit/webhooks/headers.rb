@@ -48,8 +48,6 @@ module Didit
 
       # A well-formed signature: 64 lowercase hex characters.
       HEX = /\A[0-9a-f]{64}\z/
-      # Strip ASCII whitespace only; never strip NUL bytes (Ruby's String#strip strips \x00).
-      EDGE_WHITESPACE = /\A[ \t\r\n\f\v]+|[ \t\r\n\f\v]+\z/n
 
       # The first non-empty value of +X-Timestamp+, stripped.
       attr_reader :timestamp
