@@ -56,7 +56,7 @@ module Didit
       # The X-Timestamp header exactly as signed, once it is well formed and within tolerance.
       def alert_timestamp
         header = single(HEADER_TIMESTAMP)
-        unless header.is_a?(String) && header.match?(ALERT_TIMESTAMP_HEADER)
+        unless header.is_a?(String) && header.ascii_only? && header.match?(ALERT_TIMESTAMP_HEADER)
           raise failure(:missing_timestamp, "The request has no valid X-Timestamp header (unix seconds).")
         end
 
@@ -72,7 +72,7 @@ module Didit
       def alert_signature
         header = single(HEADER_SIGNATURE_V2)
         raise failure(:missing_signature, "The request has no X-Signature-V2 header.") if header.nil? || header == ""
-        return header if header.is_a?(String) && header.match?(ALERT_SIGNATURE_HEADER)
+        return header if header.is_a?(String) && header.ascii_only? && header.match?(ALERT_SIGNATURE_HEADER)
 
         raise failure(:invalid_signature,
                       "X-Signature-V2 is not one lowercase hex HMAC-SHA256 (64 characters, no spaces or commas).")
