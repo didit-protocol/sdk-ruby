@@ -29,6 +29,7 @@ module Didit
         end
 
         @values = {}
+        @received = {}
         source.each { |name, value| add(name, value) }
       end
 
@@ -48,6 +49,12 @@ module Didit
         values(HEADER_TIMESTAMP).first
       end
 
+      # Every value of a header exactly as received: not stripped, not split, empty ones kept.
+      # An Integer counts as its decimal text; any other non-String value is kept as it is.
+      def received(name)
+        @received.fetch(name.downcase, [])
+      end
+
       private
 
       def add(name, value)
@@ -56,6 +63,7 @@ module Didit
 
         (value.is_a?(Array) ? value : [value]).each do |item|
           item = item.to_s if item.is_a?(Integer)
+          (@received[key] ||= []) << item
           next unless item.is_a?(String)
 
           text = item.b.strip
