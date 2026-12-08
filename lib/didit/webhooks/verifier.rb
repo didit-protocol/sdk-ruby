@@ -35,11 +35,11 @@ module Didit
 
       # @raise [Didit::ConfigurationError] for a missing or empty secret, a bad tolerance or clock,
       #   or headers that cannot be read
-      def initialize(secret, headers, tolerance:, now:)
+      def initialize(secret, headers, tolerance:, now:, raw_headers: false)
         @keys = secret_keys(secret)
         @tolerance = check_tolerance(tolerance)
         @now = check_now(now)
-        @headers = Headers.new(headers)
+        @headers = Headers.new(headers, raw: raw_headers)
         @raw = nil
         @payload = nil
         @digests = nil

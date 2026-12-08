@@ -44,6 +44,7 @@ module Didit
         empty = []
         empty.freeze
       end
+      SIGNATURE_V2_KEY = HEADER_SIGNATURE_V2.downcase.freeze
       TIMESTAMP_KEY = HEADER_TIMESTAMP.downcase.freeze
 
       # A well-formed signature: 64 lowercase hex characters.
@@ -55,21 +56,21 @@ module Didit
       attr_reader :timestamp
 
       # @raise [Didit::ConfigurationError] when +source+ cannot be enumerated
-      def initialize(source)
+      def initialize(source, raw: false)
         unless source.respond_to?(:each)
           raise ConfigurationError,
                 "headers must be a Hash, a Rack env or [name, value] pairs, not #{source.class}."
         end
 
-<<<<<<< HEAD
-        @values = {}
-        @received = {}
-=======
         @timestamp = nil
         @parts = {}
         @signatures = {}
->>>>>>> origin/main
-        source.each { |name, value| add(name, value) }
+        @received = {}
+        if raw
+          source.each { |name, value| add_received(name, value) }
+        else
+          source.each { |name, value| add(name, value) }
+        end
       end
 
       # Whether the header has a non-empty value.
@@ -92,24 +93,21 @@ module Didit
 
       private
 
+      def add_received(name, value)
+        key = header_key(name)
+        return unless key && (key == TIMESTAMP_KEY || key == SIGNATURE_V2_KEY)
+
+        (@received[key] ||= []).concat(value.is_a?(Array) ? value : [value])
+      end
+
       def add(name, value)
         key = header_key(name)
         return unless key
 
-<<<<<<< HEAD
-        (value.is_a?(Array) ? value : [value]).each do |item|
-          (@received[key] ||= []) << item
-          item = item.to_s if item.is_a?(Integer)
-          next unless item.is_a?(String)
-
-          text = item.b.strip
-          (@values[key] ||= []) << text unless text.empty?
-=======
         if value.is_a?(Array)
           value.each { |item| add_item(key, item) }
         else
           add_item(key, value)
->>>>>>> origin/main
         end
       end
 

@@ -176,6 +176,11 @@ module WebhookSpecs
         expect { verify_alert(body, pairs) }.to rejected(:invalid_signature)
       end
 
+      it "counts an empty repeated signature under its Rack name" do
+        pairs = [*headers, ["HTTP_X_SIGNATURE_V2", ""]]
+        expect { verify_alert(body, pairs) }.to rejected(:invalid_signature)
+      end
+
       it "checks the headers before it reads the body" do
         expect { verify_alert(nil, headers.merge("X-Signature-V2" => "f" * 63)) }.to rejected(:invalid_signature)
         expect { verify_alert(nil, headers.slice("X-Timestamp")) }.to rejected(:missing_signature)

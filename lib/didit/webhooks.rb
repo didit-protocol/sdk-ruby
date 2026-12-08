@@ -89,7 +89,7 @@ module Didit
       # @raise [Didit::ConfigurationError] for a missing or empty secret, a negative tolerance or
       #   headers that cannot be read
       def verify_alert(raw_body, headers, secret, tolerance: DEFAULT_TOLERANCE, now: nil)
-        AlertVerifier.new(secret, headers, tolerance: tolerance, now: now).verify_alert(raw_body)
+        AlertVerifier.new(secret, headers, tolerance: tolerance, now: now, raw_headers: true).verify_alert(raw_body)
       end
 
       # The canonical JSON of a parsed body, the text +X-Signature-V2+ signs: exactly Python's
