@@ -261,6 +261,18 @@ module WebhookSpecs
         expect { verify_alert(nil, headers) }.to rejected(:invalid_payload)
       end
 
+      %w[UTF-16LE UTF-16BE UTF-32LE UTF-32BE].each do |encoding|
+        it "rejects a signed #{encoding} JSON object" do
+          raw = '{"webhook_type":"alert.test"}'.encode(encoding).b
+          expect { verify_alert(raw, alert_headers(raw)) }.to rejected(:invalid_payload)
+        end
+      end
+
+      it "rejects invalid UTF-8 inside a signed JSON string" do
+        raw = %({"webhook_type":"alert.test","title":"\xFF"}).b
+        expect { verify_alert(raw, alert_headers(raw)) }.to rejected(:invalid_payload)
+      end
+
       it "is invalid_payload when a signed object has no string webhook_type" do
         [example.except("webhook_type"), example.merge("webhook_type" => nil),
          example.merge("webhook_type" => 1)].each do |payload|
