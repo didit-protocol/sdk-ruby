@@ -88,13 +88,15 @@ module WebhookSpecs
     end
 
     it "snapshots mutable header values instead of retaining caller buffers" do
-      mutable_sig = +signature
-      mutable_ts = +NOW.to_s
+      expected_sig = signature.dup.freeze
+      expected_ts = NOW.to_s.freeze
+      mutable_sig = signature.dup
+      mutable_ts = NOW.to_s.dup
       parsed = Didit::Webhooks::Headers.new({ "X-Signature" => mutable_sig, "X-Timestamp" => mutable_ts })
       mutable_sig.replace("0" * 64)
       mutable_ts.replace("1")
-      expect(parsed.signatures("X-Signature")).to eq([signature])
-      expect(parsed.timestamp).to eq(NOW.to_s)
+      expect(parsed.signatures("X-Signature")).to eq([expected_sig])
+      expect(parsed.timestamp).to eq(expected_ts)
     end
 
     it "trims header whitespace in linear time while still rejecting NUL-padded values" do

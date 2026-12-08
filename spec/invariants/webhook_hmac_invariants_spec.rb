@@ -25,30 +25,30 @@ RSpec.describe "Webhook HMAC-SHA256 cryptographic invariants" do
   end
 
   describe "Invariant W1: constant-time signature comparison" do
-    it "compares each attempted well-formed candidate via OpenSSL.fixed_length_secure_compare and stops on match" do
-      rng = Random.new(13_520)
-      payload = build_signed_payload(rng)
-      raw = JSON.generate(payload)
-      good = sign_hmac(secret, raw)
-      bad = good.tr("0123456789abcdef", "fedcba9876543210")
+    let(:w1_raw) { JSON.generate(build_signed_payload(Random.new(13_520))) }
+    let(:w1_good) { sign_hmac(secret, w1_raw) }
+    let(:w1_bad) { w1_good.tr("0123456789abcdef", "fedcba9876543210") }
 
+    it "compares each attempted well-formed candidate via OpenSSL.fixed_length_secure_compare and skips malformed ones" do
       allow(OpenSSL).to receive(:fixed_length_secure_compare).and_call_original
-      Didit::Webhooks.verify(raw, { "X-Signature" => "#{bad}, not-hex, #{good}", "X-Timestamp" => base_now.to_s },
+      Didit::Webhooks.verify(w1_raw, { "X-Signature" => "#{w1_bad}, not-hex, #{w1_good}", "X-Timestamp" => base_now.to_s },
                              secret, now: base_now)
-      expect(OpenSSL).to have_received(:fixed_length_secure_compare).with(good, bad).once
-      expect(OpenSSL).to have_received(:fixed_length_secure_compare).with(good, good).once
-      expect(OpenSSL).not_to have_received(:fixed_length_secure_compare).with(good, "not-hex")
+      expect(OpenSSL).to have_received(:fixed_length_secure_compare).with(w1_good, w1_bad).once
+      expect(OpenSSL).to have_received(:fixed_length_secure_compare).with(w1_good, w1_good).once
+      expect(OpenSSL).not_to have_received(:fixed_length_secure_compare).with(w1_good, "not-hex")
+    end
 
-      # Valid-first ordering compares the matching candidate in constant time and short-circuits.
+    it "stops on the first valid candidate without comparing trailing candidates" do
       allow(OpenSSL).to receive(:fixed_length_secure_compare).and_call_original
-      Didit::Webhooks.verify(raw, { "X-Signature" => "#{good}, #{bad}", "X-Timestamp" => base_now.to_s },
+      Didit::Webhooks.verify(w1_raw, { "X-Signature" => "#{w1_good}, #{w1_bad}", "X-Timestamp" => base_now.to_s },
                              secret, now: base_now)
-      expect(OpenSSL).to have_received(:fixed_length_secure_compare).with(good, good).once
-      expect(OpenSSL).not_to have_received(:fixed_length_secure_compare).with(good, bad)
+      expect(OpenSSL).to have_received(:fixed_length_secure_compare).with(w1_good, w1_good).once
+      expect(OpenSSL).not_to have_received(:fixed_length_secure_compare).with(w1_good, w1_bad)
+    end
 
-      # Relying exclusively on the constant-time primitive rejects when it returns false.
+    it "relies exclusively on OpenSSL.fixed_length_secure_compare to accept a signature" do
       allow(OpenSSL).to receive(:fixed_length_secure_compare).and_return(false)
-      expect(verify_reason { Didit::Webhooks.verify(raw, { "X-Signature" => good }, secret, now: base_now) })
+      expect(verify_reason { Didit::Webhooks.verify(w1_raw, { "X-Signature" => w1_good }, secret, now: base_now) })
         .to eq(:invalid_signature)
     end
   end

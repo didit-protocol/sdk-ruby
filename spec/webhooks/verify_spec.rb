@@ -36,8 +36,8 @@ module WebhookSpecs
       end
 
       it "snapshots mutable body and secret strings so concurrent mutation cannot split parsing from HMAC" do
-        mutable_body = +body
-        mutable_secret = +SECRET
+        mutable_body = body.dup
+        mutable_secret = SECRET.dup
         allow(Didit::Webhooks::CanonicalJson).to receive(:validate_parsed!).and_wrap_original do |orig, parsed|
           mutable_body.replace('{"timestamp":0,"webhook_type":"data.updated"}')
           mutable_secret.replace("whsec_test_other_secret")
