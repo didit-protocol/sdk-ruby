@@ -6,6 +6,8 @@ module Didit
     module Util
       REQUEST_ID_HEADERS: Array[String]
       REDACTED: String
+      USER_AGENT: String
+      CLIENT_HEADER: String
 
       def self?.user_agent: () -> String
       def self?.client_header: () -> String
@@ -52,6 +54,9 @@ module Didit
       attr_reader default_headers: Hash[String, String?]
       attr_reader logger: untyped
       attr_reader http_client: http_client?
+      attr_reader base_origin: String
+      attr_reader account_base_origin: String
+      attr_reader redact: Array[String]
 
       def initialize: (**untyped options) -> void
       def merge: (Hash[Symbol, untyped] changes) -> Config
@@ -61,6 +66,7 @@ module Didit
 
       private
 
+      def check_unknown_options: (Hash[Symbol, untyped] options) -> void
       def present: (untyped value) -> String?
       def check_headers: (untyped headers) -> Hash[String, String?]
       def check_http_client: (untyped value) -> http_client?
@@ -79,6 +85,18 @@ module Didit
       def self?.field_part: (String body, String boundary, String name, String value) -> void
       def self?.file_part: (String body, String boundary, String name, FilePart part) -> void
       def self?.quote: (untyped value) -> String
+    end
+
+    module Headers
+      def self?.build: (Config config, Symbol auth, accept: String, content_type: String?,
+                        op_headers: Hash[String, untyped], extra_headers: Hash[untyped, untyped],
+                        ?http_method: Symbol, ?idempotency_key: String?) -> Hash[String, String]
+      def self?.simple: (Config config, Symbol auth, accept: String, content_type: String?,
+                         http_method: Symbol, idempotency_key: String?) -> Hash[String, String]
+      def self?.idempotency_name?: (untyped name) -> bool
+      def self?.with_effective_key: (Array[[untyped, untyped]] pairs, Symbol http_method) -> Array[[untyped, untyped]]
+      def self?.merge: (Array[[untyped, untyped]] pairs) -> Hash[String, String]
+      def self?.credential_header: (Config config, Symbol auth) -> [String, String]?
     end
 
     module Request
@@ -119,15 +137,16 @@ module Didit
       KEY_METHODS: Array[Symbol]
       RETRYABLE_WITH_KEY: Array[Symbol]
       UNRESERVED: Regexp
+      EMPTY_HASH: Hash[untyped, untyped]
 
       def self?.options: (Config config, untyped raw) -> options
+      def self?.default_options: (Config config) -> options
+      def self?.check_option_keys: (Hash[untyped, untyped] raw) -> Hash[Symbol, untyped]
       def self?.prepare: (Config config, Symbol http_method, String path, options opts, ?path_params: Hash[String, untyped],
                          ?query: Hash[String, untyped]?, ?body: untyped, ?encoding: Symbol, ?file_fields: Array[String],
                          ?headers: Hash[String, untyped], ?auth: Symbol, ?api: Symbol, ?scope: Symbol?,
                          ?accept: String) -> Prepared
       def self?.check_idempotency_key: (untyped value) -> String
-      def self?.idempotency_name?: (untyped name) -> bool
-      def self?.with_effective_key: (Array[[untyped, untyped]] pairs, Symbol http_method) -> Array[[untyped, untyped]]
       def self?.scoped: (Config config, Hash[String, untyped] path_params) -> Hash[String, untyped]
       def self?.check_credentials: (Config config, Symbol auth) -> void
       def self?.encode_path: (String path, Hash[String, untyped] params) -> String
@@ -137,11 +156,6 @@ module Didit
       def self?.query_value: (untyped value) -> String
       def self?.encode_body: (untyped body, untyped extra_body, Symbol encoding, Array[String] file_fields) -> [String?, String?]
       def self?.json_value: (untyped value) -> untyped
-      def self?.build_headers: (Config config, Symbol auth, accept: String, content_type: String?,
-                                op_headers: Hash[String, untyped], extra_headers: Hash[untyped, untyped],
-                                ?http_method: Symbol, ?idempotency_key: String?) -> Hash[String, String]
-      def self?.merge_headers: (Array[[untyped, untyped]] pairs) -> Hash[String, String]
-      def self?.credential_header: (Config config, Symbol auth) -> [String, String]?
       class Attempt < Struct[untyped]
         attr_accessor response: Transport::Response?
         attr_accessor failure: Transport::Failure?
@@ -187,13 +201,13 @@ module Didit
       TRANSPORT_ERRORS: Array[singleton(Exception)]
       TIMEOUT_ERRORS: Array[singleton(Exception)]
       MAX_IDLE: Integer
+      DEFAULT_KEEP_ALIVE_TIMEOUT: Integer
       METHODS: Hash[Symbol, singleton(Net::HTTPRequest)]
 
+      @http_client: http_client?
       @mutex: Thread::Mutex
       @idle: Hash[String, Array[Net::HTTP]]
       @pid: Integer
-
-      attr_reader http_client: http_client?
 
       def initialize: (?http_client: http_client?) -> void
       def execute: (Symbol http_method, URI::Generic uri, Hash[String, String] headers, String? body, Float timeout) ?{ (String chunk) -> void } -> Response
@@ -204,9 +218,9 @@ module Didit
       def perform: (Net::HTTP http, Net::HTTPRequest request) ?{ (String chunk) -> void } -> Response
       def build: (Symbol http_method, URI::Generic uri, Hash[String, String] headers, String? body) -> Net::HTTPRequest
       def target: (URI::Generic uri) -> String
-      def checkout: (URI::Generic uri, Float timeout) -> Net::HTTP
+      def checkout: (String key, URI::Generic uri, Float timeout) -> Net::HTTP
       def start: (Net::HTTP http) -> void
-      def checkin: (URI::Generic uri, Net::HTTP http) -> void
+      def checkin: (String key, Net::HTTP http) -> void
       def discard: (Net::HTTP http) -> void
       def reset_after_fork: () -> void
       def new_session: (URI::Generic uri) -> Net::HTTP

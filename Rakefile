@@ -33,7 +33,7 @@ end
 
 desc "RuboCop"
 task :rubocop do
-  sh "rubocop"
+  sh "rubocop --parallel"
 end
 
 desc "Type check with Steep (needs Ruby 3.3 or newer)"

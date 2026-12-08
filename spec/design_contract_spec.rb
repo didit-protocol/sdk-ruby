@@ -141,11 +141,14 @@ RSpec.describe "Design contract" do
       gemspec = Gem::Specification.load(File.join(root, "didit-sdk.gemspec"))
       expect(gemspec.runtime_dependencies.map(&:name)).to eq(["jwt"])
       allowed = %r{\A(?:lib/.+\.rb|sig/.+\.rbs|README\.md|LICENSE|CHANGELOG\.md)\z}
-      expect(gemspec.files.reject { |path| path.match?(allowed) }).to eq([])
+      expect(gemspec.files.grep_v(allowed)).to eq([])
     end
 
     it "contains no internal supplier or soft-delete leaks in SDK source files" do
-      forbidden = /\b(?:tink|truelayer|nordigen|yodlee|saltedge|plaid|gocardless|complyadvantage|is_deleted|soft_delete)\b/i
+      forbidden = Regexp.union(
+        /\b(?:tink|truelayer|nordigen|yodlee|saltedge|plaid|gocardless|complyadvantage)\b/i,
+        /\b(?:is_deleted|soft_delete)\b/i
+      )
       leaks = Dir.glob("lib/**/*.rb", base: root).select do |rel|
         File.read(File.join(root, rel), encoding: "UTF-8").match?(forbidden)
       end
