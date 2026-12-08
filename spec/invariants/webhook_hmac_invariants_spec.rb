@@ -29,10 +29,10 @@ RSpec.describe "Webhook HMAC-SHA256 cryptographic invariants" do
     let(:w1_good) { sign_hmac(secret, w1_raw) }
     let(:w1_bad) { w1_good.tr("0123456789abcdef", "fedcba9876543210") }
 
-    it "compares each attempted well-formed candidate via OpenSSL.fixed_length_secure_compare and skips malformed ones" do
+    it "uses OpenSSL.fixed_length_secure_compare for each attempted candidate and skips malformed ones" do
       allow(OpenSSL).to receive(:fixed_length_secure_compare).and_call_original
-      Didit::Webhooks.verify(w1_raw, { "X-Signature" => "#{w1_bad}, not-hex, #{w1_good}", "X-Timestamp" => base_now.to_s },
-                             secret, now: base_now)
+      hdrs = { "X-Signature" => "#{w1_bad}, not-hex, #{w1_good}", "X-Timestamp" => base_now.to_s }
+      Didit::Webhooks.verify(w1_raw, hdrs, secret, now: base_now)
       expect(OpenSSL).to have_received(:fixed_length_secure_compare).with(w1_good, w1_bad).once
       expect(OpenSSL).to have_received(:fixed_length_secure_compare).with(w1_good, w1_good).once
       expect(OpenSSL).not_to have_received(:fixed_length_secure_compare).with(w1_good, "not-hex")

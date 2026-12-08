@@ -75,12 +75,9 @@ RSpec.describe Didit::Internal::Errors do
       body: %({"detail":"bad #{override_key} #{override_token}"}),
       headers: { "X-Request-Id" => "rid-#{override_key}-#{override_token}" }
     )
-    expect do
-      generated_test_client.sessions.retrieve_decision(
-        "s-1",
-        request_options: { extra_headers: { "X-API-Key" => override_key, "authorization" => "Bearer #{override_token}" } }
-      )
-    end.to raise_error(Didit::AuthenticationError) do |error|
+    extra = { "X-API-Key" => override_key, "authorization" => "Bearer #{override_token}" }
+    call = -> { generated_test_client.sessions.retrieve_decision("s-1", request_options: { extra_headers: extra }) }
+    expect(&call).to raise_error(Didit::AuthenticationError) do |error|
       expect(error.message).not_to include(override_key, override_token)
       expect(error.request_id).to eq("rid-[redacted]-[redacted]")
       expect(error.headers["x-request-id"]).to eq("rid-[redacted]-[redacted]")

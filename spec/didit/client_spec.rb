@@ -266,7 +266,7 @@ RSpec.describe Didit::Client do
     end
 
     it "decodes UTF-8 JSON bytes even when the transport body string is tagged US-ASCII" do
-      us_ascii_utf8 = '{"name":"José"}'.dup.force_encoding(Encoding::US_ASCII)
+      us_ascii_utf8 = (+'{"name":"José"}').force_encoding(Encoding::US_ASCII)
       response = Didit::Internal::Transport::Response.new(
         status: 200, headers: { "content-type" => "application/json" }, body: us_ascii_utf8
       )

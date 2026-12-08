@@ -93,6 +93,39 @@ module Didit
         when :account_token then ["Authorization", "Bearer #{config.account_token}"]
         end
       end
+
+      # Secrets to redact from errors and debug logs: client credentials plus any effective
+      # credential header actually sent on the request (e.g. an extra_headers override).
+      def redact_values(config, request_headers)
+        base = config.redact
+        # @type var extra: Array[String]?
+        extra = nil
+        request_headers.each do |name, value|
+          next if value.empty?
+
+          if name.casecmp?("x-api-key")
+            extra = add_secret(extra, base, value)
+            trimmed = value.strip
+            extra = add_secret(extra, base, trimmed) unless trimmed == value
+          elsif name.casecmp?("authorization")
+            token = authorization_credential(value)
+            extra = add_secret(extra, base, value) if token.nil? || !base.include?(token)
+            extra = add_secret(extra, base, token) if token
+          end
+        end
+        extra ? (base + extra).freeze : base
+      end
+
+      def add_secret(extra, base, secret)
+        return extra if secret.empty? || base.include?(secret) || extra&.include?(secret)
+
+        (extra || []) << secret
+      end
+
+      def authorization_credential(value)
+        match = value.match(/\A\S+\s+(\S.*)\z/)
+        match ? match[1].to_s.strip : nil
+      end
     end
   end
 end

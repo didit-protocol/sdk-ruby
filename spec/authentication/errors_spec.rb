@@ -91,7 +91,7 @@ module AuthenticationHelper
       end
     end
 
-    it "names the content type of a body that is not JSON, and redacts echoed tokens in body, headers, and request id" do
+    it "names the content type of a non-JSON body and redacts echoed tokens in body, headers, and request id" do
       issuer.route(:get, "/session/") do
         { status: 200, body: "<html>#{ACCESS_TOKEN}</html>",
           headers: { "Content-Type" => "text/html; leak=#{ACCESS_TOKEN}", "X-Request-Id" => "rid-#{ACCESS_TOKEN}" } }
