@@ -11,30 +11,64 @@
 
 require "didit"
 
+# No secret, no route: never serve an alert endpoint that cannot verify what it receives.
+if ENV.fetch("DIDIT_ALERT_SECRET", "").empty?
+  raise ArgumentError, "Set DIDIT_ALERT_SECRET to the Alert webhook destination's secret (whsec_...)."
+end
+
 # Verifies each alert and answers 204, or 400 with the reason. Didit treats 401, 403, 404
 # and 410 as a destination to reconnect, so a failed check answers 400.
 class DiditAlertApp
   TEXT = { "content-type" => "text/plain" }.freeze
+  # Alerts are a few kilobytes; anything larger is refused before it is read in full.
+  MAX_BODY = 64 * 1024
+  # How many handled alert_ids this process remembers to skip retries.
+  MAX_SEEN = 10_000
 
-  def initialize
-    @seen = {} # alert_id => true; use your database in production
+  def initialize(secret)
+    @secret = secret
+    # alert_id => true, oldest first. One process only: with several workers or hosts, claim
+    # each alert_id with a unique insert in your database instead.
+    @seen = {}
+    @lock = Mutex.new
   end
 
   def call(env)
-    return [405, TEXT, ["Method Not Allowed"]] unless env["REQUEST_METHOD"] == "POST"
+    return [405, TEXT.merge("allow" => "POST"), ["Method Not Allowed"]] unless env["REQUEST_METHOD"] == "POST"
 
-    # The raw body, exactly as received, and the Rack env for the headers.
-    body = env["rack.input"]&.read.to_s
-    alert = Didit::Webhooks.verify_alert(body, env, ENV.fetch("DIDIT_ALERT_SECRET"))
-    # Retries carry the same alert_id: handle each alert once.
-    handle(alert, env["rack.errors"]) unless @seen.key?(alert.alert_id)
-    @seen[alert.alert_id] = true
+    # The raw body, exactly as received and bounded, and the Rack env for the headers.
+    body = read_body(env)
+    return [413, TEXT, ["Payload Too Large"]] if body.nil?
+
+    alert = Didit::Webhooks.verify_alert(body, env, @secret)
+    once(alert.alert_id) { handle(alert, env["rack.errors"]) }
     [204, {}, []]
   rescue Didit::WebhookVerificationError => e
     [400, TEXT, [e.reason.to_s]]
   end
 
   private
+
+  # At most MAX_BODY bytes; nil when the body is larger.
+  def read_body(env)
+    return if env["CONTENT_LENGTH"].to_i > MAX_BODY
+
+    body = env["rack.input"]&.read(MAX_BODY + 1).to_s
+    body.bytesize > MAX_BODY ? nil : body
+  end
+
+  # Retries carry the same alert_id: run the block once per alert, also when a retry arrives
+  # on another thread while the first delivery is still being handled. An alert whose
+  # handling raised is not marked, so Didit's retry handles it again.
+  def once(alert_id)
+    @lock.synchronize do
+      next if @seen.key?(alert_id)
+
+      yield
+      @seen[alert_id] = true
+      @seen.shift while @seen.size > MAX_SEEN
+    end
+  end
 
   def handle(alert, log)
     case alert
@@ -51,5 +85,5 @@ class DiditAlertApp
 end
 
 map "/alerts/didit" do
-  run DiditAlertApp.new
+  run DiditAlertApp.new(ENV.fetch("DIDIT_ALERT_SECRET"))
 end

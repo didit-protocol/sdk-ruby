@@ -11,6 +11,8 @@ module WebhookSpecs
   VECTORS_FILE = File.expand_path("../../openapi/webhook-vectors.json", __dir__)
   EXAMPLES_DIR = File.expand_path("../../examples/webhooks", __dir__)
   PYTHON_CONSTANTS = { nil => "None", true => "True", false => "False" }.freeze
+  # The published example of each alert type (mintlify-docs openapi-25.json, x-webhooks alert.*).
+  ALERT_EXAMPLES = JSON.parse(File.read(File.expand_path("fixtures/alert_examples.json", __dir__), encoding: "UTF-8"))
 
   module_function
 

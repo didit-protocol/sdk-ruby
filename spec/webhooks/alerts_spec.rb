@@ -1,13 +1,8 @@
 # frozen_string_literal: true
 
-require "rack"
-require "stringio"
 require_relative "webhooks_helper"
 
 module WebhookSpecs
-  # The published example of each alert type (mintlify-docs openapi-25.json, x-webhooks alert.*).
-  ALERT_EXAMPLES = JSON.parse(File.read(File.expand_path("fixtures/alert_examples.json", __dir__), encoding: "UTF-8"))
-
   RSpec.describe "Didit::Webhooks.verify_alert" do
     include WebhookSpecs
     extend WebhookSpecs
@@ -76,15 +71,22 @@ module WebhookSpecs
         expect(degraded.data).to have_attributes(status: "degraded", resolved_at: nil, duration_minutes: nil)
       end
 
-      it "matches the alert examples of the synced spec once it carries them" do
+      # Until the spec sync brings mintlify-docs #942 into openapi/, the spec has no alert at all
+      # and this is skipped. Once any part of the alert family is there, all 12 types must be,
+      # and each synced example (whatever its wording) must verify and parse into its class.
+      it "verifies every alert example of the synced spec once it carries the alert family" do
         spec = JSON.parse(File.read(File.expand_path("../../openapi/verification.json", __dir__), encoding: "UTF-8"))
         alerts = (spec["x-webhooks"] || {}).select { |type, _| type.start_with?("alert.") }
-        skip "openapi/verification.json has no alert webhooks yet" if alerts.empty?
+        schemas = (spec.dig("components", "schemas") || {}).keys.grep(/\AAlert/)
+        skip "openapi/verification.json has no alert webhooks yet" if alerts.empty? && schemas.empty?
 
-        examples = alerts.transform_values do |item|
-          item.dig("post", "requestBody", "content", "application/json", "example")
+        expect(alerts.keys).to match_array(Didit::Webhooks::ALERT_CLASSES.keys)
+        alerts.each do |type, item|
+          payload = item.dig("post", "requestBody", "content", "application/json", "example")
+          expect(payload).to be_a(Hash), "#{type} has no example"
+          raw = alert_body(payload)
+          expect(verify_alert(raw, alert_headers(raw))).to be_a(Didit::Webhooks::ALERT_CLASSES.fetch(type))
         end
-        expect(examples).to eq(ALERT_EXAMPLES)
       end
     end
 
@@ -129,10 +131,28 @@ module WebhookSpecs
           .to rejected(:invalid_signature)
       end
 
-      it "accepts any of several secrets and any comma-separated value" do
+      it "accepts any of several secrets" do
         expect(verify_alert(body, headers, [PREVIOUS, SECRET])).to be_a(Didit::Webhooks::Alert)
-        joined = headers.merge("X-Signature-V2" => "#{"f" * 64}, #{headers["X-Signature-V2"]}")
-        expect(verify_alert(body, joined)).to be_a(Didit::Webhooks::Alert)
+      end
+
+      it "checks X-Signature-V2 exactly as received: one lowercase hex value, never trimmed or split" do
+        good = headers["X-Signature-V2"]
+        [" #{good}", "#{good} ", "#{good}\n", "#{"f" * 64}, #{good}", "#{good},#{good}", good[0, 63], "#{good}0",
+         "sha256=#{good}", [good, good], [good, "f" * 64], 42].each do |value|
+          expect { verify_alert(body, headers.merge("X-Signature-V2" => value)) }.to rejected(:invalid_signature)
+        end
+        expect(verify_alert(body, headers.merge("X-Signature-V2" => [good]))).to be_a(Didit::Webhooks::Alert)
+      end
+
+      it "rejects a repeated X-Signature-V2, also sent under two spellings" do
+        pairs = [*headers, ["x-signature-v2", headers["X-Signature-V2"]]]
+        expect { verify_alert(body, pairs) }.to rejected(:invalid_signature)
+      end
+
+      it "checks the headers before it reads the body" do
+        expect { verify_alert(nil, headers.merge("X-Signature-V2" => "f" * 63)) }.to rejected(:invalid_signature)
+        expect { verify_alert(nil, headers.slice("X-Timestamp")) }.to rejected(:missing_signature)
+        expect { verify_alert(nil, headers, now: NOW + 301) }.to rejected(:timestamp_out_of_tolerance)
       end
 
       it "reads headers in any case, from a Rack env too" do
@@ -143,6 +163,7 @@ module WebhookSpecs
 
       it "is missing_signature without X-Signature-V2, also when only verification headers come" do
         expect { verify_alert(body, headers.slice("X-Timestamp")) }.to rejected(:missing_signature)
+        expect { verify_alert(body, headers.merge("X-Signature-V2" => "")) }.to rejected(:missing_signature)
         only_v1 = headers.slice("X-Timestamp").merge("X-Signature" => sign(SECRET, body))
         expect { verify_alert(body, only_v1) }.to rejected(:missing_signature)
       end
@@ -164,15 +185,23 @@ module WebhookSpecs
         expect { verify_alert(body, alert_headers(body, timestamp: huge)) }.to rejected(:timestamp_out_of_tolerance)
       end
 
+      it "checks the timestamp before the signature, even a malformed one" do
+        stale = headers.merge("X-Signature-V2" => "not hex")
+        expect { verify_alert(body, stale, now: NOW + 301) }.to rejected(:timestamp_out_of_tolerance)
+        missing = { "X-Signature-V2" => "not hex" }
+        expect { verify_alert(body, missing) }.to rejected(:missing_timestamp)
+      end
+
       it "uses the clock by default" do
         fresh = alert_headers(body, timestamp: Time.now.to_i)
         expect(Didit::Webhooks.verify_alert(body, fresh, SECRET)).to be_a(Didit::Webhooks::Alert)
         expect { Didit::Webhooks.verify_alert(body, headers, SECRET) }.to rejected(:timestamp_out_of_tolerance)
       end
 
-      it "is missing_timestamp when X-Timestamp is absent or not unix seconds" do
+      it "is missing_timestamp when X-Timestamp is absent, repeated or not unix seconds as received" do
         expect { verify_alert(body, headers.slice("X-Signature-V2")) }.to rejected(:missing_timestamp)
-        ["", "abc", "-#{NOW}", "+#{NOW}", "#{NOW}.5", "1e9"].each do |value|
+        ["", "abc", "-#{NOW}", "+#{NOW}", "#{NOW}.5", "1e9", " #{NOW}", "#{NOW} ", "#{NOW}\n", "#{NOW},#{NOW}",
+         "1" * 21, "\u0661\u0662", [NOW.to_s, NOW.to_s], 1.5].each do |value|
           expect { verify_alert(body, headers.merge("X-Timestamp" => value)) }.to rejected(:missing_timestamp)
         end
       end
@@ -189,6 +218,14 @@ module WebhookSpecs
         end
         expect { verify_alert(nil, headers) }.to rejected(:invalid_payload)
       end
+
+      it "is invalid_payload when a signed object has no string webhook_type" do
+        [example.except("webhook_type"), example.merge("webhook_type" => nil),
+         example.merge("webhook_type" => 1)].each do |payload|
+          raw = alert_body(payload)
+          expect { verify_alert(raw, alert_headers(raw)) }.to rejected(:invalid_payload)
+        end
+      end
     end
 
     describe "forward compatibility" do
@@ -200,9 +237,15 @@ module WebhookSpecs
         expect(alert).to have_attributes(webhook_type: "alert.something.new", alert_id: example["alert_id"])
         expect(alert.data).to have_attributes(event: "new")
         expect(alert.data[:x]).to eq(1)
+      end
 
-        raw = alert_body(example.except("webhook_type"))
-        expect(verify_alert(raw, alert_headers(raw))).to be_a(Didit::Webhooks::UnknownAlert)
+      it "keeps a null or missing data, organization or severity outside the enum readable" do
+        payload = example.merge("data" => nil, "severity" => "urgent").except("organization")
+        raw = alert_body(payload)
+        alert = verify_alert(raw, alert_headers(raw))
+        expect(alert).to have_attributes(data: nil, organization: nil, severity: "urgent")
+        raw = alert_body(ALERT_EXAMPLES.fetch("alert.billing.autorefill_failed").merge("data" => nil))
+        expect(verify_alert(raw, alert_headers(raw)).data&.paused).to be_nil
       end
 
       it "keeps data and envelope keys it does not know" do
@@ -241,54 +284,6 @@ module WebhookSpecs
         expect(client.webhooks.verify_alert(body, headers, SECRET, now: NOW))
           .to be_a(Didit::Webhooks::VerificationInReviewAlert)
       end
-    end
-  end
-
-  # examples/alert_webhooks.ru, loaded once (it defines a class).
-  def self.alert_example
-    @alert_example ||= Rack::Builder.parse_file(File.expand_path("../../examples/alert_webhooks.ru", __dir__))
-  end
-
-  RSpec.describe "examples/alert_webhooks.ru" do
-    include WebhookSpecs
-
-    let(:app) { WebhookSpecs.alert_example }
-    let(:errors) { StringIO.new }
-
-    before { ENV["DIDIT_ALERT_SECRET"] = SECRET } # spec_helper clears it after
-
-    def post(type, timestamp: Time.now.to_i, body: JSON.generate(ALERT_EXAMPLES.fetch(type)))
-      env = { "HTTP_X_TIMESTAMP" => timestamp.to_s, "HTTP_X_SIGNATURE_V2" => sign(SECRET, "#{timestamp}.#{body}") }
-      Rack::MockRequest.new(app).post("/alerts/didit", input: body, "rack.errors" => errors, **env)
-    end
-
-    it "answers 204 to a signed alert, dispatches on its class and handles a retry once" do
-      expect(post("alert.service.degraded").status).to eq(204)
-      expect(post("alert.billing.autorefill_failed").status).to eq(204)
-      expect(post("alert.billing.autorefill_failed").status).to eq(204)
-      expect(post("alert.test").status).to eq(204)
-      unknown = ALERT_EXAMPLES.fetch("alert.test").merge("webhook_type" => "alert.new", "alert_id" => "x")
-      expect(post("alert.test", body: JSON.generate(unknown)).status).to eq(204)
-      console = "https://business.didit.me/console/00000000-0000-4000-8000-000000000001"
-      expect(errors.string.lines).to eq(
-        [
-          "Didit service AML screening is degraded\n",
-          "Didit auto-refill failed and is paused\n",
-          "Didit alert.test (info): Test alert from Didit #{console}/settings/notifications\n",
-          "Didit alert.new alert, unknown to this SDK version\n"
-        ]
-      )
-    end
-
-    it "answers 400 with the reason, never 401, to a stale or forged alert" do
-      expect(post("alert.test", timestamp: Time.now.to_i - 301))
-        .to have_attributes(status: 400, body: "timestamp_out_of_tolerance")
-      body = JSON.generate(ALERT_EXAMPLES.fetch("alert.test"))
-      now = Time.now.to_i
-      env = { "HTTP_X_TIMESTAMP" => now.to_s, "HTTP_X_SIGNATURE_V2" => sign(SECRET, "#{now}.#{body}") }
-      forged = Rack::MockRequest.new(app).post("/alerts/didit", input: body.sub("info", "critical"), **env)
-      expect(forged).to have_attributes(status: 400, body: "invalid_signature")
-      expect(Rack::MockRequest.new(app).get("/alerts/didit").status).to eq(405)
     end
   end
 end

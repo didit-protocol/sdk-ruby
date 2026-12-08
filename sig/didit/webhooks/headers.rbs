@@ -5,11 +5,13 @@ module Didit
       HEX: Regexp
 
       @values: Hash[String, Array[String]]
+      @received: Hash[String, Array[untyped]]
 
       def initialize: (untyped source) -> void
       def present?: (String name) -> bool
       def signatures: (String name) -> Array[String]
       def timestamp: () -> String?
+      def received: (String name) -> Array[untyped]
 
       private
 
