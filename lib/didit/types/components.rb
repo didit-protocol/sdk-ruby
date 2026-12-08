@@ -4958,6 +4958,14 @@ module Didit
       VALUES = [M, F].freeze
     end
 
+    # Which kind of number `identification_number` is (Nigeria: `NIN` or `BVN`), or `null` when none was sent.
+    module SessionDecisionExpectedDetailsIdentificationNumberType
+      NIN = "NIN"
+      BVN = "BVN"
+
+      VALUES = [NIN, BVN].freeze
+    end
+
     # Feature-level status of this face-match step. Independent of the top-level session `status` - a session can
     # reach its overall decision while an individual feature stays `In Review`.
     module SessionDecisionFaceMatchesStatus
@@ -14073,6 +14081,7 @@ module Didit
       field :country, "country", :string
       field :address, "address", :string
       field :identification_number, "identification_number", :string
+      field :identification_number_type, "identification_number_type", :string
       field :ip_address, "ip_address", :string
       field :expected_document_types, "expected_document_types", [:array, :string]
       field :id_country, "id_country", :string

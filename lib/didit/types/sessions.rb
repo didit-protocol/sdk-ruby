@@ -259,6 +259,16 @@ module Didit
       VALUES = [M, F].freeze
     end
 
+    # Which kind of number `identification_number` is, for countries whose ID-number lookup accepts more than one
+    # (Nigeria: `NIN` or `BVN`). It names the kind of number only: it is not compared with what the person submits, so
+    # it never raises a mismatch warning. Send `null` or omit it for none. Unknown values are rejected with `400`.
+    module SessionsCreateParamsExpectedDetailsIdentificationNumberType
+      NIN = "NIN"
+      BVN = "BVN"
+
+      VALUES = [NIN, BVN].freeze
+    end
+
     # Language code (ISO 639-1) for the verification process interface. Controls the language displayed to the end
     # user during verification. If not provided, the browser's language will be automatically detected and used. Check
     # all the supported languages [here](/integration/supported-languages).
