@@ -93,7 +93,9 @@ RSpec/MultipleMemoizedHelpers:
 RSpec/DescribeClass:
   Exclude:
     - "spec/contract_spec.rb"
+    - "spec/design_contract_spec.rb"
     - "spec/authentication/contract_spec.rb"
+    - "spec/invariants/**/*"
     - "spec/readme_spec.rb"
     - "spec/live/**/*"
 
