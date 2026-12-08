@@ -7,7 +7,7 @@ RSpec.describe "Retry and idempotency protocol invariants" do
   include InvariantHelpers
 
   let(:req) { Didit::Internal::Request }
-  let(:config) { Didit::Internal::Config.new(api_key: "sk_test_invariants") }
+  let(:config) { Didit::Internal::Config.new(api_key: "invariants-test-key") }
 
   def prepared_for(http_method, idempotency_key: nil, max_retries: 2)
     raw = { max_retries: max_retries }
