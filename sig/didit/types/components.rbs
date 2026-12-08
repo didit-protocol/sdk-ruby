@@ -4148,6 +4148,13 @@ module Didit
       VALUES: Array[String]
     end
 
+    module SessionDecisionExpectedDetailsIdentificationNumberType
+      NIN: String
+      BVN: String
+
+      VALUES: Array[String]
+    end
+
     module SessionDecisionFaceMatchesStatus
       NOT_FINISHED: String
       APPROVED: String
@@ -12323,6 +12330,7 @@ module Didit
       def country: () -> String?
       def address: () -> String?
       def identification_number: () -> String?
+      def identification_number_type: () -> String?
       def ip_address: () -> String?
       def expected_document_types: () -> Array[String]?
       def id_country: () -> String?

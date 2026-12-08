@@ -223,6 +223,13 @@ module Didit
       VALUES: Array[String]
     end
 
+    module SessionsCreateParamsExpectedDetailsIdentificationNumberType
+      NIN: String
+      BVN: String
+
+      VALUES: Array[String]
+    end
+
     module SessionsCreateParamsLanguage
       EN: String
       AR: String
@@ -1764,7 +1771,7 @@ module Didit
 
     type sessions_create_params_contact_details = { ?email: String, ?send_notification_emails: bool, ?email_lang: String, ?phone: String }
 
-    type sessions_create_params_expected_details = { ?first_name: String, ?last_name: String, ?date_of_birth: Date | String, ?gender: String?, ?nationality: String, ?country: String, ?id_country: String, ?poa_country: String, ?address: String, ?identification_number: String, ?ip_address: String, ?expected_document_types: Array[String], ?company_name: String, ?registry_country: String, ?registration_number: String }
+    type sessions_create_params_expected_details = { ?first_name: String, ?last_name: String, ?date_of_birth: Date | String, ?gender: String?, ?nationality: String, ?country: String, ?id_country: String, ?poa_country: String, ?address: String, ?identification_number: String, ?identification_number_type: String?, ?ip_address: String, ?expected_document_types: Array[String], ?company_name: String, ?registry_country: String, ?registration_number: String }
 
     type sessions_create_params_sign = { ?documents: Array[Didit::Types::session_sign_document], ?field_values: Hash[String | Symbol, (String | bool)] }
 
