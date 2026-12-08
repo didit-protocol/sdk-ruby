@@ -109,6 +109,16 @@ module WebhookSpecs
         expect(values.map { |v| described_class.python_str(v) })
           .to eq(["None", "True", "False", "Approved", "1760702400", "-7", "2.5", "1.0", "1e-05", nil, nil])
       end
+
+      it "rejects invalid UTF-8 and lone surrogates in validate_parsed! strings and keys" do
+        low_surrogate = (+"\xED\xB0\x80").force_encoding(Encoding::UTF_8)
+        high_surrogate = (+"\xED\xA0\x80").force_encoding(Encoding::UTF_8)
+
+        expect { described_class.validate_parsed!({ "x" => low_surrogate }) }.to raise_error(ArgumentError)
+        expect { described_class.validate_parsed!({ high_surrogate => 1 }) }.to raise_error(ArgumentError)
+        expect { described_class.validate_parsed!([low_surrogate]) }.to raise_error(ArgumentError)
+        expect(described_class.validate_parsed!({ "ok" => ["José", 1, 2.5, true, nil] })).to be_a(Hash)
+      end
     end
   end
 end
