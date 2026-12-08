@@ -48,7 +48,7 @@ module Didit
                                     "got #{url.to_s.inspect}."
         end
 
-        uri.to_s.sub(%r{/+\z}, "")
+        uri.to_s.sub(%r{/+\z}, "").freeze
       rescue URI::InvalidURIError
         raise ConfigurationError, "#{name} must be an absolute http(s) URL, got #{url.to_s.inspect}."
       end
@@ -82,7 +82,7 @@ module Didit
         return nil if value.nil?
 
         text = value.to_s.strip
-        text.empty? ? nil : text
+        text.empty? ? nil : text.freeze
       end
 
       def check_headers(headers)

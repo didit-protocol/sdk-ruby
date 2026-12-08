@@ -51,29 +51,41 @@ module Didit
 
       # Converts a parsed JSON +value+ to +type+, leniently.
       def coerce(value, type)
-        return value if value.nil?
+        coerce_value(value, type, own: false)
+      end
 
-        case type
-        when Array then coerce_container(value, type)
-        when :float then value.is_a?(Integer) ? value.to_f : value
-        when :datetime then parse_time(value)
-        when :date then parse_date(value)
-        when Symbol then value
-        else coerce_model(value, type)
-        end
+      # Like {.coerce}, for a freshly parsed response body that no caller holds yet:
+      # freezes hashes only when they become a model's backing data.
+      #
+      # @api private
+      def coerce_owned(value, type)
+        coerce_value(value, type, own: true)
       end
 
       private
 
-      def coerce_container(value, type)
+      def coerce_value(value, type, own:)
+        return value if value.nil?
+
+        case type
+        when Array then coerce_container(value, type, own: own)
+        when :float then value.is_a?(Integer) ? value.to_f : value
+        when :datetime then parse_time(value)
+        when :date then parse_date(value)
+        when Symbol then value
+        else coerce_model(value, type, own: own)
+        end
+      end
+
+      def coerce_container(value, type, own: false)
         kind, inner = type
         if kind == :union
           member = inner.find { |m| fits?(value, m) }
-          member ? coerce(value, member) : value
+          member ? coerce_value(value, member, own: own) : value
         elsif kind == :array && value.is_a?(Array)
-          value.map { |item| coerce(item, inner) }
+          value.map { |item| coerce_value(item, inner, own: own) }
         elsif kind == :map && value.is_a?(Hash)
-          value.transform_values { |item| coerce(item, inner) }
+          value.transform_values { |item| coerce_value(item, inner, own: own) }
         else
           value
         end
@@ -92,9 +104,12 @@ module Didit
         end
       end
 
-      def coerce_model(value, type)
+      def coerce_model(value, type, own: false)
         klass = type.is_a?(String) ? Didit::Types.const_get(type, false) : type
-        value.is_a?(Hash) && klass.is_a?(Class) && klass <= Model ? klass.new(value) : value
+        return value unless value.is_a?(Hash) && klass.is_a?(Class) && klass <= Model
+
+        value.freeze if own
+        klass.new(value)
       end
 
       def parse_time(value)
@@ -205,8 +220,14 @@ module Didit
       return cache[name] if cache&.key?(name)
 
       wire, type = self.class.fields.fetch(name)
-      cache = (@cache ||= {}) # : Hash[Symbol, untyped]
-      cache[name] = Model.coerce(@data[wire], type)
+      value = Model.coerce(@data[wire], type)
+      if cache.nil?
+        return value if frozen?
+
+        cache = (@cache = {}) # : Hash[Symbol, untyped]
+      end
+      cache[name] = value unless cache.frozen?
+      value
     end
   end
 end

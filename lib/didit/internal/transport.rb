@@ -136,8 +136,12 @@ module Didit
           reset_after_fork
           @idle[key]&.pop
         end
-        http ||= new_session(uri)
-        configure(http, timeout) unless http.read_timeout == timeout && http.max_retries.zero?
+        if http
+          configure(http, timeout) unless http.read_timeout == timeout && http.max_retries.zero?
+        else
+          http = new_session(uri)
+          configure(http, timeout)
+        end
         start(http) unless http.started?
         http
       end

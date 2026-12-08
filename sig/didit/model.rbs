@@ -8,14 +8,16 @@ module Didit
     def self.field: (Symbol name, String wire, ?Didit::type_spec type) -> void
     def self.from_json: (untyped value) -> untyped
     def self.coerce: (untyped value, Didit::type_spec? type) -> untyped
+    def self.coerce_owned: (untyped value, Didit::type_spec? type) -> untyped
     def self.symbolize: (untyped value) -> untyped
     def self.fields_of: (singleton(Model) klass) -> Hash[Symbol, [String, Didit::type_spec]]
 
     private
 
-    def self.coerce_container: (untyped value, Array[untyped] type) -> untyped
+    def self.coerce_value: (untyped value, Didit::type_spec? type, own: bool) -> untyped
+    def self.coerce_container: (untyped value, Array[untyped] type, ?own: bool) -> untyped
     def self.fits?: (untyped value, untyped type) -> bool
-    def self.coerce_model: (untyped value, untyped type) -> untyped
+    def self.coerce_model: (untyped value, untyped type, ?own: bool) -> untyped
     def self.parse_time: (untyped value) -> untyped
     def self.parse_date: (untyped value) -> untyped
 
