@@ -49,6 +49,13 @@ module WebhookSpecs
         expect(event.verified_by).to eq("X-Signature")
       end
 
+      it "accepts raw secret bytes tagged UTF-8 or US-ASCII without requiring valid encoding" do
+        raw_secret = (+"\xFF\x00\xC3\xA9").force_encoding(Encoding::BINARY)
+        raw, hdrs = delivery(data, secret: raw_secret)
+        expect(verify(raw, hdrs, raw_secret.dup.force_encoding(Encoding::UTF_8)).verified_by).to eq("X-Signature")
+        expect(verify(raw, hdrs, raw_secret.dup.force_encoding(Encoding::US_ASCII)).verified_by).to eq("X-Signature")
+      end
+
       it "verifies a re-encoded body with X-Signature-V2" do
         reencoded = JSON.pretty_generate(JSON.parse(body), ascii_only: true).sub("87.0", "8.7e1")
         expect(reencoded).to include("\\u00e9", "8.7e1")
@@ -64,10 +71,7 @@ module WebhookSpecs
 
     describe "configuration errors, raised before anything else" do
       broken = (+"\xD8\x00").force_encoding(Encoding::UTF_16BE)
-      invalid_utf8 = (+"\xFF").force_encoding(Encoding::UTF_8)
-      invalid_ascii = (+"\xC3\xA9").force_encoding(Encoding::US_ASCII)
-      bad_secrets = [nil, "", [], [""], [SECRET, ""], [SECRET, nil], 5, :whsec_test_symbol, { secret: SECRET },
-                     broken, invalid_utf8, invalid_ascii]
+      bad_secrets = [nil, "", [], [""], [SECRET, ""], [SECRET, nil], 5, :whsec_test_symbol, { secret: SECRET }, broken]
       bad_secrets.each do |secret|
         it "rejects the secret #{secret.inspect}" do
           expect { verify(body, headers, secret) }.to raise_error(Didit::ConfigurationError)

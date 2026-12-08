@@ -99,11 +99,7 @@ module Didit
         raise ConfigurationError, "The webhook secret is empty." if secret.empty?
 
         case secret.encoding
-        when Encoding::BINARY
-          secret.frozen? ? secret : secret.dup
-        when Encoding::UTF_8, Encoding::US_ASCII
-          raise Encoding::InvalidByteSequenceError unless secret.valid_encoding?
-
+        when Encoding::BINARY, Encoding::UTF_8, Encoding::US_ASCII
           secret.frozen? ? secret : secret.dup
         else
           secret.encode(Encoding::UTF_8)
