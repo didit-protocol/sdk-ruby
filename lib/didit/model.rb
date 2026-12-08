@@ -205,7 +205,8 @@ module Didit
       return cache[name] if cache&.key?(name)
 
       wire, type = self.class.fields.fetch(name)
-      (@cache ||= {})[name] = Model.coerce(@data[wire], type)
+      cache = (@cache ||= {}) # : Hash[Symbol, untyped]
+      cache[name] = Model.coerce(@data[wire], type)
     end
   end
 end

@@ -223,7 +223,12 @@ module Didit
           return OpenSSL::HMAC.hexdigest("SHA256", key, message(kind))
         end
 
-        (@digests ||= {})[[key, kind]] ||= OpenSSL::HMAC.hexdigest("SHA256", key, message(kind))
+        digests = @digests
+        if digests.nil?
+          digests = {}
+          @digests = digests
+        end
+        digests[[key, kind]] ||= OpenSSL::HMAC.hexdigest("SHA256", key, message(kind))
       end
 
       def previous_variant(name)

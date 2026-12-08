@@ -19,22 +19,27 @@ module Didit
       ].map(&:downcase).freeze
 
       # Exact lookup for common header casings and Rack HTTP_* keys (zero allocations on hit).
-      FAST_KEYS = [
-        HEADER_SIGNATURE, HEADER_SIGNATURE_V2, HEADER_SIGNATURE_SIMPLE,
-        HEADER_SIGNATURE_PREVIOUS, HEADER_SIGNATURE_V2_PREVIOUS, HEADER_SIGNATURE_SIMPLE_PREVIOUS,
-        HEADER_TIMESTAMP
-      ].each_with_object({}) do |name, map|
-        lower = name.downcase.freeze
-        rack = "HTTP_#{name.upcase.tr("-", "_")}".freeze
-        map[name] = lower
-        map[lower] = lower
-        map[name.upcase.freeze] = lower
-        map[rack] = lower
-        map[rack.downcase.freeze] = lower
-      end.freeze
+      FAST_KEYS = begin
+        # @type var map: Hash[String, String]
+        map = {}
+        [
+          HEADER_SIGNATURE, HEADER_SIGNATURE_V2, HEADER_SIGNATURE_SIMPLE,
+          HEADER_SIGNATURE_PREVIOUS, HEADER_SIGNATURE_V2_PREVIOUS, HEADER_SIGNATURE_SIMPLE_PREVIOUS,
+          HEADER_TIMESTAMP
+        ].each do |name|
+          lower = name.downcase.freeze
+          rack = "HTTP_#{name.upcase.tr("-", "_")}".freeze
+          map[name] = lower
+          map[lower] = lower
+          map[name.upcase.freeze] = lower
+          map[rack] = lower
+          map[rack.downcase.freeze] = lower
+        end
+        map.freeze
+      end
 
       WANTED_SET = WANTED.to_h { |k| [k, true] }.freeze
-      EMPTY_ARRAY = [].freeze
+      EMPTY_ARRAY = [].freeze # : Array[String]
       TIMESTAMP_KEY = HEADER_TIMESTAMP.downcase.freeze
 
       # A well-formed signature: 64 lowercase hex characters.
