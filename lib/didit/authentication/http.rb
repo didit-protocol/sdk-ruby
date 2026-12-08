@@ -133,11 +133,13 @@ module Didit
       # @return [Didit::APIResponseValidationError]
       def validation_error(call, response, message)
         response = error_response(call, response)
+        secrets = redactions(call)
+        headers = Internal::Util.redact(response.headers, secrets)
         body = response.body.to_s
-        shown = body.empty? ? nil : Internal::Util.redact(text_of(body), redactions(call))
+        shown = body.empty? ? nil : Internal::Util.redact(text_of(body), secrets)
         APIResponseValidationError.new(
-          message, status: response.status, headers: response.headers, body: shown,
-                   request_id: Internal::Util.request_id(response.headers)
+          Internal::Util.redact(message, secrets), status: response.status, headers: headers, body: shown,
+                                                   request_id: Internal::Util.request_id(headers)
         )
       end
 

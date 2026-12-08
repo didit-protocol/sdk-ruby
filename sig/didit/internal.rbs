@@ -146,6 +146,9 @@ module Didit
                          ?query: Hash[String, untyped]?, ?body: untyped, ?encoding: Symbol, ?file_fields: Array[String],
                          ?headers: Hash[String, untyped], ?auth: Symbol, ?api: Symbol, ?scope: Symbol?,
                          ?accept: String) -> Prepared
+      def self?.redact_values: (Config config, Hash[String, String] request_headers) -> Array[String]
+      def self?.add_secret: (Array[String]? extra, Array[String] base, String secret) -> Array[String]?
+      def self?.authorization_credential: (String value) -> String?
       def self?.check_idempotency_key: (untyped value) -> String
       def self?.scoped: (Config config, Hash[String, untyped] path_params) -> Hash[String, untyped]
       def self?.check_credentials: (Config config, Symbol auth) -> void
