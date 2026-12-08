@@ -17,6 +17,7 @@ module Didit
       ].freeze
 
       attr_reader(*FIELDS)
+      attr_reader :base_origin, :account_base_origin, :redact
 
       def initialize(**options)
         unknown = options.keys - FIELDS
@@ -26,11 +27,14 @@ module Didit
           options.values_at(:api_key, :account_token, :organization_id, :application_id).map { |v| present(v) }
         @base_url = Config.check_url(:base_url, options[:base_url] || DEFAULT_BASE_URL)
         @account_base_url = Config.check_url(:account_base_url, options[:account_base_url] || DEFAULT_ACCOUNT_BASE_URL)
+        @base_origin = Util.origin(@base_url).freeze
+        @account_base_origin = Util.origin(@account_base_url).freeze
         @timeout = Config.check_timeout(options.fetch(:timeout, DEFAULT_TIMEOUT))
         @max_retries = Config.check_max_retries(options.fetch(:max_retries, DEFAULT_MAX_RETRIES))
         @default_headers = check_headers(options[:default_headers] || {})
         @logger = options[:logger]
         @http_client = check_http_client(options[:http_client])
+        @redact = [@api_key, @account_token].compact.freeze
         freeze
       end
 

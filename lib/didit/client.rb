@@ -181,7 +181,9 @@ module Didit
       type = type.fetch(response.status) { type.values.first } if type.is_a?(Hash)
       return nil if response.status == 204 || response.body.nil? || response.body.empty?
 
-      Model.coerce(parse_json(prepared, response), type)
+      parsed = parse_json(prepared, response)
+      parsed.freeze if parsed.is_a?(Hash)
+      Model.coerce(parsed, type)
     end
 
     def check_status(prepared, response)
@@ -192,7 +194,14 @@ module Didit
     end
 
     def parse_json(prepared, response)
-      text = response.body.to_s.dup.force_encoding(Encoding::UTF_8)
+      raw = response.body.to_s
+      text = if raw.encoding == Encoding::UTF_8 || raw.encoding == Encoding::US_ASCII
+               raw
+             elsif !@raw && !raw.frozen?
+               raw.force_encoding(Encoding::UTF_8)
+             else
+               raw.dup.force_encoding(Encoding::UTF_8)
+             end
       begin
         raise JSON::ParserError, "invalid UTF-8" unless text.valid_encoding?
 
@@ -200,11 +209,12 @@ module Didit
       rescue JSON::ParserError
         nil
       end
+      content_type = Internal::Util.redact(response.headers["content-type"] || "no content type", prepared.redact)
+      request_id = Internal::Util.redact(Internal::Util.request_id(response.headers), prepared.redact)
       raise APIResponseValidationError.new(
-        "Expected a JSON response from #{prepared.http_method.to_s.upcase} #{prepared.uri.path}, got " \
-        "#{response.headers["content-type"] || "no content type"}.",
+        "Expected a JSON response from #{prepared.http_method.to_s.upcase} #{prepared.uri.path}, got #{content_type}.",
         status: response.status, headers: response.headers,
-        body: Internal::Util.redact(text.scrub, prepared.redact), request_id: Internal::Util.request_id(response.headers)
+        body: Internal::Util.redact(text.scrub, prepared.redact), request_id: request_id
       )
     end
   end
