@@ -86,5 +86,26 @@ module WebhookSpecs
       expect(reason_of { verify(hdrs.merge("X-Timestamp" => NOW.to_s)) }).to eq(:invalid_signature)
       expect(reason_of { verify(hdrs) }).to eq(:timestamp_mismatch)
     end
+
+    it "snapshots mutable header values instead of retaining caller buffers" do
+      mutable_sig = +signature
+      mutable_ts = +NOW.to_s
+      parsed = Didit::Webhooks::Headers.new({ "X-Signature" => mutable_sig, "X-Timestamp" => mutable_ts })
+      mutable_sig.replace("0" * 64)
+      mutable_ts.replace("1")
+      expect(parsed.signatures("X-Signature")).to eq([signature])
+      expect(parsed.timestamp).to eq(NOW.to_s)
+    end
+
+    it "trims header whitespace in linear time while still rejecting NUL-padded values" do
+      wide_spaces = " " * 50_000
+      started = Process.clock_gettime(Process::CLOCK_MONOTONIC)
+      hdrs = { "X-Signature" => "a#{wide_spaces}b, #{wide_spaces}#{signature}#{wide_spaces}",
+               "X-Timestamp" => "#{wide_spaces}#{NOW}#{wide_spaces}" }
+      expect(verify(hdrs).verified_by).to eq("X-Signature")
+      expect(Process.clock_gettime(Process::CLOCK_MONOTONIC) - started).to be < 1
+
+      expect(reason_of { verify({ "X-Signature" => " \x00#{signature} " }) }).to eq(:invalid_signature)
+    end
   end
 end

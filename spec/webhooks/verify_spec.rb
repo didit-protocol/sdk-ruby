@@ -30,7 +30,23 @@ module WebhookSpecs
       it "reads the body bytes as UTF-8 whatever the String's encoding" do
         expect(verify(body.b).verified_by).to eq("X-Signature")
         expect(verify(body.dup.force_encoding(Encoding::ISO_8859_1)).verified_by).to eq("X-Signature")
+        expect(verify(body.dup.force_encoding(Encoding::US_ASCII)).verified_by).to eq("X-Signature")
+        expect(verify(body.dup.force_encoding(Encoding::US_ASCII).freeze).verified_by).to eq("X-Signature")
         expect(verify(body.freeze).verified_by).to eq("X-Signature")
+      end
+
+      it "snapshots mutable body and secret strings so concurrent mutation cannot split parsing from HMAC" do
+        mutable_body = +body
+        mutable_secret = +SECRET
+        allow(Didit::Webhooks::CanonicalJson).to receive(:validate_parsed!).and_wrap_original do |orig, parsed|
+          mutable_body.replace('{"timestamp":0,"webhook_type":"data.updated"}')
+          mutable_secret.replace("whsec_test_other_secret")
+          orig.call(parsed)
+        end
+
+        event = verify(mutable_body, headers, mutable_secret)
+        expect(event).to be_a(Didit::Webhooks::StatusUpdatedEvent)
+        expect(event.verified_by).to eq("X-Signature")
       end
 
       it "verifies a re-encoded body with X-Signature-V2" do
@@ -48,7 +64,10 @@ module WebhookSpecs
 
     describe "configuration errors, raised before anything else" do
       broken = (+"\xD8\x00").force_encoding(Encoding::UTF_16BE)
-      bad_secrets = [nil, "", [], [""], [SECRET, ""], [SECRET, nil], 5, :whsec_test_symbol, { secret: SECRET }, broken]
+      invalid_utf8 = (+"\xFF").force_encoding(Encoding::UTF_8)
+      invalid_ascii = (+"\xC3\xA9").force_encoding(Encoding::US_ASCII)
+      bad_secrets = [nil, "", [], [""], [SECRET, ""], [SECRET, nil], 5, :whsec_test_symbol, { secret: SECRET },
+                     broken, invalid_utf8, invalid_ascii]
       bad_secrets.each do |secret|
         it "rejects the secret #{secret.inspect}" do
           expect { verify(body, headers, secret) }.to raise_error(Didit::ConfigurationError)
