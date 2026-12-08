@@ -37,7 +37,7 @@ module Didit
                         "secret (with whsec_) and that the raw body reaches verify_alert unchanged.")
         end
 
-        payload = parse_json(bytes)
+        payload = parse_json(body_utf8(bytes))
         unless payload["webhook_type"].is_a?(String)
           raise failure(:invalid_payload, "The alert has no string \"webhook_type\".")
         end
