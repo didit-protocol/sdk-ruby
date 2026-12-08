@@ -7,6 +7,7 @@ module Didit
 
       def self?.generate: (untyped value) -> String
       def self?.normalize: (untyped value, ?Integer depth) -> untyped
+      def self?.validate_parsed!: (untyped value) -> untyped
       def self?.dump: (untyped value) -> String
       def self?.python_str: (untyped value) -> String?
       def self?.float_repr: (Float value) -> String

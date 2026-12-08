@@ -18,6 +18,25 @@ module Didit
         HEADER_TIMESTAMP
       ].map(&:downcase).freeze
 
+      # Exact lookup for common header casings and Rack HTTP_* keys (zero allocations on hit).
+      FAST_KEYS = [
+        HEADER_SIGNATURE, HEADER_SIGNATURE_V2, HEADER_SIGNATURE_SIMPLE,
+        HEADER_SIGNATURE_PREVIOUS, HEADER_SIGNATURE_V2_PREVIOUS, HEADER_SIGNATURE_SIMPLE_PREVIOUS,
+        HEADER_TIMESTAMP
+      ].each_with_object({}) do |name, map|
+        lower = name.downcase.freeze
+        rack = "HTTP_#{name.upcase.tr("-", "_")}".freeze
+        map[name] = lower
+        map[lower] = lower
+        map[name.upcase.freeze] = lower
+        map[rack] = lower
+        map[rack.downcase.freeze] = lower
+      end.freeze
+
+      WANTED_SET = WANTED.to_h { |k| [k, true] }.freeze
+      EMPTY_ARRAY = [].freeze
+      TIMESTAMP_KEY = HEADER_TIMESTAMP.downcase.freeze
+
       # A well-formed signature: 64 lowercase hex characters.
       HEX = /\A[0-9a-f]{64}\z/
 
@@ -28,55 +47,116 @@ module Didit
                 "headers must be a Hash, a Rack env or [name, value] pairs, not #{source.class}."
         end
 
-        @values = {}
+        @timestamp = nil
+        @parts = {}
+        @signatures = {}
         source.each { |name, value| add(name, value) }
       end
 
       # Whether the header has a non-empty value.
       def present?(name)
-        !parts(name).empty?
+        key = FAST_KEYS[name] || name.downcase
+        key == TIMESTAMP_KEY ? !@timestamp.nil? : @parts.key?(key)
       end
 
       # The well-formed signatures a header carries. A proxy may have joined repeated
       # headers with commas, so every comma-separated part counts.
       def signatures(name)
-        parts(name).grep(HEX)
+        @signatures[FAST_KEYS[name] || name.downcase] || EMPTY_ARRAY
       end
 
       # The first non-empty value of +X-Timestamp+, stripped.
       def timestamp
-        values(HEADER_TIMESTAMP).first
+        @timestamp
       end
 
       private
 
       def add(name, value)
         key = header_key(name)
-        return unless key && WANTED.include?(key)
+        return unless key
 
-        (value.is_a?(Array) ? value : [value]).each do |item|
-          item = item.to_s if item.is_a?(Integer)
-          next unless item.is_a?(String)
-
-          text = item.b.strip
-          (@values[key] ||= []) << text unless text.empty?
+        if value.is_a?(Array)
+          value.each { |item| add_item(key, item) }
+        else
+          add_item(key, value)
         end
+      end
+
+      def add_item(key, item)
+        item = item.to_s if item.is_a?(Integer)
+        return unless item.is_a?(String)
+
+        text = clean_value(item)
+        return if text.empty?
+
+        if key == TIMESTAMP_KEY
+          @timestamp ||= text
+        else
+          add_signature_parts(key, text)
+        end
+      end
+
+      def clean_value(item)
+        return item.b.strip unless item.ascii_only?
+        return "" if item.empty?
+
+        first = item.getbyte(0)
+        last = item.getbyte(-1)
+        return item if first && last && first > 32 && last > 32
+
+        item.strip
+      end
+
+      def add_signature_parts(key, text)
+        if text.include?(",")
+          text.split(",").each do |raw_part|
+            part = raw_part.strip
+            record_part(key, part) unless part.empty?
+          end
+        else
+          record_part(key, text)
+        end
+      end
+
+      def record_part(key, part)
+        @parts[key] = true
+        (@signatures[key] ||= []) << part if HEX.match?(part)
       end
 
       def header_key(name)
         name = name.name if name.is_a?(Symbol)
         return unless name.is_a?(String)
 
+        fast = FAST_KEYS[name]
+        return fast if fast
+        return unless candidate_name?(name)
+
         key = name.b.strip.downcase
-        key.start_with?("http_") ? key.delete_prefix("http_").tr("_", "-") : key
+        key = key.delete_prefix("http_").tr("_", "-") if key.start_with?("http_")
+        key if WANTED_SET.key?(key)
       end
 
-      def values(name)
-        @values.fetch(name.downcase, [])
+      # Fast zero-allocation prefilter for Rack env and non-Didit headers.
+      def candidate_name?(name)
+        len = name.bytesize
+        return false if len < 11
+
+        b0 = name.getbyte(0) || 0
+        return true if b0 <= 32 # leading whitespace: fall back to full normalization
+
+        if b0 == 88 || b0 == 120 # 'X' or 'x'
+          return name.getbyte(1) == 45 && start_sig_or_ts?(name.getbyte(2))
+        end
+
+        return false unless (b0 == 72 || b0 == 104) && len >= 16 # 'H' or 'h' for "http_x_..."
+
+        b5 = name.getbyte(5)
+        (b5 == 88 || b5 == 120) && start_sig_or_ts?(name.getbyte(7))
       end
 
-      def parts(name)
-        values(name).flat_map { |value| value.split(",").map(&:strip) }.reject(&:empty?)
+      def start_sig_or_ts?(byte)
+        byte == 83 || byte == 115 || byte == 84 || byte == 116 # S, s, T, t
       end
     end
   end
