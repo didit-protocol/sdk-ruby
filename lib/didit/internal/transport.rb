@@ -98,13 +98,15 @@ module Didit
         http.request(request) do |res|
           # @type var headers: Hash[String, String]
           headers = {}
-          res.each_header { |name, value| headers[name.downcase] = value }
+          res.each_header { |name, value| headers[name.match?(/[A-Z]/) ? name.downcase : name] = value }
           status = res.code.to_i
           if block && status.between?(200, 299)
             res.read_body(&block)
             result = Response.new(status: status, headers: headers, body: nil)
           else
-            result = Response.new(status: status, headers: headers, body: res.read_body.to_s.b)
+            raw = res.read_body
+            bytes = raw.nil? ? "".b : (raw.encoding == Encoding::BINARY ? raw : raw.b)
+            result = Response.new(status: status, headers: headers, body: bytes)
           end
         end
         result || raise(Net::HTTPBadResponse, "no response")
@@ -123,14 +125,13 @@ module Didit
         uri.query ? "#{path}?#{uri.query}" : path
       end
 
-      def checkout(uri, timeout)
-        key = pool_key(uri)
+      def checkout(key, uri, timeout)
         http = @mutex.synchronize do
           reset_after_fork
           @idle[key]&.pop
         end
         http ||= new_session(uri)
-        configure(http, timeout)
+        configure(http, timeout) unless http.read_timeout == timeout && http.max_retries.zero?
         start(http) unless http.started?
         http
       end
@@ -143,9 +144,9 @@ module Didit
         raise Failure.new(e, sent: false)
       end
 
-      def checkin(uri, http)
+      def checkin(key, http)
         keep = @mutex.synchronize do
-          list = (@idle[pool_key(uri)] ||= [])
+          list = (@idle[key] ||= [])
           if @pid == Process.pid && list.size < MAX_IDLE
             list.push(http)
             true
@@ -177,6 +178,7 @@ module Didit
           raise ConfigurationError, "http_client must return a Net::HTTP instance, got #{http.class}."
         end
 
+        http.keep_alive_timeout = DEFAULT_KEEP_ALIVE_TIMEOUT unless factory
         http.use_ssl = true if uri.scheme == "https" && !http.use_ssl?
         http
       end
