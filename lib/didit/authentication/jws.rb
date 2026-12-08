@@ -31,11 +31,10 @@ module Didit
 
       # A compact JWS whose header passed the algorithm, type and key id checks; not verified yet.
       class Parsed
-        attr_reader :token, :header, :claims, :signature, :kid
+        attr_reader :token, :claims, :signature, :kid
 
-        def initialize(token:, header:, claims:, signature:, kid:)
+        def initialize(token:, claims:, signature:, kid:)
           @token = token
-          @header = header
           @claims = claims
           @signature = signature
           @kid = kid
@@ -68,7 +67,7 @@ module Didit
         signature = Base64Url.decode(signature_segment.to_s)
         fail!(:malformed, "The token signature is not base64url.") if signature.nil?
 
-        Parsed.new(token: parts.join("."), header: header, claims: claims, signature: signature, kid: header["kid"])
+        Parsed.new(token: parts.join("."), claims: claims, signature: signature, kid: header["kid"])
       end
 
       # Checks the ES256 signature with +key+, through the jwt gem.
