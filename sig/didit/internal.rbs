@@ -128,6 +128,8 @@ module Didit
       EMPTY_HASH: Hash[untyped, untyped]
 
       def self?.options: (Config config, untyped raw) -> options
+      def self?.default_options: (Config config) -> options
+      def self?.check_option_keys: (Hash[untyped, untyped] raw) -> Hash[Symbol, untyped]
       def self?.prepare: (Config config, Symbol http_method, String path, options opts, ?path_params: Hash[String, untyped],
                          ?query: Hash[String, untyped]?, ?body: untyped, ?encoding: Symbol, ?file_fields: Array[String],
                          ?headers: Hash[String, untyped], ?auth: Symbol, ?api: Symbol, ?scope: Symbol?,
