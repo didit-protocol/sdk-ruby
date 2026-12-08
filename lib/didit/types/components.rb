@@ -4364,8 +4364,8 @@ module Didit
     end
 
     # `Success` - OTP sent to a new verification. `Retry` - OTP re-sent for the pending verification created by a
-    # previous send. `Blocked` - the anti-fraud layer refused to send; the verification is immediately finalized as
-    # `Declined` and nothing is billed.
+    # previous send. `Blocked` - the send was refused, by the anti-fraud layer or because the number is on your block
+    # list; the verification is immediately finalized as `Declined` and nothing is billed.
     module PhoneVerificationSendResponseStatus
       SUCCESS = "Success"
       RETRY = "Retry"
