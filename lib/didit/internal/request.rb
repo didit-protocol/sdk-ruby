@@ -215,6 +215,11 @@ module Didit
 
       def build_headers(config, auth, accept:, content_type:, op_headers:, extra_headers:, http_method: :post,
                         idempotency_key: nil)
+        if config.default_headers.empty? && op_headers.empty? && extra_headers.empty?
+          return simple_headers(config, auth, accept: accept, content_type: content_type,
+                                              http_method: http_method, idempotency_key: idempotency_key)
+        end
+
         # @type var pairs: Array[[untyped, untyped]]
         pairs = [["Accept", accept], ["User-Agent", Util.user_agent], ["X-Didit-Client", Util.client_header]]
         # A client-wide default Idempotency-Key never counts.
@@ -226,6 +231,23 @@ module Didit
         pairs.concat(extra_headers.to_a)
         pairs << [IDEMPOTENCY_HEADER, idempotency_key] if idempotency_key
         merge_headers(with_effective_key(pairs, http_method))
+      end
+
+      def simple_headers(config, auth, accept:, content_type:, http_method:, idempotency_key:)
+        # @type var headers: Hash[String, String]
+        headers = {
+          "Accept" => accept,
+          "User-Agent" => Util.user_agent,
+          "X-Didit-Client" => Util.client_header
+        }
+        credential = credential_header(config, auth)
+        headers[credential[0]] = credential[1] if credential
+        headers["Content-Type"] = content_type if content_type
+        if idempotency_key
+          check_idempotency_key(idempotency_key)
+          headers[IDEMPOTENCY_HEADER] = idempotency_key if KEY_METHODS.include?(http_method)
+        end
+        headers
       end
 
       def idempotency_name?(name)
@@ -252,10 +274,20 @@ module Didit
       def merge_headers(pairs)
         # @type var headers: Hash[String, String]
         headers = {}
+        # @type var index: Hash[String, String]
+        index = {}
         pairs.each do |name, value|
           name = name.to_s
-          headers.delete_if { |key, _| key.casecmp?(name) }
-          headers[name] = value.to_s unless value.nil?
+          lower = name.downcase
+          if (existing = index[lower])
+            headers.delete(existing)
+          end
+          if value.nil?
+            index.delete(lower)
+          else
+            headers[name] = value.to_s
+            index[lower] = name
+          end
         end
         headers
       end

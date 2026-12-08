@@ -42,6 +42,7 @@ module Didit
       ].freeze
       TIMEOUT_ERRORS = [Net::OpenTimeout, Net::ReadTimeout, Net::WriteTimeout, Timeout::Error, Errno::ETIMEDOUT].freeze
       MAX_IDLE = 8
+      DEFAULT_KEEP_ALIVE_TIMEOUT = 30
 
       METHODS = {
         get: Net::HTTP::Get, post: Net::HTTP::Post, put: Net::HTTP::Put, patch: Net::HTTP::Patch,
@@ -56,26 +57,25 @@ module Didit
         @pid = Process.pid
       end
 
-      attr_reader :http_client
-
       # Sends one request. With a block, a 2xx body is yielded in chunks instead of returned.
       #
       # @return [Response]
       # @raise [Failure]
       def execute(http_method, uri, headers, body, timeout, &)
-        http = checkout(uri, timeout)
+        key = pool_key(uri)
+        http = checkout(key, uri, timeout)
         reusable = false
         begin
           request = build(http_method, uri, headers, body)
           response = perform(http, request, &)
-          reusable = response.headers["connection"]&.casecmp?("close") != true
+          reusable = http.started? && response.headers["connection"]&.casecmp?("close") != true
           response
         rescue *NOT_SENT_ERRORS => e
           raise Failure.new(e, sent: false)
         rescue *TRANSPORT_ERRORS => e
           raise Failure.new(e, sent: true)
         ensure
-          reusable ? checkin(uri, http) : discard(http)
+          reusable ? checkin(key, http) : discard(http)
         end
       end
 
