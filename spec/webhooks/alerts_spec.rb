@@ -24,6 +24,13 @@ module WebhookSpecs
       raise_error(verification_error(reason))
     end
 
+    # The temporary exemption of the synced-spec test: only a spec with no part of the alert
+    # family, fetched before the deadline for mintlify-docs #942 to arrive. A later spec without
+    # alerts has lost them.
+    def pre_alert_spec?(alerts, schemas, fetched_at)
+      alerts.empty? && schemas.empty? && Time.iso8601(fetched_at) < Time.utc(2026, 12, 22)
+    end
+
     let(:example) { ALERT_EXAMPLES.fetch("alert.verification.in_review") }
     let(:body) { alert_body(example) }
     let(:headers) { alert_headers(body) }
@@ -71,14 +78,23 @@ module WebhookSpecs
         expect(degraded.data).to have_attributes(status: "degraded", resolved_at: nil, duration_minutes: nil)
       end
 
-      # Until the spec sync brings mintlify-docs #942 into openapi/, the spec has no alert at all
-      # and this is skipped. Once any part of the alert family is there, all 12 types must be,
-      # and each synced example (whatever its wording) must verify and parse into its class.
+      it "exempts only a spec without any alert that was fetched before 2026-12-22" do
+        expect(pre_alert_spec?({}, [], "2026-12-21T23:59:59Z")).to be(true)
+        expect(pre_alert_spec?({}, [], "2026-12-22T00:00:00Z")).to be(false)
+        expect(pre_alert_spec?({ "alert.test" => {} }, [], "2026-12-08T00:00:00Z")).to be(false)
+        expect(pre_alert_spec?({}, ["AlertData"], "2026-12-08T00:00:00Z")).to be(false)
+      end
+
+      # Skipped only for a pre_alert_spec?. Otherwise all 12 types must be in the spec, and each
+      # synced example (whatever its wording) must verify and parse into its class.
       it "verifies every alert example of the synced spec once it carries the alert family" do
-        spec = JSON.parse(File.read(File.expand_path("../../openapi/verification.json", __dir__), encoding: "UTF-8"))
+        spec, source = %w[verification SOURCE].map do |name|
+          JSON.parse(File.read(File.expand_path("../../openapi/#{name}.json", __dir__), encoding: "UTF-8"))
+        end
         alerts = (spec["x-webhooks"] || {}).select { |type, _| type.start_with?("alert.") }
         schemas = (spec.dig("components", "schemas") || {}).keys.grep(/\AAlert/)
-        skip "openapi/verification.json has no alert webhooks yet" if alerts.empty? && schemas.empty?
+        fetched_at = source.fetch("verification.json").fetch("fetched_at")
+        skip "openapi/verification.json has no alert webhooks yet" if pre_alert_spec?(alerts, schemas, fetched_at)
 
         expect(alerts.keys).to match_array(Didit::Webhooks::ALERT_CLASSES.keys)
         alerts.each do |type, item|
@@ -212,7 +228,7 @@ module WebhookSpecs
       it "is missing_timestamp when X-Timestamp is absent, repeated or not unix seconds as received" do
         expect { verify_alert(body, headers.slice("X-Signature-V2")) }.to rejected(:missing_timestamp)
         ["", "abc", "-#{NOW}", "+#{NOW}", "#{NOW}.5", "1e9", " #{NOW}", "#{NOW} ", "#{NOW}\n", "#{NOW},#{NOW}",
-         "1" * 21, "\u0661\u0662", [NOW.to_s, NOW.to_s], 1.5].each do |value|
+         "1" * 21, "\u0661\u0662", [NOW.to_s, NOW.to_s], NOW, [NOW], 1.5].each do |value|
           expect { verify_alert(body, headers.merge("X-Timestamp" => value)) }.to rejected(:missing_timestamp)
         end
       end
@@ -221,6 +237,16 @@ module WebhookSpecs
     describe "the body" do
       it "is parsed only after the signature matches" do
         expect { verify_alert("not json", headers) }.to rejected(:invalid_signature)
+      end
+
+      it "parses the bytes it verified, even when the caller's buffer changes meanwhile" do
+        buffer = body.dup
+        allow(OpenSSL).to receive(:fixed_length_secure_compare).and_wrap_original do |compare, *digests|
+          compare.call(*digests).tap { buffer.replace(body.sub("#1042", "#9999")) }
+        end
+        alert = verify_alert(buffer, headers)
+        expect(buffer).to include("#9999")
+        expect(JSON.parse(alert.to_json)).to eq(JSON.parse(body))
       end
 
       it "is invalid_payload when a signed body is not a JSON object or not a String" do

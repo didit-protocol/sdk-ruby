@@ -28,13 +28,16 @@ module Didit
                                           "not a #{raw_body.class}.")
         end
 
-        unless @keys.any? { |key| alert_signed?(key, timestamp, raw_body, signature) }
+        # One private copy, taken after the header checks: what is verified is what gets parsed,
+        # even when the caller reuses its request buffer meanwhile.
+        bytes = raw_body.b
+        unless @keys.any? { |key| alert_signed?(key, timestamp, bytes, signature) }
           raise failure(:invalid_signature,
                         "X-Signature-V2 does not match: check that the secret is the full Alert webhook " \
                         "secret (with whsec_) and that the raw body reaches verify_alert unchanged.")
         end
 
-        payload = parse_json(raw_body.b)
+        payload = parse_json(bytes)
         unless payload["webhook_type"].is_a?(String)
           raise failure(:invalid_payload, "The alert has no string \"webhook_type\".")
         end
@@ -78,11 +81,11 @@ module Didit
                       "X-Signature-V2 is not one lowercase hex HMAC-SHA256 (64 characters, no spaces or commas).")
       end
 
-      # HMAC over the timestamp, a period and the body bytes, without copying the body.
-      def alert_signed?(key, timestamp, raw_body, signature)
+      # HMAC over the timestamp, a period and the body bytes.
+      def alert_signed?(key, timestamp, bytes, signature)
         hmac = OpenSSL::HMAC.new(key, "SHA256")
         hmac.update("#{timestamp}.")
-        hmac.update(raw_body)
+        hmac.update(bytes)
         OpenSSL.fixed_length_secure_compare(hmac.hexdigest, signature)
       end
     end

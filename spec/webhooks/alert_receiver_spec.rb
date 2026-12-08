@@ -88,9 +88,18 @@ module WebhookSpecs
       calls.pop # the first delivery is inside handle
       second = Thread.new { deliver.call }
       Thread.pass until second.status == "sleep" || !second.alive?
-      gate << :done
-      expect([first.value, second.value]).to eq([204, 204])
+      gate.close # releases every waiting handler, so a duplicate fails below instead of hanging
+      expect([first, second].map { |thread| thread.join(5)&.value }).to eq([204, 204])
       expect(calls.size).to eq(0) # the retry never reached handle
+    end
+
+    it "handles every alert that has no text alert_id" do
+      example = ALERT_EXAMPLES.fetch("alert.test")
+      [example.except("alert_id"), example.merge("alert_id" => nil), example.merge("alert_id" => ""),
+       example.merge("alert_id" => 7)].each do |payload|
+        2.times { expect(post("alert.test", body: JSON.generate(payload)).status).to eq(204) }
+      end
+      expect(errors.string.lines.size).to eq(8)
     end
 
     it "remembers a bounded number of alert_ids" do

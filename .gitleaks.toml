@@ -46,3 +46,16 @@ paths = [
 regexes = [
   '''^pk_(test|live)_[A-Za-z0-9_-]+$''',
 ]
+
+# Synthetic retry-invariant test key from earlier branch history: this one value, in this one test file, for this one rule.
+[[allowlists]]
+description = "Synthetic retry-invariant test value from earlier branch history"
+condition = "AND"
+targetRules = ["stripe-access-token"]
+regexTarget = "secret"
+paths = [
+  '''^spec/invariants/retry_idempotency_invariants_spec\.rb$''',
+]
+regexes = [
+  '''^sk_test_invariants$''',
+]

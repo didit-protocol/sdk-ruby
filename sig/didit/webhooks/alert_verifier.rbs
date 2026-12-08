@@ -11,7 +11,7 @@ module Didit
       def single: (String name) -> (String | :malformed | nil)
       def alert_timestamp: () -> String
       def alert_signature: () -> String
-      def alert_signed?: (String key, String timestamp, String raw_body, String signature) -> bool
+      def alert_signed?: (String key, String timestamp, String bytes, String signature) -> bool
     end
   end
 end

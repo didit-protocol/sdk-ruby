@@ -50,7 +50,7 @@ module Didit
       end
 
       # Every value of a header exactly as received: not stripped, not split, empty ones kept.
-      # An Integer counts as its decimal text; any other non-String value is kept as it is.
+      # A non-String value keeps its type (the readers above take an Integer as its decimal text).
       def received(name)
         @received.fetch(name.downcase, [])
       end
@@ -62,8 +62,8 @@ module Didit
         return unless key && WANTED.include?(key)
 
         (value.is_a?(Array) ? value : [value]).each do |item|
-          item = item.to_s if item.is_a?(Integer)
           (@received[key] ||= []) << item
+          item = item.to_s if item.is_a?(Integer)
           next unless item.is_a?(String)
 
           text = item.b.strip
