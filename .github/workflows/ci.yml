@@ -21,11 +21,16 @@ defaults:
   run:
     shell: bash
 
+env:
+  BUNDLE_JOBS: "4"
+
 jobs:
   test:
     name: Test (Ruby ${{ matrix.ruby }}, ${{ matrix.os }})
     runs-on: ${{ matrix.os }}
     timeout-minutes: 20
+    env:
+      BUNDLE_WITHOUT: lint
     strategy:
       fail-fast: false
       matrix:
@@ -62,6 +67,7 @@ jobs:
     env:
       # Read by the Gemfile.
       JWT_VERSION: ${{ matrix.jwt }}
+      BUNDLE_WITHOUT: lint:typecheck
     steps:
       - name: Check out the repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -87,6 +93,8 @@ jobs:
     name: Lint (RuboCop)
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    env:
+      BUNDLE_WITHOUT: test:typecheck
     steps:
       - name: Check out the repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -98,12 +106,14 @@ jobs:
           ruby-version: "3.4"
           bundler-cache: true
       - name: RuboCop
-        run: bundle exec rake rubocop
+        run: bundle exec rubocop --parallel
 
   types:
     name: Types (Steep, Ruby ${{ matrix.ruby }})
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    env:
+      BUNDLE_WITHOUT: test:lint
     strategy:
       fail-fast: false
       matrix:
@@ -126,6 +136,8 @@ jobs:
     name: Generated code is up to date
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    env:
+      BUNDLE_WITHOUT: lint:typecheck
     steps:
       - name: Check out the repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -147,6 +159,8 @@ jobs:
     name: Core coverage (90 % minimum)
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    env:
+      BUNDLE_WITHOUT: lint
     steps:
       - name: Check out the repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -173,9 +187,13 @@ jobs:
         uses: ruby/setup-ruby@13841a643d859a0b8166ebb0211afbf488121be4 # v1.346.0
         with:
           ruby-version: "3.4"
-          bundler-cache: true
+          bundler: none
       - name: Build the gem into pkg/
-        run: bundle exec rake build
+        run: |
+          set -euo pipefail
+          mkdir -p pkg
+          version="$(ruby -Ilib -rdidit/version -e 'print Didit::VERSION')"
+          gem build didit-sdk.gemspec --output "pkg/didit-sdk-${version}.gem"
       - name: The package holds only lib/, sig/, README.md, LICENSE and CHANGELOG.md
         run: |
           set -euo pipefail
