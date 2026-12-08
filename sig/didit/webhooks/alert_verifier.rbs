@@ -1,0 +1,17 @@
+module Didit
+  module Webhooks
+    class AlertVerifier < Verifier
+      ALERT_TIMESTAMP_HEADER: Regexp
+      ALERT_SIGNATURE_HEADER: Regexp
+
+      def verify_alert: (untyped raw_body) -> Alert
+
+      private
+
+      def single: (String name) -> (String | :malformed | nil)
+      def alert_timestamp: () -> String
+      def alert_signature: () -> String
+      def alert_signed?: (String key, String timestamp, String raw_body, String signature) -> bool
+    end
+  end
+end
