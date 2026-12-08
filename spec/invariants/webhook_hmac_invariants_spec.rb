@@ -162,13 +162,18 @@ RSpec.describe "Webhook HMAC-SHA256 cryptographic invariants" do
 
       malformed_headers = [
         "abc", "1760702400.0", "1e9", "0x68f1e3c0", "#{base_now},#{base_now}",
-        "-#{base_now}", "\x00#{base_now}".b, ("0" * 40) + base_now.to_s
+        "-#{base_now}", "\x00#{base_now}".b, "#{base_now}\x00".b, ("0" * 40) + base_now.to_s
       ]
       malformed_headers.each do |bad_ts|
         reason = verify_reason do
           Didit::Webhooks.verify(raw, hdrs.merge("X-Timestamp" => bad_ts), secret, now: base_now)
         end
         expect(reason).to eq(:timestamp_mismatch)
+      end
+
+      ["\x00#{hdrs["X-Signature"]}".b, "#{hdrs["X-Signature"]}\x00".b].each do |nul_sig|
+        expect(verify_reason { Didit::Webhooks.verify(raw, { "X-Signature" => nul_sig }, secret, now: base_now) })
+          .to eq(:invalid_signature)
       end
     end
   end

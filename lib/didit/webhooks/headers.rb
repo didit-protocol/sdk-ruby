@@ -107,20 +107,19 @@ module Didit
       end
 
       def clean_value(item)
-        return item.b.strip unless item.ascii_only?
         return "" if item.empty?
 
         first = item.getbyte(0)
         last = item.getbyte(-1)
-        return item if first && last && first > 32 && last > 32
+        return item if item.ascii_only? && first && last && first > 32 && last > 32
 
-        item.strip
+        (item.ascii_only? ? item : item.b).gsub(EDGE_WHITESPACE, "")
       end
 
       def add_signature_parts(key, text)
         if text.include?(",")
           text.split(",").each do |raw_part|
-            part = raw_part.strip
+            part = raw_part.gsub(EDGE_WHITESPACE, "")
             record_part(key, part) unless part.empty?
           end
         else

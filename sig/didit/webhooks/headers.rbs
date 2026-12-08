@@ -7,6 +7,7 @@ module Didit
       EMPTY_ARRAY: Array[String]
       TIMESTAMP_KEY: String
       HEX: Regexp
+      EDGE_WHITESPACE: Regexp
 
       @timestamp: String?
       @parts: Hash[String, bool]
