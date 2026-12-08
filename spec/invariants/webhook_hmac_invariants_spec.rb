@@ -80,8 +80,10 @@ RSpec.describe "Webhook HMAC-SHA256 cryptographic invariants" do
           tampered_v2 = flip_bit(sig_v2, byte_idx, bit_idx)
           expect(verify_reason { Didit::Webhooks.verify(raw, { "X-Signature" => tampered_v1 }, secret, now: base_now) })
             .to eq(:invalid_signature)
-          expect(verify_reason { Didit::Webhooks.verify(raw, { "X-Signature-V2" => tampered_v2 }, secret, now: base_now) })
-            .to eq(:invalid_signature)
+          v2_reason = verify_reason do
+            Didit::Webhooks.verify(raw, { "X-Signature-V2" => tampered_v2 }, secret, now: base_now)
+          end
+          expect(v2_reason).to eq(:invalid_signature)
         end
       end
     end
@@ -149,24 +151,22 @@ RSpec.describe "Webhook HMAC-SHA256 cryptographic invariants" do
 
     it "rejects fractional boundary exceedances, negative/overflow timestamps, and malformed X-Timestamp headers" do
       raw = JSON.generate({ "timestamp" => base_now, "webhook_type" => "status.updated" })
-      sig = sign_hmac(secret, raw)
+      hdrs = { "X-Signature" => sign_hmac(secret, raw) }
 
-      expect(verify_reason { Didit::Webhooks.verify(raw, { "X-Signature" => sig }, secret, tolerance: 300, now: base_now + 300.0) })
+      expect(verify_reason { Didit::Webhooks.verify(raw, hdrs, secret, tolerance: 300, now: base_now + 300.0) })
         .to eq(:accepted)
-      expect(verify_reason { Didit::Webhooks.verify(raw, { "X-Signature" => sig }, secret, tolerance: 300, now: base_now + 300.001) })
+      expect(verify_reason { Didit::Webhooks.verify(raw, hdrs, secret, tolerance: 300, now: base_now + 300.001) })
         .to eq(:timestamp_out_of_tolerance)
-      expect(verify_reason { Didit::Webhooks.verify(raw, { "X-Signature" => sig }, secret, tolerance: 300, now: base_now - 300.001) })
+      expect(verify_reason { Didit::Webhooks.verify(raw, hdrs, secret, tolerance: 300, now: base_now - 300.001) })
         .to eq(:timestamp_out_of_tolerance)
 
       malformed_headers = [
         "abc", "1760702400.0", "1e9", "0x68f1e3c0", "#{base_now},#{base_now}",
-        "-#{base_now}", "#{base_now} ", "\x00#{base_now}".b, "0" * 40 + base_now.to_s
+        "-#{base_now}", "\x00#{base_now}".b, ("0" * 40) + base_now.to_s
       ]
       malformed_headers.each do |bad_ts|
-        next if bad_ts.strip == base_now.to_s
-
         reason = verify_reason do
-          Didit::Webhooks.verify(raw, { "X-Signature" => sig, "X-Timestamp" => bad_ts }, secret, now: base_now)
+          Didit::Webhooks.verify(raw, hdrs.merge("X-Timestamp" => bad_ts), secret, now: base_now)
         end
         expect(reason).to eq(:timestamp_mismatch)
       end

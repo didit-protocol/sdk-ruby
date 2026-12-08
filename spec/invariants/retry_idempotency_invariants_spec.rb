@@ -10,20 +10,22 @@ RSpec.describe "Retry and idempotency protocol invariants" do
   let(:config) { Didit::Internal::Config.new(api_key: "sk_test_invariants") }
 
   def prepared_for(http_method, idempotency_key: nil, max_retries: 2)
-    opts = req.options(config, { max_retries: max_retries, **(idempotency_key ? { idempotency_key: idempotency_key } : {}) })
-    req.prepare(config, http_method, "/v3/session/", opts)
+    raw = { max_retries: max_retries }
+    raw[:idempotency_key] = idempotency_key if idempotency_key
+    req.prepare(config, http_method, "/v3/session/", req.options(config, raw))
   end
 
   describe "Invariant R1: exponential backoff ceiling monotonicity and max-cap bounds" do
     it "proves ceiling is monotonically non-decreasing and every jittered delay stays in [0, min(8, 0.5*2^n)]" do
       prev_ceiling = 0.0
+      samples = [0.0, 0.0001, 0.25, 0.5, 0.75, 0.999999]
       (0..60).each do |n|
         ceiling = [req::MAX_RETRY_DELAY, req::INITIAL_RETRY_DELAY * (2**n)].min
         expect(ceiling).to be >= prev_ceiling
         expect(ceiling).to be <= req::MAX_RETRY_DELAY
         prev_ceiling = ceiling
 
-        [0.0, 0.0001, 0.25, 0.5, 0.75, 0.999999].each do |sample|
+        samples.each do |sample|
           allow(Kernel).to receive(:rand).and_return(sample)
           delay = req.backoff(n)
           expect(delay).to be_finite

@@ -27,7 +27,7 @@ module InvariantHelpers
     when 0 then nil
     when 1 then true
     when 2 then false
-    when 3 then rng.rand(-10**18..10**18)
+    when 3 then rng.rand((-10**18)..(10**18))
     when 4 then rng.rand(-1000..1000).to_f
     when 5 then (rng.rand(-10_000..10_000) / 100.0)
     when 6 then [1e-5, 1e-7, 1.5e-5, 1e16, 1e20, -0.0, 0.0, 87.0, 3.141592653589793][rng.rand(9)]

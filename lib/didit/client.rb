@@ -214,12 +214,12 @@ module Didit
     end
 
     def json_validation_error(prepared, response, text)
-      content_type = Internal::Util.redact(response.headers["content-type"] || "no content type", prepared.redact)
-      request_id = Internal::Util.redact(Internal::Util.request_id(response.headers), prepared.redact)
+      headers = Internal::Util.redact(response.headers, prepared.redact)
+      content_type = headers["content-type"] || "no content type"
       APIResponseValidationError.new(
         "Expected a JSON response from #{prepared.http_method.to_s.upcase} #{prepared.uri.path}, got #{content_type}.",
-        status: response.status, headers: response.headers,
-        body: Internal::Util.redact(text.scrub, prepared.redact), request_id: request_id
+        status: response.status, headers: headers,
+        body: Internal::Util.redact(text.scrub, prepared.redact), request_id: Internal::Util.request_id(headers)
       )
     end
   end

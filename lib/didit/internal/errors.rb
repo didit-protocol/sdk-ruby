@@ -26,6 +26,7 @@ module Didit
       # @param redact [Array<String, nil>] secrets to replace with "[redacted]" in the message and body
       # @return [Didit::APIStatusError]
       def status_error(status:, headers:, raw_body:, redact: [])
+        headers = Util.redact(headers, redact)
         body = Util.redact(parse_body(raw_body), redact)
         message = Util.redact(message_for(status, body), redact)
         request_id = Util.redact(Util.request_id(headers), redact)
