@@ -26,6 +26,7 @@ module Didit
       def record_part: (String key, String part) -> void
       def header_key: (untyped name) -> String?
       def candidate_name?: (String name) -> bool
+      def x_byte?: (Integer? byte) -> bool
       def start_sig_or_ts?: (Integer? byte) -> bool
     end
   end

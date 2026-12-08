@@ -98,10 +98,10 @@ module Didit
         end
         raise ConfigurationError, "The webhook secret is empty." if secret.empty?
 
-        enc = secret.encoding
-        return secret if [Encoding::BINARY, Encoding::UTF_8, Encoding::US_ASCII].include?(enc)
-
-        secret.encode(Encoding::UTF_8)
+        case secret.encoding
+        when Encoding::BINARY, Encoding::UTF_8, Encoding::US_ASCII then secret
+        else secret.encode(Encoding::UTF_8)
+        end
       rescue EncodingError
         raise ConfigurationError, "The webhook secret cannot be converted to UTF-8."
       end
@@ -127,10 +127,9 @@ module Didit
                                           "not a #{raw_body.class}.")
         end
 
-        text = if [Encoding::UTF_8, Encoding::US_ASCII].include?(raw_body.encoding)
-                 raw_body
-               else
-                 raw_body.dup.force_encoding(Encoding::UTF_8)
+        text = case raw_body.encoding
+               when Encoding::UTF_8, Encoding::US_ASCII then raw_body
+               else raw_body.dup.force_encoding(Encoding::UTF_8)
                end
         raise failure(:invalid_payload, "The webhook body is not valid UTF-8.") unless text.valid_encoding?
 

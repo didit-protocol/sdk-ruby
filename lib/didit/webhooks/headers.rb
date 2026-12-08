@@ -144,7 +144,14 @@ module Didit
         when 0..32 then true # leading whitespace: fall back to full normalization
         when 88, 120 then name.getbyte(1) == 45 && start_sig_or_ts?(name.getbyte(2))
         when 72, 104
-          len >= 16 && [88, 120].include?(name.getbyte(5)) && start_sig_or_ts?(name.getbyte(7))
+          len >= 16 && x_byte?(name.getbyte(5)) && start_sig_or_ts?(name.getbyte(7))
+        else false
+        end
+      end
+
+      def x_byte?(byte)
+        case byte
+        when 88, 120 then true
         else false
         end
       end

@@ -57,5 +57,7 @@ module Didit
     def parse: (Internal::Request::Prepared prepared, Internal::Transport::Response response, untyped type, untyped page) -> untyped
     def check_status: (Internal::Request::Prepared prepared, Internal::Transport::Response response) -> Internal::Transport::Response
     def parse_json: (Internal::Request::Prepared prepared, Internal::Transport::Response response) -> untyped
+    def decode_body_text: (String? body) -> String
+    def json_validation_error: (Internal::Request::Prepared prepared, Internal::Transport::Response response, String text) -> APIResponseValidationError
   end
 end

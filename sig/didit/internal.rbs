@@ -66,6 +66,7 @@ module Didit
 
       private
 
+      def check_unknown_options: (Hash[Symbol, untyped] options) -> void
       def present: (untyped value) -> String?
       def check_headers: (untyped headers) -> Hash[String, String?]
       def check_http_client: (untyped value) -> http_client?

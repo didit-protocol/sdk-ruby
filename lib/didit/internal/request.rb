@@ -33,20 +33,10 @@ module Didit
 
       # Per-request options (+request_options:+ of every method) merged over the client's.
       def options(config, raw)
-        if raw.nil? || (raw.is_a?(Hash) && raw.empty?)
-          return {
-            timeout: config.timeout, max_retries: config.max_retries,
-            extra_headers: EMPTY_HASH, extra_query: EMPTY_HASH, extra_body: EMPTY_HASH, idempotency_key: nil
-          }
-        end
+        return default_options(config) if raw.nil? || (raw.is_a?(Hash) && raw.empty?)
         raise ConfigurationError, "request_options must be a Hash, got #{raw.class}." unless raw.is_a?(Hash)
 
-        unknown = raw.keys.map(&:to_sym) - OPTION_KEYS
-        unless unknown.empty?
-          raise ConfigurationError, "Unknown request_options #{unknown.map(&:inspect).join(", ")}; " \
-                                    "use #{OPTION_KEYS.map(&:inspect).join(", ")}."
-        end
-        opts = raw.transform_keys(&:to_sym)
+        opts = check_option_keys(raw)
         {
           timeout: Config.check_timeout(opts.fetch(:timeout, config.timeout)),
           max_retries: Config.check_max_retries(opts.fetch(:max_retries, config.max_retries)),
@@ -55,6 +45,22 @@ module Didit
           extra_body: opts[:extra_body] || EMPTY_HASH,
           idempotency_key: opts.key?(:idempotency_key) ? check_idempotency_key(opts[:idempotency_key]) : nil
         }
+      end
+
+      def default_options(config)
+        {
+          timeout: config.timeout, max_retries: config.max_retries,
+          extra_headers: EMPTY_HASH, extra_query: EMPTY_HASH, extra_body: EMPTY_HASH, idempotency_key: nil
+        }
+      end
+
+      def check_option_keys(raw)
+        opts = raw.transform_keys(&:to_sym)
+        unknown = opts.keys - OPTION_KEYS
+        return opts if unknown.empty?
+
+        raise ConfigurationError, "Unknown request_options #{unknown.map(&:inspect).join(", ")}; " \
+                                  "use #{OPTION_KEYS.map(&:inspect).join(", ")}."
       end
 
       # The key must be a String of 1 to 255 printable ASCII characters (space to "~") that neither start nor

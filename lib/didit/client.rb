@@ -207,10 +207,10 @@ module Didit
 
     def decode_body_text(body)
       raw = body.to_s
-      return raw if [Encoding::UTF_8, Encoding::US_ASCII].include?(raw.encoding)
-      return raw.force_encoding(Encoding::UTF_8) if !@raw && !raw.frozen?
-
-      raw.dup.force_encoding(Encoding::UTF_8)
+      case raw.encoding
+      when Encoding::UTF_8, Encoding::US_ASCII then raw
+      else !@raw && !raw.frozen? ? raw.force_encoding(Encoding::UTF_8) : raw.dup.force_encoding(Encoding::UTF_8)
+      end
     end
 
     def json_validation_error(prepared, response, text)
