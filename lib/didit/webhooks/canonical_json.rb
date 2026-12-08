@@ -49,10 +49,16 @@ module Didit
       # Zero-allocation validation for a value just returned by JSON.parse on valid UTF-8:
       # JSON.parse already guarantees String keys, UTF-8 strings, nesting <= 100 and JSON types,
       # so only float overflow (e.g. 1e400 -> Infinity) needs checking.
-      def validate_parsed!(value)
+      def validate_parsed!(value, depth = 0)
         case value
-        when Hash then value.each_value { |item| validate_parsed!(item) }
-        when Array then value.each { |item| validate_parsed!(item) }
+        when Hash
+          raise ArgumentError, "JSON nesting is deeper than #{MAX_NESTING}" if depth >= MAX_NESTING
+
+          value.each_value { |item| validate_parsed!(item, depth + 1) }
+        when Array
+          raise ArgumentError, "JSON nesting is deeper than #{MAX_NESTING}" if depth >= MAX_NESTING
+
+          value.each { |item| validate_parsed!(item, depth + 1) }
         when Float
           raise ArgumentError, "NaN and Infinity are not JSON numbers" unless value.finite?
         end

@@ -194,14 +194,7 @@ module Didit
     end
 
     def parse_json(prepared, response)
-      raw = response.body.to_s
-      text = if raw.encoding == Encoding::UTF_8 || raw.encoding == Encoding::US_ASCII
-               raw
-             elsif !@raw && !raw.frozen?
-               raw.force_encoding(Encoding::UTF_8)
-             else
-               raw.dup.force_encoding(Encoding::UTF_8)
-             end
+      text = decode_body_text(response.body)
       begin
         raise JSON::ParserError, "invalid UTF-8" unless text.valid_encoding?
 
@@ -209,9 +202,21 @@ module Didit
       rescue JSON::ParserError
         nil
       end
+      raise json_validation_error(prepared, response, text)
+    end
+
+    def decode_body_text(body)
+      raw = body.to_s
+      return raw if [Encoding::UTF_8, Encoding::US_ASCII].include?(raw.encoding)
+      return raw.force_encoding(Encoding::UTF_8) if !@raw && !raw.frozen?
+
+      raw.dup.force_encoding(Encoding::UTF_8)
+    end
+
+    def json_validation_error(prepared, response, text)
       content_type = Internal::Util.redact(response.headers["content-type"] || "no content type", prepared.redact)
       request_id = Internal::Util.redact(Internal::Util.request_id(response.headers), prepared.redact)
-      raise APIResponseValidationError.new(
+      APIResponseValidationError.new(
         "Expected a JSON response from #{prepared.http_method.to_s.upcase} #{prepared.uri.path}, got #{content_type}.",
         status: response.status, headers: response.headers,
         body: Internal::Util.redact(text.scrub, prepared.redact), request_id: request_id
