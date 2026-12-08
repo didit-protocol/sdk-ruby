@@ -11,7 +11,8 @@ module Didit
       def response(config, prepared, response, elapsed)
         return unless enabled?(config)
 
-        request_id = Util.request_id(response.headers) || "-"
+        raw_id = Util.request_id(response.headers)
+        request_id = raw_id ? Util.redact(raw_id, prepared.redact) : "-"
         write(config, format("%<method>s %<path>s -> %<status>d in %<ms>.0f ms (request id %<id>s)",
                              method: prepared.http_method.to_s.upcase, path: prepared.uri.path,
                              status: response.status, ms: elapsed * 1000, id: request_id))

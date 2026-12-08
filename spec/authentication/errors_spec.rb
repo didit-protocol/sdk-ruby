@@ -91,14 +91,17 @@ module AuthenticationHelper
       end
     end
 
-    it "names the content type of a body that is not JSON, and redacts it" do
+    it "names the content type of a non-JSON body and redacts echoed tokens in body, headers, and request id" do
       issuer.route(:get, "/session/") do
-        { status: 200, body: "<html>#{ACCESS_TOKEN}</html>", headers: { "Content-Type" => "text/html" } }
+        { status: 200, body: "<html>#{ACCESS_TOKEN}</html>",
+          headers: { "Content-Type" => "text/html; leak=#{ACCESS_TOKEN}", "X-Request-Id" => "rid-#{ACCESS_TOKEN}" } }
       end
       error = error_of { auth.get_session(ACCESS_TOKEN) }
 
-      expect(error.message).to eq("Expected a JSON response from GET /session/, got text/html.")
+      expect(error.message).to eq("Expected a JSON response from GET /session/, got text/html; leak=[redacted].")
       expect(error.body).to eq("<html>[redacted]</html>")
+      expect(error.request_id).to eq("rid-[redacted]")
+      expect(error.headers.values.join).not_to include(ACCESS_TOKEN)
     end
 
     describe "transport errors" do

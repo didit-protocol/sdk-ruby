@@ -105,6 +105,17 @@ RSpec.describe Didit::Model do
     expect { described_class.new("x") }.to raise_error(ArgumentError)
   end
 
+  it "keeps typed readers usable when a model is frozen before its first field read" do
+    frozen_decision = Didit::Types::SessionDecision.new("status" => "Approved").freeze
+    expect(frozen_decision.status).to eq("Approved")
+
+    frozen_model = model_class.new(data).freeze
+    expect(frozen_model.name).to eq("Ada")
+    expect(frozen_model.score).to eq(87.0)
+    expect(frozen_model.address.city).to eq("Madrid")
+    expect(frozen_model.deconstruct_keys(%i[name score])).to eq({ name: "Ada", score: 87.0 })
+  end
+
   it "inherits fields from parent classes" do
     child = Class.new(model_class) { field :extra, "extra", :integer }
     expect(child.fields.keys).to include(:name, :extra)

@@ -78,8 +78,11 @@ RSpec.describe "Error and deserialization invariants" do
       end
     end
 
-    it "never leaks secrets from 2xx non-JSON responses in body, Content-Type, headers, or X-Request-Id" do
-      client = Didit::Client.new(api_key: api_key, max_retries: 0)
+    it "never leaks secrets from 2xx non-JSON responses in body, Content-Type, headers, X-Request-Id, or debug logs" do
+      lines = []
+      logger = Object.new
+      logger.define_singleton_method(:debug) { |_progname = nil, &blk| lines << blk.call }
+      client = Didit::Client.new(api_key: api_key, max_retries: 0, logger: logger)
       stub_request(:get, "https://verification.didit.me/v3/session/s-1/decision/")
         .to_return(
           status: 200,
@@ -93,6 +96,8 @@ RSpec.describe "Error and deserialization invariants" do
         expect(error.headers.values.join).not_to include(api_key)
         expect(error.request_id.to_s).not_to include(api_key)
       end
+      expect(lines.join("\n")).to include("rid-[redacted]")
+      expect(lines.join("\n")).not_to include(api_key)
     end
 
     it "structurally redacts agent consent error responses regardless of JSON escaping or non-JSON truncation" do

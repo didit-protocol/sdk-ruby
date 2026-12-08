@@ -6,6 +6,7 @@ module Didit
       @verified_by: String?
 
       def self.build: (Hash[untyped, untyped] payload, ?String? verified_by) -> Event
+      def self.all_string_keys?: (Hash[untyped, untyped] hash) -> bool
 
       attr_reader verified_by: String?
 

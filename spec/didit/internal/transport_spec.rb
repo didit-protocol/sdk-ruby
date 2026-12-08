@@ -131,6 +131,24 @@ RSpec.describe Didit::Internal::Transport do
     expect(hosts).to eq(["127.0.0.1:#{server.port}"])
   end
 
+  it "applies every SDK timeout to a newly created http_client session even when read_timeout already matches" do
+    server = serve { { body: decision } }
+    created = []
+    factory = lambda do |uri|
+      http = Net::HTTP.new(uri.host, uri.port)
+      http.read_timeout = 12.0
+      http.max_retries = 0
+      http.open_timeout = 999
+      http.write_timeout = 888
+      created << http
+      http
+    end
+    client = client_for(server, timeout: 12.0, http_client: factory)
+    client.sessions.retrieve_decision("s-1")
+    http = created.first
+    expect([http.open_timeout, http.read_timeout, http.write_timeout, http.max_retries]).to eq([12.0, 12.0, 12.0, 0])
+  end
+
   it "refuses an http_client that does not return Net::HTTP" do
     server = serve { { body: decision } }
     client = client_for(server, http_client: ->(_) { Object.new })

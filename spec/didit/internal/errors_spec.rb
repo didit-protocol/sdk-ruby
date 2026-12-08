@@ -67,6 +67,24 @@ RSpec.describe Didit::Internal::Errors do
     end
   end
 
+  it "redacts per-request overridden x-api-key and Authorization credentials from errors" do
+    override_key = "sk_per_request_override_123"
+    override_token = "tok_per_request_override_456"
+    stub_api(
+      status: 401,
+      body: %({"detail":"bad #{override_key} #{override_token}"}),
+      headers: { "X-Request-Id" => "rid-#{override_key}-#{override_token}" }
+    )
+    extra = { "X-API-Key" => override_key, "authorization" => "Bearer #{override_token}" }
+    call = -> { generated_test_client.sessions.retrieve_decision("s-1", request_options: { extra_headers: extra }) }
+    expect(&call).to raise_error(Didit::AuthenticationError) do |error|
+      expect(error.message).not_to include(override_key, override_token)
+      expect(error.request_id).to eq("rid-[redacted]-[redacted]")
+      expect(error.headers["x-request-id"]).to eq("rid-[redacted]-[redacted]")
+      expect(error.body).to eq({ "detail" => "bad [redacted] [redacted]" })
+    end
+  end
+
   it "raises APIResponseValidationError for a 2xx that is not JSON" do
     expect { call_with(status: 200, body: "<html>#{ApiHelpers::TEST_API_KEY}</html>", content_type: "text/html") }
       .to raise_error(Didit::APIResponseValidationError,

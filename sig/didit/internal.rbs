@@ -97,6 +97,9 @@ module Didit
       def self?.with_effective_key: (Array[[untyped, untyped]] pairs, Symbol http_method) -> Array[[untyped, untyped]]
       def self?.merge: (Array[[untyped, untyped]] pairs) -> Hash[String, String]
       def self?.credential_header: (Config config, Symbol auth) -> [String, String]?
+      def self?.redact_values: (Config config, Hash[String, String] request_headers) -> Array[String]
+      def self?.add_secret: (Array[String]? extra, Array[String] base, String secret) -> Array[String]?
+      def self?.authorization_credential: (String value) -> String?
     end
 
     module Request
