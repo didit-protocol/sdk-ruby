@@ -144,6 +144,17 @@ module WebhookSpecs
         expect(verify_alert(body, headers.merge("X-Signature-V2" => [good]))).to be_a(Didit::Webhooks::Alert)
       end
 
+      it "rejects X-Timestamp and X-Signature-V2 values that are broken UTF-8 or not ASCII-compatible" do
+        broken = [(+"\xFF").force_encoding(Encoding::UTF_8), (+"\xFF\xFE").force_encoding(Encoding::UTF_8)]
+        utf16 = [NOW.to_s.encode(Encoding::UTF_16BE), headers["X-Signature-V2"].encode(Encoding::UTF_16BE)]
+        [broken.first, utf16.first].each do |value|
+          expect { verify_alert(body, headers.merge("X-Timestamp" => value)) }.to rejected(:missing_timestamp)
+        end
+        [broken.last, utf16.last].each do |value|
+          expect { verify_alert(body, headers.merge("X-Signature-V2" => value)) }.to rejected(:invalid_signature)
+        end
+      end
+
       it "rejects a repeated X-Signature-V2, also sent under two spellings" do
         pairs = [*headers, ["x-signature-v2", headers["X-Signature-V2"]]]
         expect { verify_alert(body, pairs) }.to rejected(:invalid_signature)
