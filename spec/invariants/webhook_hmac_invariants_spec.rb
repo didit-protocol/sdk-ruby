@@ -25,7 +25,7 @@ RSpec.describe "Webhook HMAC-SHA256 cryptographic invariants" do
   end
 
   describe "Invariant W1: constant-time signature comparison" do
-    it "invokes OpenSSL.fixed_length_secure_compare on every well-formed candidate" do
+    it "compares each attempted well-formed candidate via OpenSSL.fixed_length_secure_compare and stops on match" do
       rng = Random.new(13_520)
       payload = build_signed_payload(rng)
       raw = JSON.generate(payload)
@@ -33,10 +33,23 @@ RSpec.describe "Webhook HMAC-SHA256 cryptographic invariants" do
       bad = good.tr("0123456789abcdef", "fedcba9876543210")
 
       allow(OpenSSL).to receive(:fixed_length_secure_compare).and_call_original
-      Didit::Webhooks.verify(raw, { "X-Signature" => "#{bad}, #{good}", "X-Timestamp" => base_now.to_s },
+      Didit::Webhooks.verify(raw, { "X-Signature" => "#{bad}, not-hex, #{good}", "X-Timestamp" => base_now.to_s },
                              secret, now: base_now)
       expect(OpenSSL).to have_received(:fixed_length_secure_compare).with(good, bad).once
       expect(OpenSSL).to have_received(:fixed_length_secure_compare).with(good, good).once
+      expect(OpenSSL).not_to have_received(:fixed_length_secure_compare).with(good, "not-hex")
+
+      # Valid-first ordering compares the matching candidate in constant time and short-circuits.
+      allow(OpenSSL).to receive(:fixed_length_secure_compare).and_call_original
+      Didit::Webhooks.verify(raw, { "X-Signature" => "#{good}, #{bad}", "X-Timestamp" => base_now.to_s },
+                             secret, now: base_now)
+      expect(OpenSSL).to have_received(:fixed_length_secure_compare).with(good, good).once
+      expect(OpenSSL).not_to have_received(:fixed_length_secure_compare).with(good, bad)
+
+      # Relying exclusively on the constant-time primitive rejects when it returns false.
+      allow(OpenSSL).to receive(:fixed_length_secure_compare).and_return(false)
+      expect(verify_reason { Didit::Webhooks.verify(raw, { "X-Signature" => good }, secret, now: base_now) })
+        .to eq(:invalid_signature)
     end
   end
 
@@ -105,7 +118,7 @@ RSpec.describe "Webhook HMAC-SHA256 cryptographic invariants" do
       end
     end
 
-    it "rejects every single-bit tamper, truncation, or extension of the secret" do
+    it "rejects every single-bit tamper, truncation, or nonzero byte extension of the secret" do
       payload = { "timestamp" => base_now, "webhook_type" => "status.updated", "status" => "Approved" }
       raw = JSON.generate(payload)
       headers = {
