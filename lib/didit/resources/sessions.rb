@@ -1082,9 +1082,10 @@ module Didit
       #   after it. It filters on the time of the last status change, not on creation time.
       # @param decided_to [Time, String] ISO 8601 datetime. Returns the sessions whose status last changed before it.
       #   Combine with `decided_from` for a half-open window.
-      # @param country [String] Comma-separated country filter. For KYC rows: ISO 3166-1 alpha-3 codes of the ID
-      #   document's issuing state (e.g. `ESP,USA`), which may differ from nationality. For KYB rows: the registry
-      #   company's country code.
+      # @param country [String] Comma-separated country filter. For KYC rows: ISO 3166-1 alpha-3 codes (e.g.
+      #   `ESP,USA`) matched against the ID document's issuing state, the database-validation issuing state and, for a
+      #   standalone AML screening, the screened nationality. It does not match the proof-of-address, expected-details
+      #   or phone country that a row's `country` can show, and an issuing state may differ from nationality. For...
       # @param document_type [String] Comma-separated ID-document type codes verified in the session (KYC rows only):
       #   `P` (Passport), `ID` (Identity Card), `DL` (Driver's License), `RP` (Residence Permit), `SSC` (Social Security
       #   Card), `HIC` (Health Insurance Card), `WP` (Work Permit), `TC` (Tax Card), `VISA`, `PSC` (Public Service
@@ -2484,7 +2485,8 @@ module Didit
       # @param session_id [String] UUID of the User Verification (KYC) session whose attached POA record you are
       #   correcting.
       # @param issuing_state [String, nil] Country that issued the POA document, ISO 3166-1 alpha-3. Case-insensitive
-      #   (normalized to uppercase); invalid codes return `400`.
+      #   (normalized to uppercase); invalid codes return `400`. Correcting only the issuing state keeps the holder's
+      #   address country (`poa_parsed_address.country`) unchanged.
       # @param document_type [String] POA document category. Values are uppercase - lowercase variants like
       #   `utility_bill` return `400`.
       # @param document_language [String, nil] Language of the document, typically an ISO 639-1 code (e.g. `es`). Free
