@@ -39,6 +39,18 @@ RSpec.describe "Error and deserialization invariants" do
   end
 
   describe "Invariant E2: malformed/truncated error bodies always yield typed SDK errors without leaking secrets" do
+    def malformed_error_body(index, rng)
+      case index % 7
+      when 0 then "{\"detail\":\"bad #{api_key}\""
+      when 1 then "\xFF\xFE#{api_key}\x80#{account_token}".b
+      when 2 then ("[" * 150) + api_key + ("]" * 150)
+      when 3 then "<html><body>Error #{api_key} #{account_token}</body></html>"
+      when 4 then JSON.generate({ "detail" => "err #{api_key}", api_key => account_token })
+      when 5 then JSON.generate(["err #{api_key}", "tok #{account_token}"])
+      else random_string(rng, max_len: 40) + api_key
+      end
+    end
+
     it "always produces the right APIStatusError subclass and redacts secrets across 150 randomized bodies" do
       rng = Random.new(13_541)
       statuses = [302, 400, 401, 403, 404, 408, 409, 418, 422, 429, 500, 502, 503, 504]
@@ -51,31 +63,22 @@ RSpec.describe "Error and deserialization invariants" do
 
       150.times do |i|
         status = statuses[i % statuses.size]
-        raw_body = case i % 7
-                   when 0 then "{\"detail\":\"bad #{api_key}\"" # truncated JSON
-                   when 1 then "\xFF\xFE#{api_key}\x80#{account_token}".b # invalid UTF-8 binary
-                   when 2 then ("[" * 150) + api_key + ("]" * 150) # deeply nested malformed JSON
-                   when 3 then "<html><body>Error #{api_key} #{account_token}</body></html>"
-                   when 4 then JSON.generate({ "detail" => "err #{api_key}", api_key => account_token })
-                   when 5 then JSON.generate(["err #{api_key}", "tok #{account_token}"])
-                   else random_string(rng, max_len: 40) + api_key
-                   end
-        headers = { "x-request-id" => "req-#{api_key}-#{i}" }
+        headers = { "x-request-id" => "req-#{api_key}-#{i}", "x-echo" => account_token }
         error = Didit::Internal::Errors.status_error(
-          status: status, headers: headers, raw_body: raw_body, redact: [api_key, account_token]
+          status: status, headers: headers, raw_body: malformed_error_body(i, rng), redact: [api_key, account_token]
         )
 
         klass = expected_class.fetch(status) { status >= 500 ? Didit::InternalServerError : Didit::APIStatusError }
         expect(error).to be_a(klass)
-        expect(error).to be_a(Didit::DiditError)
         expect(error.status).to eq(status)
         expect(error.message).not_to include(api_key, account_token)
         expect(error.request_id.to_s).not_to include(api_key, account_token)
+        expect(error.headers.values.join).not_to include(api_key, account_token)
         expect(error.body.inspect).not_to include(api_key, account_token)
       end
     end
 
-    it "never leaks secrets from 2xx non-JSON responses in body, Content-Type, or X-Request-Id" do
+    it "never leaks secrets from 2xx non-JSON responses in body, Content-Type, headers, or X-Request-Id" do
       client = Didit::Client.new(api_key: api_key, max_retries: 0)
       stub_request(:get, "https://verification.didit.me/v3/session/s-1/decision/")
         .to_return(
@@ -87,6 +90,7 @@ RSpec.describe "Error and deserialization invariants" do
       expect { client.sessions.retrieve_decision("s-1") }.to raise_error(Didit::APIResponseValidationError) do |error|
         expect(error.message).not_to include(api_key)
         expect(error.body.to_s).not_to include(api_key)
+        expect(error.headers.values.join).not_to include(api_key)
         expect(error.request_id.to_s).not_to include(api_key)
       end
     end

@@ -57,26 +57,19 @@ RSpec.describe "Retry and idempotency protocol invariants" do
   describe "Invariant R2: exhaustive HTTP method x status x idempotency-key retry matrix" do
     it "proves exact retryability across all 4xx and 5xx statuses for every HTTP method" do
       all_methods = %i[get head put delete options post patch]
+      keys = [nil, "idem-key-123"]
       key_in_progress = '{"code":"idempotency_key_in_progress"}'
       other_conflict = '{"code":"idempotency_key_reused"}'
 
       all_methods.each do |method|
-        [nil, "idem-key-123"].each do |key|
+        keys.each do |key|
           prepared = prepared_for(method, idempotency_key: key)
-          idempotent = req::IDEMPOTENT.include?(method)
-          keyed_post_patch = key && req::RETRYABLE_WITH_KEY.include?(method)
-          safe = idempotent || keyed_post_patch
-          carries_key = key && req::KEY_METHODS.include?(method)
+          safe = req::IDEMPOTENT.include?(method) || (!key.nil? && req::RETRYABLE_WITH_KEY.include?(method))
+          carries_key = !key.nil? && req::KEY_METHODS.include?(method)
 
           (400..599).each do |status|
             response = Didit::Internal::Transport::Response.new(status: status, headers: {}, body: "{}")
-            expected = if status == 429
-                         true
-                       elsif safe && (status == 408 || status >= 500)
-                         true
-                       else
-                         false
-                       end
+            expected = status == 429 || (safe && (status == 408 || status >= 500))
             expect(req.retry_status?(prepared, response)).to eq(expected),
                                                              "method=#{method} key=#{key.inspect} status=#{status}"
           end
@@ -84,14 +77,10 @@ RSpec.describe "Retry and idempotency protocol invariants" do
           # Explicit 409 idempotency_key_in_progress vs other 409 conflict bodies
           in_progress_res = Didit::Internal::Transport::Response.new(status: 409, headers: {}, body: key_in_progress)
           reused_res = Didit::Internal::Transport::Response.new(status: 409, headers: {}, body: other_conflict)
-          expect(req.retry_status?(prepared, in_progress_res)).to eq(Boolean(carries_key))
+          expect(req.retry_status?(prepared, in_progress_res)).to eq(carries_key)
           expect(req.retry_status?(prepared, reused_res)).to be(false)
         end
       end
-    end
-
-    def Boolean(value) # rubocop:disable Naming/MethodName
-      !value.nil? && value != false
     end
 
     it "never retries non-idempotent POST/PATCH after sent failures, and always retries not-sent failures" do
