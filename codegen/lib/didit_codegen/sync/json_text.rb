@@ -38,13 +38,6 @@ module DiditCodegen
 
         Naming.qualified_method(naming["resource"], naming["method"])
       end
-
-      # "sessions.imports.create" for any naming (server or not), else nil.
-      def name_of(naming)
-        return nil unless naming.is_a?(Hash) && naming["resource"].is_a?(String) && naming["method"].is_a?(String)
-
-        "#{naming["resource"]}.#{naming["method"]}"
-      end
     end
   end
 end

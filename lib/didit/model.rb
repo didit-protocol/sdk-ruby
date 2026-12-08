@@ -118,10 +118,21 @@ module Didit
     def initialize(data = {})
       raise ArgumentError, "#{self.class.name} needs a Hash, got #{data.class}" unless data.is_a?(Hash)
 
+      all_strings = true
+      data.each_key do |key|
+        next if key.is_a?(String)
+
+        all_strings = false
+        break
+      end
       # @type var normalized: Hash[String, untyped]
-      normalized = data.each_key.all?(String) ? (_ = data.dup) : data.transform_keys(&:to_s)
-      @data = normalized.freeze
-      @cache = {}
+      normalized = if all_strings
+                     data.frozen? ? (_ = data) : (_ = data.dup.freeze)
+                   else
+                     data.transform_keys(&:to_s).freeze
+                   end
+      @data = normalized
+      @cache = nil
     end
 
     # The raw JSON value of any property, known to the SDK or not.
@@ -190,10 +201,12 @@ module Didit
     private
 
     def read_field(name)
-      return @cache[name] if @cache.key?(name)
+      cache = @cache
+      return cache[name] if cache&.key?(name)
 
       wire, type = self.class.fields.fetch(name)
-      @cache[name] = Model.coerce(@data[wire], type)
+      cache = (@cache ||= {}) # : Hash[Symbol, untyped]
+      cache[name] = Model.coerce(@data[wire], type)
     end
   end
 end

@@ -181,7 +181,9 @@ module Didit
       type = type.fetch(response.status) { type.values.first } if type.is_a?(Hash)
       return nil if response.status == 204 || response.body.nil? || response.body.empty?
 
-      Model.coerce(parse_json(prepared, response), type)
+      parsed = parse_json(prepared, response)
+      parsed.freeze if parsed.is_a?(Hash)
+      Model.coerce(parsed, type)
     end
 
     def check_status(prepared, response)
@@ -192,7 +194,7 @@ module Didit
     end
 
     def parse_json(prepared, response)
-      text = response.body.to_s.dup.force_encoding(Encoding::UTF_8)
+      text = decode_body_text(response.body)
       begin
         raise JSON::ParserError, "invalid UTF-8" unless text.valid_encoding?
 
@@ -200,11 +202,24 @@ module Didit
       rescue JSON::ParserError
         nil
       end
-      raise APIResponseValidationError.new(
-        "Expected a JSON response from #{prepared.http_method.to_s.upcase} #{prepared.uri.path}, got " \
-        "#{response.headers["content-type"] || "no content type"}.",
-        status: response.status, headers: response.headers,
-        body: Internal::Util.redact(text.scrub, prepared.redact), request_id: Internal::Util.request_id(response.headers)
+      raise json_validation_error(prepared, response, text)
+    end
+
+    def decode_body_text(body)
+      raw = body.to_s
+      case raw.encoding
+      when Encoding::UTF_8, Encoding::US_ASCII then raw
+      else !@raw && !raw.frozen? ? raw.force_encoding(Encoding::UTF_8) : raw.dup.force_encoding(Encoding::UTF_8)
+      end
+    end
+
+    def json_validation_error(prepared, response, text)
+      headers = Internal::Util.redact(response.headers, prepared.redact)
+      content_type = headers["content-type"] || "no content type"
+      APIResponseValidationError.new(
+        "Expected a JSON response from #{prepared.http_method.to_s.upcase} #{prepared.uri.path}, got #{content_type}.",
+        status: response.status, headers: headers,
+        body: Internal::Util.redact(text.scrub, prepared.redact), request_id: Internal::Util.request_id(headers)
       )
     end
   end

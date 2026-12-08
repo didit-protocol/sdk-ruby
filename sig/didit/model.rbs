@@ -1,7 +1,7 @@
 module Didit
   class Model
     @data: Hash[String, untyped]
-    @cache: Hash[Symbol, untyped]
+    @cache: Hash[Symbol, untyped]?
     self.@fields: Hash[Symbol, [String, Didit::type_spec]]?
 
     def self.fields: () -> Hash[Symbol, [String, Didit::type_spec]]

@@ -13,13 +13,11 @@ module Didit
 
       class Parsed
         attr_reader token: String
-        attr_reader header: Hash[String, untyped]
         attr_reader claims: Hash[String, untyped]
         attr_reader signature: String
         attr_reader kid: String
 
-        def initialize: (token: String, header: Hash[String, untyped], claims: Hash[String, untyped], signature: String,
-                         kid: String) -> void
+        def initialize: (token: String, claims: Hash[String, untyped], signature: String, kid: String) -> void
       end
 
       def self?.parse: (untyped token, Symbol kind) -> Parsed

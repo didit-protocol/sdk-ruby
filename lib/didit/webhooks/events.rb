@@ -24,11 +24,12 @@ module Didit
       #
       # @api private
       def self.build(payload, verified_by = nil)
-        data = payload.transform_keys(&:to_s) # a copy: the model freezes what it wraps
-        type = data["webhook_type"]
-        type = data["event_type"] unless type.is_a?(String)
+        type = payload["webhook_type"]
+        type = payload[:webhook_type] unless type.is_a?(String)
+        type = payload["event_type"] unless type.is_a?(String)
+        type = payload[:event_type] unless type.is_a?(String)
         klass = type.is_a?(String) ? EVENT_CLASSES.fetch(type, UnknownEvent) : UnknownEvent
-        klass.new(data, verified_by: verified_by)
+        klass.new(payload, verified_by: verified_by)
       end
 
       # The signature header that verified the delivery (+"X-Signature"+, +"X-Signature-V2"+,
