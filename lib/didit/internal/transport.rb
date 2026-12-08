@@ -42,6 +42,7 @@ module Didit
       ].freeze
       TIMEOUT_ERRORS = [Net::OpenTimeout, Net::ReadTimeout, Net::WriteTimeout, Timeout::Error, Errno::ETIMEDOUT].freeze
       MAX_IDLE = 8
+      DEFAULT_KEEP_ALIVE_TIMEOUT = 30
 
       METHODS = {
         get: Net::HTTP::Get, post: Net::HTTP::Post, put: Net::HTTP::Put, patch: Net::HTTP::Patch,
@@ -56,26 +57,25 @@ module Didit
         @pid = Process.pid
       end
 
-      attr_reader :http_client
-
       # Sends one request. With a block, a 2xx body is yielded in chunks instead of returned.
       #
       # @return [Response]
       # @raise [Failure]
       def execute(http_method, uri, headers, body, timeout, &)
-        http = checkout(uri, timeout)
+        key = pool_key(uri)
+        http = checkout(key, uri, timeout)
         reusable = false
         begin
           request = build(http_method, uri, headers, body)
           response = perform(http, request, &)
-          reusable = response.headers["connection"]&.casecmp?("close") != true
+          reusable = http.started? && response.headers["connection"]&.casecmp?("close") != true
           response
         rescue *NOT_SENT_ERRORS => e
           raise Failure.new(e, sent: false)
         rescue *TRANSPORT_ERRORS => e
           raise Failure.new(e, sent: true)
         ensure
-          reusable ? checkin(uri, http) : discard(http)
+          reusable ? checkin(key, http) : discard(http)
         end
       end
 
@@ -98,13 +98,21 @@ module Didit
         http.request(request) do |res|
           # @type var headers: Hash[String, String]
           headers = {}
-          res.each_header { |name, value| headers[name.downcase] = value }
+          res.each_header { |name, value| headers[name.match?(/[A-Z]/) ? name.downcase : name] = value }
           status = res.code.to_i
           if block && status.between?(200, 299)
             res.read_body(&block)
             result = Response.new(status: status, headers: headers, body: nil)
           else
-            result = Response.new(status: status, headers: headers, body: res.read_body.to_s.b)
+            raw = res.read_body
+            bytes = if raw.nil?
+                      "".b
+                    elsif raw.encoding == Encoding::BINARY
+                      raw
+                    else
+                      raw.b
+                    end
+            result = Response.new(status: status, headers: headers, body: bytes)
           end
         end
         result || raise(Net::HTTPBadResponse, "no response")
@@ -123,14 +131,13 @@ module Didit
         uri.query ? "#{path}?#{uri.query}" : path
       end
 
-      def checkout(uri, timeout)
-        key = pool_key(uri)
+      def checkout(key, uri, timeout)
         http = @mutex.synchronize do
           reset_after_fork
           @idle[key]&.pop
         end
         http ||= new_session(uri)
-        configure(http, timeout)
+        configure(http, timeout) unless http.read_timeout == timeout && http.max_retries.zero?
         start(http) unless http.started?
         http
       end
@@ -143,9 +150,9 @@ module Didit
         raise Failure.new(e, sent: false)
       end
 
-      def checkin(uri, http)
+      def checkin(key, http)
         keep = @mutex.synchronize do
-          list = (@idle[pool_key(uri)] ||= [])
+          list = (@idle[key] ||= [])
           if @pid == Process.pid && list.size < MAX_IDLE
             list.push(http)
             true
@@ -177,6 +184,7 @@ module Didit
           raise ConfigurationError, "http_client must return a Net::HTTP instance, got #{http.class}."
         end
 
+        http.keep_alive_timeout = DEFAULT_KEEP_ALIVE_TIMEOUT unless factory
         http.use_ssl = true if uri.scheme == "https" && !http.use_ssl?
         http
       end

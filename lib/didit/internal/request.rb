@@ -27,28 +27,44 @@ module Didit
       KEY_METHODS = %i[post put patch delete].freeze
       RETRYABLE_WITH_KEY = %i[post patch].freeze
       UNRESERVED = /[^A-Za-z0-9\-._~]/
+      EMPTY_HASH = begin
+        # @type var empty: Hash[untyped, untyped]
+        empty = {}
+        empty.freeze
+      end
 
       module_function
 
       # Per-request options (+request_options:+ of every method) merged over the client's.
       def options(config, raw)
-        raw ||= {} # : Hash[untyped, untyped]
+        return default_options(config) if raw.nil? || (raw.is_a?(Hash) && raw.empty?)
         raise ConfigurationError, "request_options must be a Hash, got #{raw.class}." unless raw.is_a?(Hash)
 
-        unknown = raw.keys.map(&:to_sym) - OPTION_KEYS
-        unless unknown.empty?
-          raise ConfigurationError, "Unknown request_options #{unknown.map(&:inspect).join(", ")}; " \
-                                    "use #{OPTION_KEYS.map(&:inspect).join(", ")}."
-        end
-        opts = raw.transform_keys(&:to_sym)
+        opts = check_option_keys(raw)
         {
           timeout: Config.check_timeout(opts.fetch(:timeout, config.timeout)),
           max_retries: Config.check_max_retries(opts.fetch(:max_retries, config.max_retries)),
-          extra_headers: opts[:extra_headers] || {},
-          extra_query: opts[:extra_query] || {},
-          extra_body: opts[:extra_body] || {},
+          extra_headers: opts[:extra_headers] || EMPTY_HASH,
+          extra_query: opts[:extra_query] || EMPTY_HASH,
+          extra_body: opts[:extra_body] || EMPTY_HASH,
           idempotency_key: opts.key?(:idempotency_key) ? check_idempotency_key(opts[:idempotency_key]) : nil
         }
+      end
+
+      def default_options(config)
+        {
+          timeout: config.timeout, max_retries: config.max_retries,
+          extra_headers: EMPTY_HASH, extra_query: EMPTY_HASH, extra_body: EMPTY_HASH, idempotency_key: nil
+        }
+      end
+
+      def check_option_keys(raw)
+        opts = raw.transform_keys(&:to_sym)
+        unknown = opts.keys - OPTION_KEYS
+        return opts if unknown.empty?
+
+        raise ConfigurationError, "Unknown request_options #{unknown.map(&:inspect).join(", ")}; " \
+                                  "use #{OPTION_KEYS.map(&:inspect).join(", ")}."
       end
 
       # The key must be a String of 1 to 255 printable ASCII characters (space to "~") that neither start nor
@@ -64,23 +80,27 @@ module Didit
       end
 
       # @return [Prepared]
-      def prepare(config, http_method, path, opts, path_params: {}, query: nil, body: nil, encoding: :json,
-                  file_fields: [], headers: {}, auth: :api_key, api: :verification, scope: nil,
+      def prepare(config, http_method, path, opts, path_params: EMPTY_HASH, query: nil, body: nil, encoding: :json,
+                  file_fields: [], headers: EMPTY_HASH, auth: :api_key, api: :verification, scope: nil,
                   accept: "application/json")
         params = scope == :application ? scoped(config, path_params) : path_params
         check_credentials(config, auth)
         base = api == :account ? config.account_base_url : config.base_url
+        origin = api == :account ? config.account_base_origin : config.base_origin
         uri = URI("#{base}#{encode_path(path, params)}")
-        query_string = encode_query(merge(query, opts[:extra_query]))
-        uri.query = query_string unless query_string.empty?
+        extra_query = opts[:extra_query]
+        unless (query.nil? || query.empty?) && extra_query.empty?
+          query_string = encode_query(merge(query, extra_query))
+          uri.query = query_string unless query_string.empty?
+        end
         body_bytes, content_type = encode_body(body, opts[:extra_body], encoding, file_fields)
         Prepared.new(
-          http_method: http_method, uri: uri, origin: Util.origin(base),
-          headers: build_headers(config, auth, accept: accept, content_type: content_type,
+          http_method: http_method, uri: uri, origin: origin,
+          headers: Headers.build(config, auth, accept: accept, content_type: content_type,
                                                op_headers: headers, extra_headers: opts[:extra_headers],
                                                http_method: http_method, idempotency_key: opts[:idempotency_key]),
           body: body_bytes, timeout: opts[:timeout], max_retries: opts[:max_retries],
-          redact: [config.api_key, config.account_token].compact
+          redact: config.redact
         )
       end
 
@@ -115,6 +135,8 @@ module Didit
 
       # Fills +{name}+ placeholders with percent-encoded single path segments.
       def encode_path(path, params)
+        return path if params.empty? && !path.include?("{")
+
         path.gsub(/\{([^}]+)\}/) do
           name = Regexp.last_match(1).to_s
           value = params.fetch(name) { raise ConfigurationError, "Missing path parameter #{name}." }
@@ -165,7 +187,12 @@ module Didit
 
       # @return [Array(String, String), Array(nil, nil)] body bytes and content type
       def encode_body(body, extra_body, encoding, file_fields)
-        return [nil, nil] if body.nil? && (extra_body.nil? || extra_body.empty?)
+        no_extra = extra_body.nil? || extra_body.empty?
+        return [nil, nil] if body.nil? && no_extra
+
+        if no_extra && encoding == :json && body.is_a?(Hash)
+          return [JSON.generate(json_value(body)), "application/json"]
+        end
 
         fields = merge(body, extra_body)
         multipart = encoding == :multipart ||
@@ -193,61 +220,6 @@ module Didit
         when FilePart
           raise ConfigurationError, "A file can only be sent to an operation that accepts uploads."
         else value
-        end
-      end
-
-      def build_headers(config, auth, accept:, content_type:, op_headers:, extra_headers:, http_method: :post,
-                        idempotency_key: nil)
-        # @type var pairs: Array[[untyped, untyped]]
-        pairs = [["Accept", accept], ["User-Agent", Util.user_agent], ["X-Didit-Client", Util.client_header]]
-        # A client-wide default Idempotency-Key never counts.
-        pairs.concat(config.default_headers.to_a.reject { |name, _| idempotency_name?(name) })
-        credential = credential_header(config, auth)
-        pairs << credential if credential
-        pairs << ["Content-Type", content_type] if content_type
-        pairs.concat(op_headers.reject { |_, value| value.equal?(OMIT) }.to_a)
-        pairs.concat(extra_headers.to_a)
-        pairs << [IDEMPOTENCY_HEADER, idempotency_key] if idempotency_key
-        merge_headers(with_effective_key(pairs, http_method))
-      end
-
-      def idempotency_name?(name)
-        name.to_s.casecmp?(IDEMPOTENCY_HEADER)
-      end
-
-      # Collapses every Idempotency-Key pair into the effective key (the last one; nil removes it),
-      # validates it whatever its source, and sends it only on the allow-listed methods.
-      def with_effective_key(pairs, http_method)
-        keyed, others = pairs.partition { |name, _| idempotency_name?(name) }
-        effective = keyed.empty? ? nil : keyed.last&.last
-        return others if effective.nil?
-
-        check_idempotency_key(effective)
-        return others unless KEY_METHODS.include?(http_method)
-
-        # @type var pair: [untyped, untyped]
-        pair = [IDEMPOTENCY_HEADER, effective]
-        others + [pair]
-      end
-
-      # Header names are case-insensitive: a later value replaces an earlier one whatever its
-      # case, so no header is sent twice; nil removes the header.
-      def merge_headers(pairs)
-        # @type var headers: Hash[String, String]
-        headers = {}
-        pairs.each do |name, value|
-          name = name.to_s
-          headers.delete_if { |key, _| key.casecmp?(name) }
-          headers[name] = value.to_s unless value.nil?
-        end
-        headers
-      end
-
-      # The credential header for +auth+, sent only to the origin the request was built for.
-      def credential_header(config, auth)
-        case auth
-        when :api_key then ["x-api-key", config.api_key.to_s]
-        when :account_token then ["Authorization", "Bearer #{config.account_token}"]
         end
       end
 

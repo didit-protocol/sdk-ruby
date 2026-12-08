@@ -9,17 +9,19 @@ module Didit
     module Util
       REQUEST_ID_HEADERS = %w[x-request-id request-id x-amzn-requestid x-correlation-id].freeze
       REDACTED = "[redacted]"
+      USER_AGENT = "didit-ruby/#{Didit::VERSION} (#{RUBY_ENGINE} #{RUBY_ENGINE_VERSION}; #{RUBY_PLATFORM})".freeze
+      CLIENT_HEADER = "ruby/#{Didit::VERSION}".freeze
 
       module_function
 
       # +User-Agent: didit-ruby/<version> (<engine> <version>; <platform>)+ (docs/DESIGN.md section 6).
       def user_agent
-        "didit-ruby/#{Didit::VERSION} (#{RUBY_ENGINE} #{RUBY_ENGINE_VERSION}; #{RUBY_PLATFORM})"
+        USER_AGENT
       end
 
       # +X-Didit-Client: ruby/<version>+.
       def client_header
-        "ruby/#{Didit::VERSION}"
+        CLIENT_HEADER
       end
 
       # The request id from response headers (names in lower case), if any.

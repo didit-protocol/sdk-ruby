@@ -42,7 +42,7 @@ module Didit
         @headers = Headers.new(headers)
         @raw = nil
         @payload = nil
-        @digests = {}
+        @digests = nil
       end
 
       # @return [Event]
@@ -52,11 +52,13 @@ module Didit
           raise ConfigurationError, "allow_simple must be true or false, got #{allow_simple.inspect}."
         end
 
-        raw = body_bytes(raw_body)
-        @raw = raw
-        @payload = normalize(parse_json(raw))
-        verified_by = check_signatures(allow_simple ? FULL_BODY + SIMPLE : FULL_BODY)
-        Event.build(payload, verified_by)
+        text = body_utf8(raw_body)
+        @raw = text
+        parsed = parse_json(text)
+        validate_parsed(parsed)
+        @payload = parsed
+        verified_by = check_signatures(allow_simple ? ALL : FULL_BODY)
+        Event.build(parsed.freeze, verified_by)
       end
 
       # @return [Event]
@@ -67,8 +69,9 @@ module Didit
                         "pass the raw body String to verify instead.")
         end
 
-        @payload = normalize(payload)
-        Event.build(self.payload, check_signatures(CANONICAL))
+        normalized = normalize(payload)
+        @payload = normalized
+        Event.build(normalized.freeze, check_signatures(CANONICAL))
       end
 
       private
@@ -83,10 +86,10 @@ module Didit
           raise ConfigurationError, "No webhook secret (nil); copy it from the webhook destination in the " \
                                     "Didit console, for example into DIDIT_WEBHOOK_SECRET."
         end
-        list = secret.is_a?(Array) ? secret : [secret]
-        raise ConfigurationError, "No webhook secret (an empty list)." if list.empty?
+        return [key_bytes(secret)] unless secret.is_a?(Array)
+        raise ConfigurationError, "No webhook secret (an empty list)." if secret.empty?
 
-        list.map { |item| key_bytes(item) }
+        secret.map { |item| key_bytes(item) }
       end
 
       def key_bytes(secret)
@@ -95,7 +98,10 @@ module Didit
         end
         raise ConfigurationError, "The webhook secret is empty." if secret.empty?
 
-        (secret.encoding == Encoding::BINARY ? secret : secret.encode(Encoding::UTF_8)).b
+        case secret.encoding
+        when Encoding::BINARY, Encoding::UTF_8, Encoding::US_ASCII then secret
+        else secret.encode(Encoding::UTF_8)
+        end
       rescue EncodingError
         raise ConfigurationError, "The webhook secret cannot be converted to UTF-8."
       end
@@ -115,18 +121,23 @@ module Didit
         raise ConfigurationError, "now must be unix seconds, an Integer or a Float."
       end
 
-      def body_bytes(raw_body)
-        return raw_body.b if raw_body.is_a?(String)
+      def body_utf8(raw_body)
+        unless raw_body.is_a?(String)
+          raise failure(:invalid_payload, "The webhook body must be the raw request body as a String, " \
+                                          "not a #{raw_body.class}.")
+        end
 
-        raise failure(:invalid_payload, "The webhook body must be the raw request body as a String, " \
-                                        "not a #{raw_body.class}.")
+        text = case raw_body.encoding
+               when Encoding::UTF_8, Encoding::US_ASCII then raw_body
+               else raw_body.dup.force_encoding(Encoding::UTF_8)
+               end
+        raise failure(:invalid_payload, "The webhook body is not valid UTF-8.") unless text.valid_encoding?
+
+        text
       end
 
       # Every parser failure is invalid_payload, whatever the JSON library raises.
-      def parse_json(bytes)
-        text = bytes.dup.force_encoding(Encoding::UTF_8)
-        raise failure(:invalid_payload, "The webhook body is not valid UTF-8.") unless text.valid_encoding?
-
+      def parse_json(text)
         value = begin
           JSON.parse(text, **PARSE_OPTIONS)
         rescue StandardError # JSON::ParserError, JSON::NestingError, EncodingError, ...
@@ -135,6 +146,12 @@ module Didit
         raise failure(:invalid_payload, "The webhook body is not a JSON object.") unless value.is_a?(Hash)
 
         value
+      end
+
+      def validate_parsed(value)
+        CanonicalJson.validate_parsed!(value)
+      rescue ArgumentError => e
+        raise failure(:invalid_payload, "The webhook payload is not JSON data Didit sends: #{e.message}.")
       end
 
       def normalize(value)
@@ -179,15 +196,14 @@ module Didit
 
       # The first header, for the first secret, whose signature matches; nil when none does.
       def match(checked)
-        full = checked & FULL_BODY
-        simple = checked & SIMPLE
+        full = checked.equal?(CANONICAL) ? CANONICAL : FULL_BODY
         @keys.each do |key|
           full.each { |name| return name if signed?(key, name) }
         end
-        return if simple.empty? || simple_message.nil?
+        return nil unless checked.equal?(ALL) && !simple_message.nil?
 
         @keys.each do |key|
-          simple.each { |name| return name if signed?(key, name) }
+          SIMPLE.each { |name| return name if signed?(key, name) }
         end
         nil
       end
@@ -203,7 +219,26 @@ module Didit
       # The HMAC of what +name+ signs; a header and its -Previous variant share it.
       def digest(key, name)
         kind = message_kind(name)
-        @digests[[key, kind]] ||= OpenSSL::HMAC.hexdigest("SHA256", key, message(kind))
+        if @keys.size == 1 && !@headers.present?(previous_variant(name))
+          return OpenSSL::HMAC.hexdigest("SHA256", key, message(kind))
+        end
+
+        digests = @digests
+        if digests.nil?
+          # @type var created: Hash[[String, kind], String]
+          created = {}
+          @digests = digests = created
+        end
+        digests[[key, kind]] ||= OpenSSL::HMAC.hexdigest("SHA256", key, message(kind))
+      end
+
+      def previous_variant(name)
+        case name
+        when HEADER_SIGNATURE then HEADER_SIGNATURE_PREVIOUS
+        when HEADER_SIGNATURE_V2 then HEADER_SIGNATURE_V2_PREVIOUS
+        when HEADER_SIGNATURE_SIMPLE then HEADER_SIGNATURE_SIMPLE_PREVIOUS
+        else name
+        end
       end
 
       def message_kind(name)
