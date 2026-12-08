@@ -27,12 +27,18 @@ module Didit
       KEY_METHODS = %i[post put patch delete].freeze
       RETRYABLE_WITH_KEY = %i[post patch].freeze
       UNRESERVED = /[^A-Za-z0-9\-._~]/
+      EMPTY_HASH = {}.freeze
 
       module_function
 
       # Per-request options (+request_options:+ of every method) merged over the client's.
       def options(config, raw)
-        raw ||= {} # : Hash[untyped, untyped]
+        if raw.nil? || (raw.is_a?(Hash) && raw.empty?)
+          return {
+            timeout: config.timeout, max_retries: config.max_retries,
+            extra_headers: EMPTY_HASH, extra_query: EMPTY_HASH, extra_body: EMPTY_HASH, idempotency_key: nil
+          }
+        end
         raise ConfigurationError, "request_options must be a Hash, got #{raw.class}." unless raw.is_a?(Hash)
 
         unknown = raw.keys.map(&:to_sym) - OPTION_KEYS
@@ -44,9 +50,9 @@ module Didit
         {
           timeout: Config.check_timeout(opts.fetch(:timeout, config.timeout)),
           max_retries: Config.check_max_retries(opts.fetch(:max_retries, config.max_retries)),
-          extra_headers: opts[:extra_headers] || {},
-          extra_query: opts[:extra_query] || {},
-          extra_body: opts[:extra_body] || {},
+          extra_headers: opts[:extra_headers] || EMPTY_HASH,
+          extra_query: opts[:extra_query] || EMPTY_HASH,
+          extra_body: opts[:extra_body] || EMPTY_HASH,
           idempotency_key: opts.key?(:idempotency_key) ? check_idempotency_key(opts[:idempotency_key]) : nil
         }
       end
@@ -64,23 +70,27 @@ module Didit
       end
 
       # @return [Prepared]
-      def prepare(config, http_method, path, opts, path_params: {}, query: nil, body: nil, encoding: :json,
-                  file_fields: [], headers: {}, auth: :api_key, api: :verification, scope: nil,
+      def prepare(config, http_method, path, opts, path_params: EMPTY_HASH, query: nil, body: nil, encoding: :json,
+                  file_fields: [], headers: EMPTY_HASH, auth: :api_key, api: :verification, scope: nil,
                   accept: "application/json")
         params = scope == :application ? scoped(config, path_params) : path_params
         check_credentials(config, auth)
         base = api == :account ? config.account_base_url : config.base_url
+        origin = api == :account ? config.account_base_origin : config.base_origin
         uri = URI("#{base}#{encode_path(path, params)}")
-        query_string = encode_query(merge(query, opts[:extra_query]))
-        uri.query = query_string unless query_string.empty?
+        extra_query = opts[:extra_query]
+        unless (query.nil? || query.empty?) && extra_query.empty?
+          query_string = encode_query(merge(query, extra_query))
+          uri.query = query_string unless query_string.empty?
+        end
         body_bytes, content_type = encode_body(body, opts[:extra_body], encoding, file_fields)
         Prepared.new(
-          http_method: http_method, uri: uri, origin: Util.origin(base),
+          http_method: http_method, uri: uri, origin: origin,
           headers: build_headers(config, auth, accept: accept, content_type: content_type,
                                                op_headers: headers, extra_headers: opts[:extra_headers],
                                                http_method: http_method, idempotency_key: opts[:idempotency_key]),
           body: body_bytes, timeout: opts[:timeout], max_retries: opts[:max_retries],
-          redact: [config.api_key, config.account_token].compact
+          redact: config.redact
         )
       end
 
@@ -115,6 +125,8 @@ module Didit
 
       # Fills +{name}+ placeholders with percent-encoded single path segments.
       def encode_path(path, params)
+        return path if params.empty? && !path.include?("{")
+
         path.gsub(/\{([^}]+)\}/) do
           name = Regexp.last_match(1).to_s
           value = params.fetch(name) { raise ConfigurationError, "Missing path parameter #{name}." }
@@ -165,7 +177,12 @@ module Didit
 
       # @return [Array(String, String), Array(nil, nil)] body bytes and content type
       def encode_body(body, extra_body, encoding, file_fields)
-        return [nil, nil] if body.nil? && (extra_body.nil? || extra_body.empty?)
+        no_extra = extra_body.nil? || extra_body.empty?
+        return [nil, nil] if body.nil? && no_extra
+
+        if no_extra && encoding == :json && body.is_a?(Hash)
+          return [JSON.generate(json_value(body)), "application/json"]
+        end
 
         fields = merge(body, extra_body)
         multipart = encoding == :multipart ||
