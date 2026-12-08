@@ -27,7 +27,11 @@ module Didit
       KEY_METHODS = %i[post put patch delete].freeze
       RETRYABLE_WITH_KEY = %i[post patch].freeze
       UNRESERVED = /[^A-Za-z0-9\-._~]/
-      EMPTY_HASH = {}.freeze # : Hash[untyped, untyped]
+      EMPTY_HASH = begin
+        # @type var empty: Hash[untyped, untyped]
+        empty = {}
+        empty.freeze
+      end
 
       module_function
 

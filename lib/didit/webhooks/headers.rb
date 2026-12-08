@@ -39,7 +39,11 @@ module Didit
       end
 
       WANTED_SET = WANTED.to_h { |k| [k, true] }.freeze
-      EMPTY_ARRAY = [].freeze # : Array[String]
+      EMPTY_ARRAY = begin
+        # @type var empty: Array[String]
+        empty = []
+        empty.freeze
+      end
       TIMESTAMP_KEY = HEADER_TIMESTAMP.downcase.freeze
 
       # A well-formed signature: 64 lowercase hex characters.

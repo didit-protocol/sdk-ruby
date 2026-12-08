@@ -225,8 +225,9 @@ module Didit
 
         digests = @digests
         if digests.nil?
-          digests = {}
-          @digests = digests
+          # @type var created: Hash[[String, kind], String]
+          created = {}
+          @digests = digests = created
         end
         digests[[key, kind]] ||= OpenSSL::HMAC.hexdigest("SHA256", key, message(kind))
       end
