@@ -105,7 +105,13 @@ module Didit
             result = Response.new(status: status, headers: headers, body: nil)
           else
             raw = res.read_body
-            bytes = raw.nil? ? "".b : (raw.encoding == Encoding::BINARY ? raw : raw.b)
+            bytes = if raw.nil?
+                      "".b
+                    elsif raw.encoding == Encoding::BINARY
+                      raw
+                    else
+                      raw.b
+                    end
             result = Response.new(status: status, headers: headers, body: bytes)
           end
         end

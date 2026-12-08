@@ -99,7 +99,7 @@ module Didit
         raise ConfigurationError, "The webhook secret is empty." if secret.empty?
 
         enc = secret.encoding
-        return secret if enc == Encoding::BINARY || enc == Encoding::UTF_8 || enc == Encoding::US_ASCII
+        return secret if [Encoding::BINARY, Encoding::UTF_8, Encoding::US_ASCII].include?(enc)
 
         secret.encode(Encoding::UTF_8)
       rescue EncodingError
@@ -127,8 +127,7 @@ module Didit
                                           "not a #{raw_body.class}.")
         end
 
-        enc = raw_body.encoding
-        text = if enc == Encoding::UTF_8 || enc == Encoding::US_ASCII
+        text = if [Encoding::UTF_8, Encoding::US_ASCII].include?(raw_body.encoding)
                  raw_body
                else
                  raw_body.dup.force_encoding(Encoding::UTF_8)

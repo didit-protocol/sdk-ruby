@@ -40,6 +40,9 @@ module Didit
       # A well-formed signature: 64 lowercase hex characters.
       HEX = /\A[0-9a-f]{64}\z/
 
+      # The first non-empty value of +X-Timestamp+, stripped.
+      attr_reader :timestamp
+
       # @raise [Didit::ConfigurationError] when +source+ cannot be enumerated
       def initialize(source)
         unless source.respond_to?(:each)
@@ -63,11 +66,6 @@ module Didit
       # headers with commas, so every comma-separated part counts.
       def signatures(name)
         @signatures[FAST_KEYS[name] || name.downcase] || EMPTY_ARRAY
-      end
-
-      # The first non-empty value of +X-Timestamp+, stripped.
-      def timestamp
-        @timestamp
       end
 
       private
@@ -142,21 +140,20 @@ module Didit
         len = name.bytesize
         return false if len < 11
 
-        b0 = name.getbyte(0) || 0
-        return true if b0 <= 32 # leading whitespace: fall back to full normalization
-
-        if b0 == 88 || b0 == 120 # 'X' or 'x'
-          return name.getbyte(1) == 45 && start_sig_or_ts?(name.getbyte(2))
+        case name.getbyte(0)
+        when 0..32 then true # leading whitespace: fall back to full normalization
+        when 88, 120 then name.getbyte(1) == 45 && start_sig_or_ts?(name.getbyte(2))
+        when 72, 104
+          len >= 16 && [88, 120].include?(name.getbyte(5)) && start_sig_or_ts?(name.getbyte(7))
+        else false
         end
-
-        return false unless (b0 == 72 || b0 == 104) && len >= 16 # 'H' or 'h' for "http_x_..."
-
-        b5 = name.getbyte(5)
-        (b5 == 88 || b5 == 120) && start_sig_or_ts?(name.getbyte(7))
       end
 
       def start_sig_or_ts?(byte)
-        byte == 83 || byte == 115 || byte == 84 || byte == 116 # S, s, T, t
+        case byte
+        when 83, 115, 84, 116 then true
+        else false
+        end
       end
     end
   end

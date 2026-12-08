@@ -16,13 +16,10 @@ module Didit
         default_headers logger http_client
       ].freeze
 
-      attr_reader(*FIELDS)
-      attr_reader :base_origin, :account_base_origin, :redact
+      attr_reader(*FIELDS, :base_origin, :account_base_origin, :redact)
 
       def initialize(**options)
-        unknown = options.keys - FIELDS
-        raise ConfigurationError, "Unknown client options #{unknown.map(&:inspect).join(", ")}." unless unknown.empty?
-
+        check_unknown_options(options)
         @api_key, @account_token, @organization_id, @application_id =
           options.values_at(:api_key, :account_token, :organization_id, :application_id).map { |v| present(v) }
         @base_url = Config.check_url(:base_url, options[:base_url] || DEFAULT_BASE_URL)
@@ -73,6 +70,13 @@ module Didit
       end
 
       private
+
+      def check_unknown_options(options)
+        unknown = options.keys - FIELDS
+        return if unknown.empty?
+
+        raise ConfigurationError, "Unknown client options #{unknown.map(&:inspect).join(", ")}."
+      end
 
       def present(value)
         return nil if value.nil?
