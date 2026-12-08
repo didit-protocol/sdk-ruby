@@ -598,7 +598,7 @@
             }
           },
           "401": {
-            "description": "Authentication refused.",
+            "description": "Authentication refused. A wrong password and an email with no account get the same response.",
             "content": {
               "application/json": {
                 "schema": {
@@ -622,7 +622,7 @@
             }
           },
           "403": {
-            "description": "The account was recovered and must set up a new sign-in method before it can log in. A link to do that was emailed to the account's address. An account whose organization enforces SSO gets `403` with `error: sso_required`, `organization_name`, `organization_slug` and `sso_url`.",
+            "description": "The account was recovered and must set up a new sign-in method before it can log in. A link to do that was emailed to the account's address. An account whose organization enforces SSO gets `403` with `error: sso_required`, `organization_name`, `organization_slug` and `sso_url`, only after the password has been verified: a wrong password gets the same response as an email with no account.",
             "content": {
               "application/json": {
                 "schema": {
@@ -2146,7 +2146,7 @@
             }
           },
           "400": {
-            "description": "Missing required email or password, invalid email/password, or the email is already verified.",
+            "description": "Missing required email or password, invalid email/password, or the email is already verified. A wrong password and an email with no account get the same `Invalid email or password.` response; `already verified` is returned only after the password has been verified.",
             "content": {
               "application/json": {
                 "examples": {
