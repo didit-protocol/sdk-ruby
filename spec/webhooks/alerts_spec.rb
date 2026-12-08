@@ -303,7 +303,10 @@ module WebhookSpecs
     let(:app) { WebhookSpecs.alert_example }
     let(:errors) { StringIO.new }
 
-    before { ENV["DIDIT_ALERT_SECRET"] = SECRET } # spec_helper clears it after
+    before do
+      ENV["DIDIT_ALERT_SECRET"] = SECRET # spec_helper clears it after
+      WebhookSpecs.alert_example # defines DiditAlertApp
+    end
 
     def post(type, timestamp: Time.now.to_i, body: JSON.generate(ALERT_EXAMPLES.fetch(type)))
       env = { "HTTP_X_TIMESTAMP" => timestamp.to_s, "HTTP_X_SIGNATURE_V2" => sign(SECRET, "#{timestamp}.#{body}") }
