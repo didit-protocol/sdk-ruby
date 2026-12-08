@@ -59,8 +59,11 @@ class DiditAlertApp
 
   # Retries carry the same alert_id: run the block once per alert, also when a retry arrives
   # on another thread while the first delivery is still being handled. An alert whose
-  # handling raised is not marked, so Didit's retry handles it again.
+  # handling raised is not marked, so Didit's retry handles it again. An alert without a
+  # text alert_id cannot be told apart from another one, so it is always handled.
   def once(alert_id)
+    return yield unless alert_id.is_a?(String) && !alert_id.empty?
+
     @lock.synchronize do
       next if @seen.key?(alert_id)
 
