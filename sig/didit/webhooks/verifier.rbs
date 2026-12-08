@@ -19,7 +19,7 @@ module Didit
       @headers: Headers
       @raw: String?
       @payload: Hash[String, untyped]?
-      @digests: Hash[[String, kind], String]
+      @digests: Hash[[String, kind], String]?
       @canonical: String?
       @simple_message: String?
 
@@ -34,8 +34,9 @@ module Didit
       def key_bytes: (untyped secret) -> String
       def check_tolerance: (untyped tolerance) -> Webhooks::tolerance
       def check_now: (untyped now) -> (Integer | Float)
-      def body_bytes: (untyped raw_body) -> String
-      def parse_json: (String bytes) -> Hash[untyped, untyped]
+      def body_utf8: (untyped raw_body) -> String
+      def parse_json: (String text) -> Hash[String, untyped]
+      def validate_parsed: (Hash[String, untyped] value) -> Hash[String, untyped]
       def normalize: (untyped value) -> Hash[String, untyped]
       def check_signatures: (Array[String] checked) -> String
       def check_timestamp: () -> void
@@ -43,6 +44,7 @@ module Didit
       def match: (Array[String] checked) -> String?
       def signed?: (String key, String name) -> bool
       def digest: (String key, String name) -> String
+      def previous_variant: (String name) -> String
       def message_kind: (String name) -> kind
       def message: (kind kind) -> String
       def canonical: () -> String
