@@ -249,16 +249,25 @@ jobs:
         run: '"$RUNNER_TEMP/gitleaks" git --config .gitleaks.toml --redact --verbose --no-banner .'
 
   agents-md:
-    name: CLAUDE.md and AGENTS.md are identical
+    name: CLAUDE.md symlinks to canonical AGENTS.md (<= 1.5 KB)
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - name: Check out the repository
+      - name: Check out agent docs
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: cmp CLAUDE.md AGENTS.md
-        run: cmp CLAUDE.md AGENTS.md
+          sparse-checkout: |
+            AGENTS.md
+            CLAUDE.md
+          sparse-checkout-cone-mode: false
+      - name: Verify CLAUDE.md symlink and AGENTS.md size cap
+        run: |
+          set -euo pipefail
+          test -L CLAUDE.md
+          test "$(readlink CLAUDE.md)" = "AGENTS.md"
+          test "$(wc -c < AGENTS.md)" -le 1536
+          cmp CLAUDE.md AGENTS.md
 
   # The one check main requires (docs/DESIGN.md section 13): auto-merge of the spec sync and
   # release pull requests waits for it. It passes only when every job above passed; the live

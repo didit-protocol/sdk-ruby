@@ -31,11 +31,10 @@ module Didit
 
       # A compact JWS whose header passed the algorithm, type and key id checks; not verified yet.
       class Parsed
-        attr_reader :token, :header, :claims, :signature, :kid
+        attr_reader :token, :claims, :signature, :kid
 
-        def initialize(token:, header:, claims:, signature:, kid:)
+        def initialize(token:, claims:, signature:, kid:)
           @token = token
-          @header = header
           @claims = claims
           @signature = signature
           @kid = kid
