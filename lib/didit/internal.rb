@@ -6,6 +6,7 @@ module Didit
   module Internal
     autoload :Config, "didit/internal/config"
     autoload :Errors, "didit/internal/errors"
+    autoload :Headers, "didit/internal/headers"
     autoload :Log, "didit/internal/log"
     autoload :Multipart, "didit/internal/multipart"
     autoload :Request, "didit/internal/request"

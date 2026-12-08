@@ -41,12 +41,6 @@ module DiditCodegen
 
       raise Error, "#{where}: scope must be \"application\" when present."
     end
-
-    def to_json_hash
-      out = { "auth" => auth, "method" => method, "resource" => resource, "server" => server }
-      out["scope"] = scope if scope
-      out
-    end
   end
 
   # One OpenAPI document: "verification" or "account".
@@ -93,10 +87,6 @@ module DiditCodegen
     :key, :api, :http_method, :path, :op, :document, :sdk, :deprecated, :deprecation_note, :parameters,
     keyword_init: true
   ) do
-    def operation_id
-      (op["operationId"] || key).to_s
-    end
-
     def server?
       sdk.server
     end

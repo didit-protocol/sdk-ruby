@@ -2,12 +2,20 @@ module Didit
   module Webhooks
     class Headers
       WANTED: Array[String]
+      FAST_KEYS: Hash[String, String]
+      WANTED_SET: Hash[String, bool]
+      EMPTY_ARRAY: Array[String]
+      SIGNATURE_V2_KEY: String
+      TIMESTAMP_KEY: String
       HEX: Regexp
+      EDGE_WHITESPACE: Regexp
 
-      @values: Hash[String, Array[String]]
       @received: Hash[String, Array[untyped]]
+      @timestamp: String?
+      @parts: Hash[String, bool]
+      @signatures: Hash[String, Array[String]]
 
-      def initialize: (untyped source) -> void
+      def initialize: (untyped source, ?raw: bool) -> void
       def present?: (String name) -> bool
       def signatures: (String name) -> Array[String]
       def timestamp: () -> String?
@@ -15,10 +23,16 @@ module Didit
 
       private
 
+      def add_received: (untyped name, untyped value) -> void
       def add: (untyped name, untyped value) -> void
+      def add_item: (String key, untyped item) -> void
+      def clean_value: (String item) -> String
+      def add_signature_parts: (String key, String text) -> void
+      def record_part: (String key, String part) -> void
       def header_key: (untyped name) -> String?
-      def values: (String name) -> Array[String]
-      def parts: (String name) -> Array[String]
+      def candidate_name?: (String name) -> bool
+      def x_byte?: (Integer? byte) -> bool
+      def start_sig_or_ts?: (Integer? byte) -> bool
     end
   end
 end

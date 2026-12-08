@@ -26,10 +26,12 @@ module Didit
       # @param redact [Array<String, nil>] secrets to replace with "[redacted]" in the message and body
       # @return [Didit::APIStatusError]
       def status_error(status:, headers:, raw_body:, redact: [])
+        headers = Util.redact(headers, redact)
         body = Util.redact(parse_body(raw_body), redact)
         message = Util.redact(message_for(status, body), redact)
+        request_id = Util.redact(Util.request_id(headers), redact)
         klass = STATUS_ERRORS.fetch(status) { status >= 500 ? InternalServerError : APIStatusError }
-        klass.new(message, status: status, headers: headers, body: body, request_id: Util.request_id(headers))
+        klass.new(message, status: status, headers: headers, body: body, request_id: request_id)
       end
 
       # The response of a call whose answer may echo secrets (the agent consent calls), sanitized once on
