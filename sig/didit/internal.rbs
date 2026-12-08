@@ -87,6 +87,18 @@ module Didit
       def self?.quote: (untyped value) -> String
     end
 
+    module Headers
+      def self?.build: (Config config, Symbol auth, accept: String, content_type: String?,
+                        op_headers: Hash[String, untyped], extra_headers: Hash[untyped, untyped],
+                        ?http_method: Symbol, ?idempotency_key: String?) -> Hash[String, String]
+      def self?.simple: (Config config, Symbol auth, accept: String, content_type: String?,
+                         http_method: Symbol, idempotency_key: String?) -> Hash[String, String]
+      def self?.idempotency_name?: (untyped name) -> bool
+      def self?.with_effective_key: (Array[[untyped, untyped]] pairs, Symbol http_method) -> Array[[untyped, untyped]]
+      def self?.merge: (Array[[untyped, untyped]] pairs) -> Hash[String, String]
+      def self?.credential_header: (Config config, Symbol auth) -> [String, String]?
+    end
+
     module Request
       class Prepared < Struct[untyped]
         attr_accessor http_method: Symbol
@@ -135,8 +147,6 @@ module Didit
                          ?headers: Hash[String, untyped], ?auth: Symbol, ?api: Symbol, ?scope: Symbol?,
                          ?accept: String) -> Prepared
       def self?.check_idempotency_key: (untyped value) -> String
-      def self?.idempotency_name?: (untyped name) -> bool
-      def self?.with_effective_key: (Array[[untyped, untyped]] pairs, Symbol http_method) -> Array[[untyped, untyped]]
       def self?.scoped: (Config config, Hash[String, untyped] path_params) -> Hash[String, untyped]
       def self?.check_credentials: (Config config, Symbol auth) -> void
       def self?.encode_path: (String path, Hash[String, untyped] params) -> String
@@ -146,13 +156,6 @@ module Didit
       def self?.query_value: (untyped value) -> String
       def self?.encode_body: (untyped body, untyped extra_body, Symbol encoding, Array[String] file_fields) -> [String?, String?]
       def self?.json_value: (untyped value) -> untyped
-      def self?.build_headers: (Config config, Symbol auth, accept: String, content_type: String?,
-                                op_headers: Hash[String, untyped], extra_headers: Hash[untyped, untyped],
-                                ?http_method: Symbol, ?idempotency_key: String?) -> Hash[String, String]
-      def self?.simple_headers: (Config config, Symbol auth, accept: String, content_type: String?,
-                                 http_method: Symbol, idempotency_key: String?) -> Hash[String, String]
-      def self?.merge_headers: (Array[[untyped, untyped]] pairs) -> Hash[String, String]
-      def self?.credential_header: (Config config, Symbol auth) -> [String, String]?
       class Attempt < Struct[untyped]
         attr_accessor response: Transport::Response?
         attr_accessor failure: Transport::Failure?
