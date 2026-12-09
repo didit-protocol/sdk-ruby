@@ -39415,7 +39415,7 @@
     "/v3/session/{sessionId}/update-data/": {
       "patch": {
         "summary": "Update KYC data extracted from the ID document on a verification session",
-        "description": "Correct the identity fields that were extracted (OCR / NFC) from the user's ID document — misread names, dates, document numbers, and so on — after the verification has finished. Typical callers are a compliance analyst working from your own back office, or an automated reconciliation job. Every field in the body is optional: only the keys you send are written, everything else is left untouched (`PATCH` semantics).\n\nThe session must belong to your application and be in `Approved`, `Declined`, `In Review`, or `Kyc Expired` status. Sessions in any other state (e.g. still `In Progress`) return `404` with `\"No Session matches the given query.\"` — distinct from the `\"Not found.\"` returned for an unknown or deleted `sessionId`. The session must also carry an ID-verification (KYC) record: sessions whose workflow never ran an ID-verification step return `404` (`\"The session does not have a KYC.\"`). For graph workflows with multiple ID-verification steps, target a specific step with `node_id` (query parameter or body field); when omitted, the most recent KYC record is patched.\n\nTwo derived fields are recomputed on every call: `full_name` (from `first_name` + `last_name`) and `issuing_state_name` (from `issuing_state`). If the free-text `address` changes, the server may also re-geocode it and refresh `parsed_address` (skipped for sandbox sessions). `extra_fields` and `parsed_address` are merged key-by-key rather than replaced — see the per-field descriptions for the `null`-to-delete semantics.\n\nSubmitting at least one valid field fires the `data.updated` [webhook](/integration/webhooks) (trigger `manual_review`) — even when the submitted values equal the stored ones. When values actually change, a `KYC_DATA_UPDATED` activity entry recording the changed fields with previous and new values is appended to the session's `reviews`, visible in [Get Decision](#get-/v3/session/-sessionId-/decision/) and the console activity timeline. The session's status and decision are **not** re-evaluated — use [Update Status](#patch-/v3/session/-sessionId-/update-status/) to change the outcome. An empty JSON body (`{}`) is accepted and simply returns the current KYC data without firing the webhook.\n\nAccepts an API key or a console user token; either way the credential needs the `write:sessions` permission. Authentication and permission failures both return `403` — this API never responds `401`. Note that the session lookup runs before credential checks, so an unknown `sessionId` returns `404` even with missing credentials. This endpoint has a dedicated rate limit of 10 requests per minute per API key (invalid requests count too); the shared write budget of 300 requests per minute also applies.",
+        "description": "Correct the identity fields that were extracted (OCR / NFC) from the user's ID document — misread names, dates, document numbers, and so on — after the verification has finished. Typical callers are a compliance analyst working from your own back office, or an automated reconciliation job. Every field in the body is optional: only the keys you send are written, everything else is left untouched (`PATCH` semantics).\n\nThe session must belong to your application and be in `Approved`, `Declined`, `In Review`, or `Kyc Expired` status. Sessions in any other state (e.g. still `In Progress`, or `Resubmitted`) return `400` naming the allowed statuses and the session's current one; an unknown or deleted `sessionId` returns `404` (`\"Not found.\"`). The session must also carry an ID-verification (KYC) record: sessions whose workflow never ran an ID-verification step return `404` (`\"The session does not have a KYC.\"`). For graph workflows with multiple ID-verification steps, target a specific step with `node_id` (query parameter or body field); when omitted, the most recent KYC record is patched.\n\nTwo derived fields are recomputed on every call: `full_name` (from `first_name` + `last_name`) and `issuing_state_name` (from `issuing_state`). If the free-text `address` changes, the server may also re-geocode it and refresh `parsed_address` (skipped for sandbox sessions). `extra_fields` and `parsed_address` are merged key-by-key rather than replaced — see the per-field descriptions for the `null`-to-delete semantics.\n\nSubmitting at least one valid field fires the `data.updated` [webhook](/integration/webhooks) (trigger `manual_review`) — even when the submitted values equal the stored ones. When values actually change, a `KYC_DATA_UPDATED` activity entry recording the changed fields with previous and new values is appended to the session's `reviews`, visible in [Get Decision](#get-/v3/session/-sessionId-/decision/) and the console activity timeline. The session's status and decision are **not** re-evaluated — use [Update Status](#patch-/v3/session/-sessionId-/update-status/) to change the outcome. An empty JSON body (`{}`) is accepted and simply returns the current KYC data without firing the webhook.\n\nAccepts an API key or a console user token; either way the credential needs the `write:sessions` permission. Authentication and permission failures both return `403` — this API never responds `401`. Note that the session lookup runs before credential checks, so an unknown `sessionId` returns `404` even with missing credentials. This endpoint has a dedicated rate limit of 10 requests per minute per API key (invalid requests count too); the shared write budget of 300 requests per minute also applies.",
         "operationId": "patch_v3_session_update_data",
         "x-didit-sdk": {
           "resource": "sessions",
@@ -39890,7 +39890,7 @@
             }
           },
           "400": {
-            "description": "Validation error. Field errors arrive as `{\"<field>\": [\"<message>\"]}`; errors on nested `parsed_address` / `extra_fields` keys use an object value: `{\"parsed_address\": {\"<key>\": \"<message>\"}}`.",
+            "description": "Validation error. Field errors arrive as `{\"<field>\": [\"<message>\"]}`; errors on nested `parsed_address` / `extra_fields` keys use an object value: `{\"parsed_address\": {\"<key>\": \"<message>\"}}`. A session whose status does not allow the correction returns `{\"detail\": \"<message>\"}` naming the allowed statuses and the current one.",
             "content": {
               "application/json": {
                 "examples": {
@@ -39957,6 +39957,12 @@
                         "This field must be a JSON object."
                       ]
                     }
+                  },
+                  "Wrong session state": {
+                    "summary": "Session exists but is not Approved / Declined / In Review / Kyc Expired",
+                    "value": {
+                      "detail": "Only sessions with status Approved, Declined, In Review, Kyc Expired can have their data corrected. Current status: Resubmitted"
+                    }
                   }
                 }
               }
@@ -39984,7 +39990,7 @@
             }
           },
           "404": {
-            "description": "Unknown session, session in a non-editable state, or no KYC record to patch. Each case has a distinct `detail` message (see examples). The unknown-session lookup runs before credential checks.",
+            "description": "Unknown session or no KYC record to patch. Each case has a distinct `detail` message (see examples). The unknown-session lookup runs before credential checks.",
             "content": {
               "application/json": {
                 "examples": {
@@ -39992,12 +39998,6 @@
                     "summary": "No session with this ID in your application (or it was deleted)",
                     "value": {
                       "detail": "Not found."
-                    }
-                  },
-                  "Wrong session state": {
-                    "summary": "Session exists but is not Approved / Declined / In Review / Kyc Expired",
-                    "value": {
-                      "detail": "No Session matches the given query."
                     }
                   },
                   "No KYC record": {
@@ -40939,7 +40939,7 @@
     "/v3/session/{sessionId}/update-poa-data/": {
       "patch": {
         "summary": "Update Proof of Address data extracted from the POA document on a verification session",
-        "description": "Correct the fields extracted from the user's Proof of Address document — utility bill, bank statement, or other address evidence — after the verification has finished: issuer, dates, the printed name, the address itself, and banking details. Every field in the body is optional: only the keys you send are written, everything else is left untouched (`PATCH` semantics).\n\nThe session must belong to your application and be in `Approved`, `Declined`, `In Review`, or `Kyc Expired` status. Sessions in any other state (e.g. still `In Progress`) return `404` with `\"No Session matches the given query.\"` — distinct from the `\"Not found.\"` returned for an unknown or deleted `sessionId`. The session must also carry a POA record: sessions whose workflow never ran a Proof of Address step return `404` (`\"The session does not have a POA.\"`). For graph workflows with multiple POA steps, target a specific step with `node_id` (query parameter or body field); when omitted, the most recent POA record is patched.\n\n`extra_fields` is merged key-by-key: nine known keys (`bank_iban`, `additional_names`, …) write through to dedicated POA columns, any other key is kept as a custom extra, and `null` / `\"\"` deletes a key. `poa_parsed_address` accepts only the seven documented keys and recomputes `formatted_address` / `poa_formatted_address` after every edit. If the free-text `poa_address` changes, the server may also re-geocode it and refresh the structured address (skipped for sandbox sessions).\n\nUnlike the KYC variant of this endpoint, the `data.updated` [webhook](/integration/webhooks) (trigger `manual_review`) fires only when at least one stored value **actually changed** — re-sending identical values is a silent no-op. When values change, a `POA_DATA_UPDATED` activity entry recording the changed fields with previous and new values is appended to the session's `reviews`, visible in [Get Decision](#get-/v3/session/-sessionId-/decision/) and the console activity timeline. The session's status and decision are **not** re-evaluated — use [Update Status](#patch-/v3/session/-sessionId-/update-status/) to change the outcome.\n\nAccepts an API key or a console user token; either way the credential needs the `write:sessions` permission. Authentication and permission failures both return `403` — this API never responds `401`. Note that the session lookup runs before credential checks, so an unknown `sessionId` returns `404` even with missing credentials. This endpoint has a dedicated rate limit of 10 requests per minute per API key (invalid requests count too); the shared write budget of 300 requests per minute also applies.\n\nAn empty JSON body `{}` is a no-op: it returns `200` echoing the current POA record without firing the webhook (`has_changes` stays false).",
+        "description": "Correct the fields extracted from the user's Proof of Address document — utility bill, bank statement, or other address evidence — after the verification has finished: issuer, dates, the printed name, the address itself, and banking details. Every field in the body is optional: only the keys you send are written, everything else is left untouched (`PATCH` semantics).\n\nThe session must belong to your application and be in `Approved`, `Declined`, `In Review`, or `Kyc Expired` status. Sessions in any other state (e.g. still `In Progress`, or `Resubmitted`) return `400` naming the allowed statuses and the session's current one; an unknown or deleted `sessionId` returns `404` (`\"Not found.\"`). The session must also carry a POA record: sessions whose workflow never ran a Proof of Address step return `404` (`\"The session does not have a POA.\"`). For graph workflows with multiple POA steps, target a specific step with `node_id` (query parameter or body field); when omitted, the most recent POA record is patched.\n\n`extra_fields` is merged key-by-key: nine known keys (`bank_iban`, `additional_names`, …) write through to dedicated POA columns, any other key is kept as a custom extra, and `null` / `\"\"` deletes a key. `poa_parsed_address` accepts only the seven documented keys and recomputes `formatted_address` / `poa_formatted_address` after every edit. If the free-text `poa_address` changes, the server may also re-geocode it and refresh the structured address (skipped for sandbox sessions).\n\nUnlike the KYC variant of this endpoint, the `data.updated` [webhook](/integration/webhooks) (trigger `manual_review`) fires only when at least one stored value **actually changed** — re-sending identical values is a silent no-op. When values change, a `POA_DATA_UPDATED` activity entry recording the changed fields with previous and new values is appended to the session's `reviews`, visible in [Get Decision](#get-/v3/session/-sessionId-/decision/) and the console activity timeline. The session's status and decision are **not** re-evaluated — use [Update Status](#patch-/v3/session/-sessionId-/update-status/) to change the outcome.\n\nAccepts an API key or a console user token; either way the credential needs the `write:sessions` permission. Authentication and permission failures both return `403` — this API never responds `401`. Note that the session lookup runs before credential checks, so an unknown `sessionId` returns `404` even with missing credentials. This endpoint has a dedicated rate limit of 10 requests per minute per API key (invalid requests count too); the shared write budget of 300 requests per minute also applies.\n\nAn empty JSON body `{}` is a no-op: it returns `200` echoing the current POA record without firing the webhook (`has_changes` stays false).",
         "operationId": "patch_v3_session_update_poa_data",
         "x-didit-sdk": {
           "resource": "sessions",
@@ -41288,7 +41288,7 @@
             }
           },
           "400": {
-            "description": "Validation error. Field errors arrive as `{\"<field>\": [\"<message>\"]}`; errors on nested `poa_parsed_address` / `extra_fields` keys use an object value: `{\"extra_fields\": {\"<key>\": \"<message>\"}}`.",
+            "description": "Validation error. Field errors arrive as `{\"<field>\": [\"<message>\"]}`; errors on nested `poa_parsed_address` / `extra_fields` keys use an object value: `{\"extra_fields\": {\"<key>\": \"<message>\"}}`. A session whose status does not allow the correction returns `{\"detail\": \"<message>\"}` naming the allowed statuses and the current one.",
             "content": {
               "application/json": {
                 "examples": {
@@ -41331,6 +41331,12 @@
                         "Date has wrong format. Use one of these formats instead: YYYY-MM-DD."
                       ]
                     }
+                  },
+                  "Wrong session state": {
+                    "summary": "Session exists but is not Approved / Declined / In Review / Kyc Expired",
+                    "value": {
+                      "detail": "Only sessions with status Approved, Declined, In Review, Kyc Expired can have their data corrected. Current status: Resubmitted"
+                    }
                   }
                 }
               }
@@ -41358,7 +41364,7 @@
             }
           },
           "404": {
-            "description": "Unknown session, session in a non-editable state, or no POA record to patch. Each case has a distinct `detail` message (see examples). The unknown-session lookup runs before credential checks.",
+            "description": "Unknown session or no POA record to patch. Each case has a distinct `detail` message (see examples). The unknown-session lookup runs before credential checks.",
             "content": {
               "application/json": {
                 "examples": {
@@ -41366,12 +41372,6 @@
                     "summary": "No session with this ID in your application (or it was deleted)",
                     "value": {
                       "detail": "Not found."
-                    }
-                  },
-                  "Wrong session state": {
-                    "summary": "Session exists but is not Approved / Declined / In Review / Kyc Expired",
-                    "value": {
-                      "detail": "No Session matches the given query."
                     }
                   },
                   "No POA record": {
@@ -89120,7 +89120,7 @@
             }
           },
           "400": {
-            "description": "Validation error. Field errors arrive as `{\"<field>\": [\"<message>\"]}`; encrypted-PDF errors as `{\"detail\": \"...\"}`.",
+            "description": "Validation error. Field errors arrive as `{\"<field>\": [\"<message>\"]}`; encrypted-PDF errors as `{\"detail\": \"...\"}`. A session that is not `Approved`, `Declined`, `In Review` or `Kyc Expired` returns `{\"detail\": \"<message>\"}` naming the allowed statuses and the current one.",
             "content": {
               "application/json": {
                 "examples": {
@@ -89174,6 +89174,12 @@
                     "summary": "file_password does not open the PDF",
                     "value": {
                       "detail": "The PDF password is incorrect. Please provide the correct password."
+                    }
+                  },
+                  "Wrong session state": {
+                    "summary": "Session not finished yet (or Resubmitted, Abandoned, …)",
+                    "value": {
+                      "detail": "Only sessions with status Approved, Declined, In Review, Kyc Expired can have files added. Current status: Resubmitted"
                     }
                   }
                 }
@@ -89247,7 +89253,7 @@
             }
           },
           "404": {
-            "description": "The session does not exist, was deleted or is outside a scoped key's limits; it is a KYB session or not in `Approved`, `Declined`, `In Review` or `Kyc Expired`; or it has no result of the requested `model_type` (checked before the file is validated). The session lookup runs before the credential check, so an unknown `sessionId` returns `404` even without a valid key.",
+            "description": "The session does not exist, was deleted or is outside a scoped key's limits; it is a KYB session; or it has no result of the requested `model_type` (checked before the file is validated). The session lookup runs before the credential check, so an unknown `sessionId` returns `404` even without a valid key.",
             "content": {
               "application/json": {
                 "schema": {
@@ -89273,7 +89279,7 @@
                     }
                   },
                   "Not eligible": {
-                    "summary": "Session not finished yet, or a KYB session ID",
+                    "summary": "A KYB session ID",
                     "value": {
                       "detail": "No Session matches the given query."
                     }

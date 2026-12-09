@@ -1893,12 +1893,12 @@ module Didit
       # optional: only the keys you send are written, everything else is left untouched (`PATCH` semantics).
       #
       # The session must belong to your application and be in `Approved`, `Declined`, `In Review`, or `Kyc Expired`
-      # status. Sessions in any other state (e.g. still `In Progress`) return `404` with `"No Session matches the
-      # given query."` - distinct from the `"Not found."` returned for an unknown or deleted `sessionId`. The session
-      # must also carry an ID-verification (KYC) record: sessions whose workflow never ran an ID-verification step
-      # return `404` (`"The session does not have a KYC."`). For graph workflows with multiple ID-verification steps,
-      # target a specific step with `node_id` (query parameter or body field); when omitted, the most recent KYC
-      # record is patched.
+      # status. Sessions in any other state (e.g. still `In Progress`, or `Resubmitted`) return `400` naming the
+      # allowed statuses and the session's current one; an unknown or deleted `sessionId` returns `404` (`"Not
+      # found."`). The session must also carry an ID-verification (KYC) record: sessions whose workflow never ran an
+      # ID-verification step return `404` (`"The session does not have a KYC."`). For graph workflows with multiple
+      # ID-verification steps, target a specific step with `node_id` (query parameter or body field); when omitted,
+      # the most recent KYC record is patched.
       #
       # Two derived fields are recomputed on every call: `full_name` (from `first_name` + `last_name`) and
       # `issuing_state_name` (from `issuing_state`). If the free-text `address` changes, the server may also
@@ -2451,11 +2451,12 @@ module Didit
       # everything else is left untouched (`PATCH` semantics).
       #
       # The session must belong to your application and be in `Approved`, `Declined`, `In Review`, or `Kyc Expired`
-      # status. Sessions in any other state (e.g. still `In Progress`) return `404` with `"No Session matches the
-      # given query."` - distinct from the `"Not found."` returned for an unknown or deleted `sessionId`. The session
-      # must also carry a POA record: sessions whose workflow never ran a Proof of Address step return `404` (`"The
-      # session does not have a POA."`). For graph workflows with multiple POA steps, target a specific step with
-      # `node_id` (query parameter or body field); when omitted, the most recent POA record is patched.
+      # status. Sessions in any other state (e.g. still `In Progress`, or `Resubmitted`) return `400` naming the
+      # allowed statuses and the session's current one; an unknown or deleted `sessionId` returns `404` (`"Not
+      # found."`). The session must also carry a POA record: sessions whose workflow never ran a Proof of Address step
+      # return `404` (`"The session does not have a POA."`). For graph workflows with multiple POA steps, target a
+      # specific step with `node_id` (query parameter or body field); when omitted, the most recent POA record is
+      # patched.
       #
       # `extra_fields` is merged key-by-key: nine known keys (`bank_iban`, `additional_names`, …) write through to
       # dedicated POA columns, any other key is kept as a custom extra, and `null` / `""` deletes a key.
