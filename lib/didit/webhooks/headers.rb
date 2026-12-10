@@ -44,7 +44,9 @@ module Didit
         empty = []
         empty.freeze
       end
+      SIGNATURE_V2_KEY = HEADER_SIGNATURE_V2.downcase.freeze
       TIMESTAMP_KEY = HEADER_TIMESTAMP.downcase.freeze
+      RAW_KEYS = [TIMESTAMP_KEY, SIGNATURE_V2_KEY].freeze
 
       # A well-formed signature: 64 lowercase hex characters.
       HEX = /\A[0-9a-f]{64}\z/
@@ -55,7 +57,7 @@ module Didit
       attr_reader :timestamp
 
       # @raise [Didit::ConfigurationError] when +source+ cannot be enumerated
-      def initialize(source)
+      def initialize(source, raw: false)
         unless source.respond_to?(:each)
           raise ConfigurationError,
                 "headers must be a Hash, a Rack env or [name, value] pairs, not #{source.class}."
@@ -64,7 +66,12 @@ module Didit
         @timestamp = nil
         @parts = {}
         @signatures = {}
-        source.each { |name, value| add(name, value) }
+        @received = {}
+        if raw
+          source.each { |name, value| add_received(name, value) }
+        else
+          source.each { |name, value| add(name, value) }
+        end
       end
 
       # Whether the header has a non-empty value.
@@ -79,7 +86,22 @@ module Didit
         @signatures[FAST_KEYS[name] || name.downcase] || EMPTY_ARRAY
       end
 
+      # Every value of a header exactly as received: not stripped, not split, empty ones kept.
+      # A non-String value keeps its type (the readers above take an Integer as its decimal text).
+      def received(name)
+        @received.fetch(name.downcase, [])
+      end
+
       private
+
+      def add_received(name, value)
+        key = header_key(name)
+        return unless key && RAW_KEYS.include?(key)
+
+        received = (@received[key] ||= [])
+        values = value.is_a?(Array) ? value : [value]
+        values.each { |item| received << (item.is_a?(String) ? item.dup : item) }
+      end
 
       def add(name, value)
         key = header_key(name)

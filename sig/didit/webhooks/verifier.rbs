@@ -23,7 +23,7 @@ module Didit
       @canonical: String?
       @simple_message: String?
 
-      def initialize: (untyped secret, untyped headers, tolerance: untyped, now: untyped) -> void
+      def initialize: (untyped secret, untyped headers, tolerance: untyped, now: untyped, ?raw_headers: bool) -> void
       def verify: (untyped raw_body, allow_simple: bool) -> Event
       def verify_parsed: (untyped payload) -> Event
 

@@ -51,7 +51,7 @@ else nil
 end
 ```
 
-[`examples/quickstart.rb`](examples/quickstart.rb) runs the same steps. [`examples/`](examples/) also has standalone ID verification, AML screening, transaction screening, Travel Rule, Bank data, Authentication, and webhook receivers for Rails, Sinatra and Rack.
+[`examples/quickstart.rb`](examples/quickstart.rb) runs the same steps. [`examples/`](examples/) also has standalone ID verification, AML screening, transaction screening, Travel Rule, Bank data, Authentication, webhook receivers for Rails, Sinatra and Rack, and an alert webhook receiver.
 
 ## Configuration
 
@@ -189,6 +189,27 @@ event = Didit::Webhooks.verify(raw_body, headers, [new_secret, old_secret]) # du
 - `kyb.registry_search.resolved` callbacks arrive unsigned, so `verify` rejects them (with `:missing_signature`, or a timestamp reason when their timestamp fails the checks that come first). `Didit::Webhooks.parse_event(JSON.parse(body))` reads one without verifying it; treat it as untrusted and re-fetch the data from the API.
 
 See [`examples/webhooks/`](examples/webhooks/) for Rails, Sinatra and Rack receivers. In a Rails controller that inherits from `ActionController::Base`, skip CSRF protection for the webhook action.
+
+### Alert webhooks
+
+Alert webhooks (`alert.*`) send your team's alerts, such as a verification in review, a failed top-up or a service incident, to a destination you add in the console under **Organization settings** > **Team notifications**. They have their own secret and signature, so verify them with `verify_alert`, not `verify`:
+
+```ruby
+alert = Didit::Webhooks.verify_alert(request.raw_post, request.headers, ENV.fetch("DIDIT_ALERT_SECRET"))
+# or didit.webhooks.verify_alert(...)
+case alert
+in Didit::Webhooks::ServiceDegradedAlert(data:) then page_on_call(data&.service_name, data&.status)
+in Didit::Webhooks::BillingAutorefillFailedAlert(data:) then notify_billing(paused: data&.paused == true)
+in Didit::Webhooks::UnknownAlert then nil # an alert type this SDK version does not know yet
+else notify_team(alert.title, alert.url)
+end
+```
+
+- Pass the raw body and the full secret, including `whsec_`. `X-Signature-V2` must be the HMAC-SHA256 of `"<X-Timestamp>.<raw body>"`, compared in constant time, and `X-Timestamp` within `tolerance:` (300 s). Both headers are checked exactly as received, before the body is read: `X-Timestamp` must be 1 to 20 ASCII digits and `X-Signature-V2` one 64-character lowercase hex value, never trimmed, and a repeated header is rejected. The timestamp is checked first and the body is parsed only after the signature matches; it must be a JSON object with a string `webhook_type`.
+- Failures raise `Didit::WebhookVerificationError` with `reason` `:missing_timestamp`, `:timestamp_out_of_tolerance`, `:missing_signature`, `:invalid_signature` or `:invalid_payload`. Answer them with `400`: Didit marks a destination that answers `401`, `403`, `404` or `410` for reconnection.
+- Alerts are typed by `webhook_type`: `VerificationInReviewAlert`, `BusinessVerificationInReviewAlert`, `TransactionHeldAlert`, `AmlMonitoringHitAlert`, `BillingLowBalanceAlert`, `BillingBankConnectionsEndingAlert`, `BillingAutorefillFailedAlert` (`data.paused`), `BillingBackupCardChargedAlert`, `WebhookDeliveryFailingAlert`, `ServiceDegradedAlert` and `ServiceRecoveredAlert` (`data` is a `ServiceStatusAlertData`), `TestAlert`, and `UnknownAlert` for any other type. Each has `alert_id` (the same on every retry, so use it to drop duplicates), `created_at`, `severity`, `organization`, `title`, `subtitle`, `data` (`event`, `label`, `value`) and `url`; keys the SDK does not know stay readable with `alert[:key]` and `alert.data[:key]`. A field Didit leaves out or sends as `null` reads as `nil`, so use `alert.data&.paused`.
+
+[`examples/alert_webhooks.ru`](examples/alert_webhooks.ru) is a Rack receiver for alerts: it refuses to start without `DIDIT_ALERT_SECRET`, limits the body to 64 KiB, handles each `alert_id` once in a bounded, locked cache (an alert without one is always handled; use a unique insert in your database with several workers) and answers other methods with `405` and `Allow: POST`. See [Alert webhooks](https://docs.didit.me/integration/alert-webhooks).
 
 ## Bank data
 

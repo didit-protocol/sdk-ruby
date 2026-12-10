@@ -5,21 +5,26 @@ module Didit
       FAST_KEYS: Hash[String, String]
       WANTED_SET: Hash[String, bool]
       EMPTY_ARRAY: Array[String]
+      SIGNATURE_V2_KEY: String
       TIMESTAMP_KEY: String
+      RAW_KEYS: Array[String]
       HEX: Regexp
       EDGE_WHITESPACE: Regexp
 
+      @received: Hash[String, Array[untyped]]
       @timestamp: String?
       @parts: Hash[String, bool]
       @signatures: Hash[String, Array[String]]
 
-      def initialize: (untyped source) -> void
+      def initialize: (untyped source, ?raw: bool) -> void
       def present?: (String name) -> bool
       def signatures: (String name) -> Array[String]
       def timestamp: () -> String?
+      def received: (String name) -> Array[untyped]
 
       private
 
+      def add_received: (untyped name, untyped value) -> void
       def add: (untyped name, untyped value) -> void
       def add_item: (String key, untyped item) -> void
       def clean_value: (String item) -> String
