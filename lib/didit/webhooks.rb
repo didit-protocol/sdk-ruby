@@ -72,7 +72,9 @@ module Didit
       #
       #   alert = Didit::Webhooks.verify_alert(request.raw_post, request.headers, ENV.fetch("DIDIT_ALERT_SECRET"))
       #   case alert
-      #   in Didit::Webhooks::ServiceDegradedAlert(data: Didit::Webhooks::ServiceStatusAlertData(service_name:, status:))
+      #   in Didit::Webhooks::ServiceDegradedAlert(
+      #     data: Didit::Webhooks::ServiceStatusAlertData(service_name:, status:)
+      #   )
       #     page_on_call(service_name, status)
       #   in Didit::Webhooks::UnknownAlert then nil # a type this SDK version does not know yet
       #   else nil

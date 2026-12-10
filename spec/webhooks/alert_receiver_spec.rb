@@ -2,6 +2,7 @@
 
 require "rack"
 require "stringio"
+require "timeout"
 require_relative "webhooks_helper"
 
 module WebhookSpecs
@@ -91,6 +92,45 @@ module WebhookSpecs
       gate.close # releases every waiting handler, so a duplicate fails below instead of hanging
       expect([first, second].map { |thread| thread.join(5)&.value }).to eq([204, 204])
       expect(calls.size).to eq(0) # the retry never reached handle
+    end
+
+    it "handles an unrelated ID while the first handler is blocked" do
+      receiver = DiditAlertApp.new(SECRET)
+      started = Queue.new
+      release = Queue.new
+      first = Thread.new do
+        receiver.send(:once, ALERT_EXAMPLES.fetch("alert.test").fetch("alert_id")) do
+          started << true
+          release.pop
+        end
+      end
+      handled = false
+      Timeout.timeout(5) do
+        started.pop
+        receiver.send(:once, ALERT_EXAMPLES.fetch("alert.service.degraded").fetch("alert_id")) { handled = true }
+      end
+      expect(handled).to be(true)
+    ensure
+      release.close
+      first.join
+    end
+
+    it "lets a retry handle an ID after its handler raises" do
+      receiver = DiditAlertApp.new(SECRET)
+      id = ALERT_EXAMPLES.fetch("alert.test").fetch("alert_id")
+      expect { receiver.send(:once, id) { raise IOError } }.to raise_error(IOError)
+      handled = 0
+      Timeout.timeout(5) { 2.times { receiver.send(:once, id) { handled += 1 } } }
+      expect(handled).to eq(1)
+    end
+
+    it "uses the fallback handler for a service alert with missing or null data" do
+      service = ALERT_EXAMPLES.fetch("alert.service.degraded").except("alert_id", "data")
+      [service, service.merge("data" => nil)].each do |payload|
+        expect(post("alert.service.degraded", body: JSON.generate(payload)).status).to eq(204)
+      end
+      expect(errors.string.lines.size).to eq(2)
+      expect(errors.string.lines).to all(start_with("Didit alert.service.degraded"))
     end
 
     it "handles every alert that has no text alert_id" do
