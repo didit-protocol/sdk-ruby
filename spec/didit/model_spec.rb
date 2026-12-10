@@ -187,27 +187,20 @@ RSpec.describe Didit::Model do
   end
 
   it "synchronizes cache insertion so concurrent post-coercion readers receive the winning array" do
-    first_ready = Queue.new
-    second_ready = Queue.new
-    first_go = Queue.new
-    second_go = Queue.new
-    slot = Queue.new
-    slot << [first_ready, first_go]
-    slot << [second_ready, second_go]
     slow_item = Class.new(described_class) do
       field :city, "city", :string
       define_method(:initialize) do |raw = {}|
-        unless slot.empty?
-          ready, go = slot.pop(true)
-          ready << true
-          go.pop
+        if (gate = Thread.current[:didit_gate])
+          Thread.current[:didit_gate] = nil
+          gate[0] << true
+          gate[1].pop
         end
         super(raw)
       end
     end
     concurrent_class = Class.new(described_class) { field :addresses, "addresses", [:array, slow_item] }
     instance = concurrent_class.new("addresses" => [{ "city" => "Paris" }])
-    first, second = race_cache_store(instance, first_ready, second_ready, first_go, second_go)
+    first, second = race_cache_store(instance)
     first << slow_item.new("city" => "Lyon")
 
     expect(second).to equal(first)
@@ -226,14 +219,24 @@ RSpec.describe Didit::Model do
     expect(frozen_copy.tags).to eq(%w[a b])
   end
 
-  def race_cache_store(instance, first_ready, second_ready, first_go, second_go)
+  def race_cache_store(instance)
     model_path = described_class.instance_method(:initialize).source_location.first
+    a_ready = Queue.new
+    b_ready = Queue.new
+    a_go = Queue.new
+    b_go = Queue.new
     at_store = Queue.new
     resume_store = Queue.new
-    thread_a = Thread.new { instance.addresses }
-    thread_b = Thread.new { instance.addresses }
-    first_ready.pop
-    second_ready.pop
+    thread_a = Thread.new do
+      Thread.current[:didit_gate] = [a_ready, a_go]
+      instance.addresses
+    end
+    thread_b = Thread.new do
+      Thread.current[:didit_gate] = [b_ready, b_go]
+      instance.addresses
+    end
+    a_ready.pop
+    b_ready.pop
 
     tp = TracePoint.new(:c_call) do |trace|
       next unless Thread.current.equal?(thread_a) && trace.path == model_path &&
@@ -244,9 +247,9 @@ RSpec.describe Didit::Model do
       resume_store.pop
     end
     tp.enable
-    first_go << true
+    a_go << true
     at_store.pop
-    second_go << true
+    b_go << true
     deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) + 0.1
     Thread.pass while thread_b.alive? && thread_b.status != "sleep" &&
                       Process.clock_gettime(Process::CLOCK_MONOTONIC) < deadline
