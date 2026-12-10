@@ -21,7 +21,7 @@ module Didit
 
       # Earlier json parsers accept comments and non-JSON escapes. Check the tokens
       # before JSON.parse enforces the object/array grammar and nesting limit.
-      JSON_ESCAPE = /\\(?:["\\\/bfnrt]|u(?:[dD][89aAbB]\h{2}\\u[dD][c-fC-F]\h{2}|(?![dD][89a-fA-F])\h{4}))/
+      JSON_ESCAPE = %r{\\(?:["\\/bfnrt]|u(?:[dD][89aAbB]\h{2}\\u[dD][c-fC-F]\h{2}|(?![dD][89a-fA-F])\h{4}))}
       JSON_STRING = /"(?:[^"\\\x00-\x1f]++|#{JSON_ESCAPE})*+"/
       JSON_NUMBER = /-?(?:0|[1-9]\d*)(?:\.\d+)?(?:[eE][+-]?\d+)?/
       JSON_TOKENS = /\A(?:#{JSON_STRING}|#{JSON_NUMBER}|true|false|null|[{}\[\],: \r\n\t]++)*+\z/
