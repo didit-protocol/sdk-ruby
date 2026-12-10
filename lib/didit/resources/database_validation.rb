@@ -100,8 +100,9 @@ module Didit
       #   which match the native-script name).
       # @param date_of_birth [Date, String] Date of birth, `YYYY-MM-DD`. Required by many services.
       # @param personal_number [String] Government-issued unique personal identifier. Used by: CHL (RUT), COL
-      #   (Cédula), CRI, DOM, ECU, ESP (DNI/NIE), MEX (CURP), PAN (Cédula), PER (DNI), URY. Consider
-      #   `identification_number` instead.
+      #   (Cédula), CRI (after surrounding spaces are trimmed: a 9-digit cédula written `123456789`, `1-2345-6789` or `1
+      #   2345 6789`, or an 11-12 digit DIMEX; any other spelling is refused with `400` before a lookup), DOM, ECU, ESP
+      #   (DNI/NIE), MEX (CURP), PAN (Cédula), PER (DNI), URY. Consider `identification_number` instead.
       # @param tax_number [String] Tax identification number. Used by: BRA (CPF, 11 digits). Consider
       #   `identification_number` instead.
       # @param document_number [String] Document number. Used by: ARG (DNI), BOL (CI), GTM (DPI), HND (DNI), PRY (CI),
