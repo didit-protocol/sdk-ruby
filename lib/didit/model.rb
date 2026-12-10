@@ -67,6 +67,20 @@ module Didit
         coerce_value(value, type, own: true)
       end
 
+      # Copies a model's snapshotted field cache so existing edits survive dup/clone
+      # while mutable containers remain independent of the source model.
+      #
+      # @api private
+      def copy_cache(snapshot, source, target)
+        return nil unless snapshot
+
+        # @type var seen: Hash[untyped, untyped]
+        seen = {}
+        seen.compare_by_identity
+        seen[source] = target
+        snapshot.transform_values { |value| copy_cached_value(value, seen) }
+      end
+
       private
 
       def coerce_value(value, type, own:)
@@ -131,6 +145,34 @@ module Didit
         Date.iso8601(value)
       rescue ArgumentError
         value
+      end
+
+      def copy_cached_value(value, seen)
+        return seen[value] if seen.key?(value)
+
+        case value
+        when Array then copy_cached_array(value, seen)
+        when Hash then copy_cached_hash(value, seen)
+        when Model then seen[value] = value.frozen? ? value.clone(freeze: true) : value.dup
+        when String then value.frozen? ? value : value.dup
+        else value
+        end
+      end
+
+      def copy_cached_array(value, seen)
+        # @type var copy: Array[untyped]
+        copy = []
+        seen[value] = copy
+        value.each { |item| copy << copy_cached_value(item, seen) }
+        value.frozen? ? copy.freeze : copy
+      end
+
+      def copy_cached_hash(value, seen)
+        # @type var copy: Hash[untyped, untyped]
+        copy = {}
+        seen[value] = copy
+        value.each { |key, item| copy[copy_cached_value(key, seen)] = copy_cached_value(item, seen) }
+        value.frozen? ? copy.freeze : copy
       end
     end
 
@@ -222,11 +264,16 @@ module Didit
       @data
     end
 
+    # @api private
+    def cache_snapshot
+      cache_lock.synchronize { @cache&.dup }
+    end
+
     private
 
     def initialize_copy(other)
       super
-      @cache = nil
+      @cache = Model.copy_cache(other.cache_snapshot, other, self)
     end
 
     def cache_lock
@@ -239,8 +286,6 @@ module Didit
 
       wire, type = self.class.fields.fetch(name)
       value = Model.coerce(@data[wire], type)
-      return value if frozen?
-
       store_cached_field(name, value)
     end
 
@@ -253,12 +298,14 @@ module Didit
 
     def store_cached_field(name, value)
       cache_lock.synchronize do
+        cache = @cache
+        if cache
+          existing = cache.fetch(name, CACHE_MISS)
+          next existing unless existing.equal?(CACHE_MISS)
+        end
         next value if frozen?
 
-        cache = (@cache ||= {}) # : Hash[Symbol, untyped]
-        existing = cache.fetch(name, CACHE_MISS)
-        next existing unless existing.equal?(CACHE_MISS)
-
+        cache ||= (@cache = {}) # : Hash[Symbol, untyped]
         cache[name] = value unless cache.frozen?
         value
       end

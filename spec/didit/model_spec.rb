@@ -192,8 +192,8 @@ RSpec.describe Didit::Model do
       define_method(:initialize) do |raw = {}|
         if (gate = Thread.current[:didit_gate])
           Thread.current[:didit_gate] = nil
-          gate[0] << true
-          gate[1].pop
+          gate[0].call
+          gate[1].call
         end
         super(raw)
       end
@@ -208,61 +208,203 @@ RSpec.describe Didit::Model do
     expect(instance.addresses.map(&:city)).to eq(%w[Paris Lyon])
   end
 
-  it "does not share a mutable cache across dup or frozen clone" do
-    first = model.tags
-    copied = model.dup
-    frozen_copy = model.clone(freeze: true)
-    first << "c"
+  it "returns the winning cached entry when another thread caches, edits, and freezes during coercion" do
+    started = Queue.new
+    resume = Queue.new
+    gated = true
+    slow_item = Class.new(described_class) do
+      field :city, "city", :string
+      define_method(:initialize) do |raw = {}|
+        if gated
+          gated = false
+          started << true
+          resume.pop
+        end
+        super(raw)
+      end
+    end
+    concurrent_class = Class.new(described_class) { field :addresses, "addresses", [:array, slow_item] }
+    instance = concurrent_class.new("addresses" => [{ "city" => "Paris" }])
 
-    expect(copied.tags).to eq(%w[a b])
+    reader = Thread.new { instance.addresses }
+    started.pop
+    winner = instance.addresses
+    winner << slow_item.new("city" => "Lyon")
+    instance.freeze
+    resume << true
+    second = reader.value
+
+    expect(instance).to be_frozen
+    expect(second).to equal(winner)
+    expect(second.map(&:city)).to eq(%w[Paris Lyon])
+    expect(instance.addresses).to equal(winner)
+  end
+
+  it "returns the coerced value without caching when frozen during coercion with no winning entry" do
+    started = Queue.new
+    resume = Queue.new
+    slow_item = Class.new(described_class) do
+      field :city, "city", :string
+      define_method(:initialize) do |raw = {}|
+        if Thread.current[:didit_freeze_gate]
+          Thread.current[:didit_freeze_gate] = nil
+          started << true
+          resume.pop
+        end
+        super(raw)
+      end
+    end
+    concurrent_class = Class.new(described_class) { field :addresses, "addresses", [:array, slow_item] }
+    instance = concurrent_class.new("addresses" => [{ "city" => "Paris" }])
+
+    reader = Thread.new do
+      Thread.current[:didit_freeze_gate] = true
+      instance.addresses
+    end
+    started.pop
+    instance.freeze
+    resume << true
+    result = reader.value
+
+    expect(result.map(&:city)).to eq(["Paris"])
+    expect(instance.addresses).not_to equal(result)
+  end
+
+  it "preserves existing field edits across dup and clone while keeping containers independent" do
+    first = model.tags
+    first << "before"
+    copied = model.dup
+    cloned = model.clone
+    frozen_copy = model.clone(freeze: true)
+    first << "after"
+    copied.tags << "copy_only"
+
+    expect(copied.tags).to eq(%w[a b before copy_only])
     expect(copied.tags).not_to equal(first)
-    expect(frozen_copy.tags).to eq(%w[a b])
+    expect(cloned.tags).to eq(%w[a b before])
+    expect(cloned.tags).not_to equal(first)
+    expect(frozen_copy.tags).to eq(%w[a b before])
+    expect(frozen_copy.tags).not_to equal(first)
+    expect(frozen_copy).to be_frozen
+  end
+
+  it "preserves nested map and model edits across dup and frozen-source clone independently" do
+    nested_class = Class.new(described_class) { field :tags, "tags", %i[array string] }
+    parent_class = Class.new(described_class) do
+      field :by_id, "by_id", [:map, nested_class]
+      field :child, "child", nested_class
+    end
+    parent = parent_class.new("by_id" => { "x" => { "tags" => ["m"] } }, "child" => { "tags" => ["n"] })
+    parent.by_id["x"].tags << "m_before"
+    parent.by_id["y"] = nested_class.new("tags" => ["p"])
+    parent.child.tags << "n_before"
+    parent.freeze
+
+    copied = parent.dup
+    cloned = parent.clone
+    parent.by_id["x"].tags << "m_after"
+    parent.by_id["z"] = nested_class.new("tags" => ["q"])
+    parent.child.tags << "n_after"
+
+    expect(copied.by_id.keys).to eq(%w[x y])
+    expect(copied.by_id["x"].tags).to eq(%w[m m_before])
+    expect(copied.child.tags).to eq(%w[n n_before])
+    expect(cloned).to be_frozen
+    expect(cloned.by_id["x"].tags).to eq(%w[m m_before])
+    expect(cloned.child.tags).to eq(%w[n n_before])
+  end
+
+  def new_signal
+    [Mutex.new, ConditionVariable.new, false]
+  end
+
+  def fire_signal(signal)
+    mutex, cond = signal
+    mutex.synchronize do
+      signal[2] = true
+      cond.broadcast
+    end
+  end
+
+  def await_signal(signal, message, timeout: 5.0)
+    mutex, cond = signal
+    deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) + timeout
+    mutex.synchronize do
+      until signal[2]
+        remaining = deadline - Process.clock_gettime(Process::CLOCK_MONOTONIC)
+        raise message if remaining <= 0
+
+        cond.wait(mutex, remaining)
+      end
+    end
   end
 
   def spawn_gated_reader(instance)
-    ready = Queue.new
-    go = Queue.new
+    ready = new_signal
+    go = new_signal
     thread = Thread.new do
-      Thread.current[:didit_gate] = [ready, go]
+      Thread.current[:didit_gate] = [
+        -> { fire_signal(ready) },
+        -> { await_signal(go, "timed out waiting at coercion gate") }
+      ]
       instance.addresses
     end
-    ready.pop
+    await_signal(ready, "reader did not reach coercion gate")
     [thread, go]
   end
 
-  def pause_before_cache_store(thread, at_store, resume_store)
-    model_path = described_class.instance_method(:initialize).source_location.first
-    TracePoint.new(:c_call) do |trace|
-      next unless Thread.current.equal?(thread) && trace.path == model_path &&
-                  trace.defined_class == Hash && trace.method_id == :[]=
+  def store_entry_event?(trace)
+    (trace.defined_class == Thread::Mutex && trace.method_id == :synchronize) ||
+      (trace.defined_class == Hash && trace.method_id == :[]=)
+  end
 
-      trace.disable
-      at_store << true
-      resume_store.pop
+  def pause_on_cache_race(thread_a, thread_b, signals)
+    model_path = described_class.instance_method(:initialize).source_location.first
+    a_paused = false
+    b_reached = false
+    TracePoint.new(:c_call) do |trace|
+      next unless trace.path == model_path
+
+      if !a_paused && Thread.current.equal?(thread_a) &&
+         trace.defined_class == Hash && trace.method_id == :[]=
+        a_paused = true
+        fire_signal(signals[:a_at_store])
+        await_signal(signals[:resume_a], "timed out waiting to resume first reader")
+      elsif !b_reached && Thread.current.equal?(thread_b) && store_entry_event?(trace)
+        b_reached = true
+        trace.disable
+        fire_signal(signals[:b_at_store])
+      end
     end
   end
 
   def race_cache_store(instance)
     thread_a, a_go = spawn_gated_reader(instance)
     thread_b, b_go = spawn_gated_reader(instance)
-    at_store = Queue.new
-    resume_store = Queue.new
-    trace = pause_before_cache_store(thread_a, at_store, resume_store)
+    signals = { a_at_store: new_signal, b_at_store: new_signal, resume_a: new_signal }
+    trace = pause_on_cache_race(thread_a, thread_b, signals)
     trace.enable
-    a_go << true
-    at_store.pop
-    b_go << true
+    fire_signal(a_go)
+    await_signal(signals[:a_at_store], "first reader did not reach cache store")
+    fire_signal(b_go)
+    await_signal(signals[:b_at_store], "second reader did not reach cache store")
     wait_for_blocked_or_done(thread_b)
-    resume_store << true
+    fire_signal(signals[:resume_a])
     [thread_a.value, thread_b.value]
   ensure
     trace&.disable
+    [a_go, b_go, signals&.fetch(:resume_a, nil)].each { |sig| fire_signal(sig) if sig }
   end
 
-  def wait_for_blocked_or_done(thread)
-    deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) + 0.1
-    Thread.pass while thread.alive? && thread.status != "sleep" &&
-                      Process.clock_gettime(Process::CLOCK_MONOTONIC) < deadline
+  def wait_for_blocked_or_done(thread, timeout: 5.0)
+    deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) + timeout
+    while thread.alive? && thread.status != "sleep"
+      if Process.clock_gettime(Process::CLOCK_MONOTONIC) >= deadline
+        raise "second reader did not block on cache lock or finish"
+      end
+
+      Thread.pass
+    end
   end
 
   it "inherits fields from parent classes" do

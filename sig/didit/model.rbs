@@ -13,6 +13,7 @@ module Didit
     def self.from_json: (untyped value) -> untyped
     def self.coerce: (untyped value, Didit::type_spec? type) -> untyped
     def self.coerce_owned: (untyped value, Didit::type_spec? type) -> untyped
+    def self.copy_cache: (Hash[Symbol, untyped]? snapshot, Model source, Model target) -> Hash[Symbol, untyped]?
     def self.symbolize: (untyped value) -> untyped
     def self.fields_of: (singleton(Model) klass) -> Hash[Symbol, [String, Didit::type_spec]]
 
@@ -24,6 +25,9 @@ module Didit
     def self.coerce_model: (untyped value, untyped type, ?own: bool) -> untyped
     def self.parse_time: (untyped value) -> untyped
     def self.parse_date: (untyped value) -> untyped
+    def self.copy_cached_value: (untyped value, Hash[untyped, untyped] seen) -> untyped
+    def self.copy_cached_array: (Array[untyped] value, Hash[untyped, untyped] seen) -> Array[untyped]
+    def self.copy_cached_hash: (Hash[untyped, untyped] value, Hash[untyped, untyped] seen) -> Hash[untyped, untyped]
 
     public
 
@@ -41,6 +45,7 @@ module Didit
     def freeze: () -> self
 
     def raw_data: () -> Hash[String, untyped]
+    def cache_snapshot: () -> Hash[Symbol, untyped]?
 
     private
 

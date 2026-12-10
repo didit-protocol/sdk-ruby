@@ -171,7 +171,8 @@ module DiditCodegen
       object_id private_methods protected_methods public_method public_methods public_send
       remove_instance_variable respond_to? send singleton_class singleton_method singleton_methods
       tap then to_enum to_s yield_self
-      [] key? to_h to_json deconstruct_keys deconstruct raw_data read_field initialize
+      [] key? to_h to_json deconstruct_keys deconstruct raw_data cache_snapshot
+      read_field read_cached_field store_cached_field cache_lock initialize initialize_copy
     ].freeze
 
     attr_reader :registry
