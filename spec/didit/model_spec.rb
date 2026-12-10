@@ -219,44 +219,50 @@ RSpec.describe Didit::Model do
     expect(frozen_copy.tags).to eq(%w[a b])
   end
 
-  def race_cache_store(instance)
-    model_path = described_class.instance_method(:initialize).source_location.first
-    a_ready = Queue.new
-    b_ready = Queue.new
-    a_go = Queue.new
-    b_go = Queue.new
-    at_store = Queue.new
-    resume_store = Queue.new
-    thread_a = Thread.new do
-      Thread.current[:didit_gate] = [a_ready, a_go]
+  def spawn_gated_reader(instance)
+    ready = Queue.new
+    go = Queue.new
+    thread = Thread.new do
+      Thread.current[:didit_gate] = [ready, go]
       instance.addresses
     end
-    thread_b = Thread.new do
-      Thread.current[:didit_gate] = [b_ready, b_go]
-      instance.addresses
-    end
-    a_ready.pop
-    b_ready.pop
+    ready.pop
+    [thread, go]
+  end
 
-    tp = TracePoint.new(:c_call) do |trace|
-      next unless Thread.current.equal?(thread_a) && trace.path == model_path &&
+  def pause_before_cache_store(thread, at_store, resume_store)
+    model_path = described_class.instance_method(:initialize).source_location.first
+    TracePoint.new(:c_call) do |trace|
+      next unless Thread.current.equal?(thread) && trace.path == model_path &&
                   trace.defined_class == Hash && trace.method_id == :[]=
 
       trace.disable
       at_store << true
       resume_store.pop
     end
-    tp.enable
+  end
+
+  def race_cache_store(instance)
+    thread_a, a_go = spawn_gated_reader(instance)
+    thread_b, b_go = spawn_gated_reader(instance)
+    at_store = Queue.new
+    resume_store = Queue.new
+    trace = pause_before_cache_store(thread_a, at_store, resume_store)
+    trace.enable
     a_go << true
     at_store.pop
     b_go << true
-    deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) + 0.1
-    Thread.pass while thread_b.alive? && thread_b.status != "sleep" &&
-                      Process.clock_gettime(Process::CLOCK_MONOTONIC) < deadline
+    wait_for_blocked_or_done(thread_b)
     resume_store << true
     [thread_a.value, thread_b.value]
   ensure
-    tp&.disable
+    trace&.disable
+  end
+
+  def wait_for_blocked_or_done(thread)
+    deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) + 0.1
+    Thread.pass while thread.alive? && thread.status != "sleep" &&
+                      Process.clock_gettime(Process::CLOCK_MONOTONIC) < deadline
   end
 
   it "inherits fields from parent classes" do

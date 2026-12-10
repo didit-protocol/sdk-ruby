@@ -127,8 +127,11 @@ RSpec.describe Didit::Internal::Request do
 
       expect { fetch_decision }.to raise_error(Didit::APIConnectionError) do |error|
         expect(error.class).to eq(Didit::APIConnectionError)
-        expect(error.message).to include("broken \xff near [redacted] and [redacted]".b.force_encoding(Encoding::UTF_8))
-        expect(error.message).not_to include(ApiHelpers::TEST_API_KEY, ApiHelpers::TEST_ACCOUNT_TOKEN)
+        expect(error.message).to eq(
+          "Connection error (GET #{url}): IOError: broken \xff near [redacted] and [redacted]"
+            .b.force_encoding(Encoding::UTF_8)
+        )
+        expect(error.message.b).not_to include(ApiHelpers::TEST_API_KEY.b, ApiHelpers::TEST_ACCOUNT_TOKEN.b)
       end
 
       binary_msg = "broken \xff near #{ApiHelpers::TEST_API_KEY}".b
@@ -136,8 +139,8 @@ RSpec.describe Didit::Internal::Request do
 
       expect { fetch_decision }.to raise_error(Didit::APIConnectionError) do |error|
         expect(error.class).to eq(Didit::APIConnectionError)
-        expect(error.message).to include("broken \xff near [redacted]".b)
-        expect(error.message).not_to include(ApiHelpers::TEST_API_KEY)
+        expect(error.message).to eq("Connection error (GET #{url}): IOError: broken \xff near [redacted]".b)
+        expect(error.message.b).not_to include(ApiHelpers::TEST_API_KEY.b)
       end
     end
   end

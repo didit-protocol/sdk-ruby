@@ -109,8 +109,10 @@ module Didit
             if last && start < last[1]
               last[1] = finish if finish > last[1]
             else
-              last = [start, finish]
-              spans << last
+              # @type var span: [Integer, Integer]
+              span = [start, finish]
+              last = span
+              spans << span
             end
             pos = start + 1
           end
