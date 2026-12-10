@@ -39,9 +39,13 @@ module Didit
       VALUES = [DECLINE, NO_ACTION].freeze
     end
 
-    # What a `partial_match` does to `database_validation.status`. Defaults to `NO_ACTION` (status stays `Approved`,
-    # with a warning). When the registry confirmed the identification number but returned a different name,
-    # `NO_ACTION` answers `In Review` instead of `Approved`; `DECLINE` still declines.
+    # What a `partial_match` does to `database_validation.status`. Defaults to `NO_ACTION` (the partial-match warning
+    # does not change the status). When the partial-match warning carries a name mismatch from a registry that returns
+    # the holder's own name (`per_dni` or `bra_cpf` confirmed the identification number but returned a different
+    # name), `NO_ACTION` sends it to review instead; otherwise `NO_ACTION` records the warning without changing the
+    # status. A name so different that the aggregate `match_type` is `no_match` raises the no-match warning instead,
+    # which follows `no_match_action`. The final status still follows every other warning in the response (an
+    # inconclusive or unavailable service can send it to `In Review`). `DECLINE` still declines.
     module DatabaseValidationValidateParamsPartialMatchAction
       DECLINE = "DECLINE"
       NO_ACTION = "NO_ACTION"
@@ -78,8 +82,10 @@ module Didit
     # action is `DECLINE`, even on a `full_match`. Otherwise `In Review` when a check could not be performed - for
     # example the only selected service came back `REGISTRY_UNAVAILABLE` or `INCONCLUSIVE`, or a service whose
     # `INCONCLUSIVE` must not be approved silently (South Africa vehicle ownership, for example) is inconclusive while
-    # another service matched - or when the registry confirmed the identification number but returned a different
-    # name. `Approved` otherwise, including a request in which no service compared a field and no warning applies (an
+    # another service matched - or when the partial-match warning carries a name mismatch from a registry that returns
+    # the holder's own name (`per_dni` or `bra_cpf` confirmed the identification number but returned a different name;
+    # when the aggregate `match_type` is `no_match`, the no-match warning and `no_match_action` apply instead).
+    # `Approved` otherwise, including a request in which no service compared a field and no warning applies (an
     # outcome-only screening with no hit) and a lone `DOCUMENT_NOT_FOUND` sent with `no_match_action: NO_ACTION`. A
     # request that selected several services can be `Approved` on one service's match while another was unavailable,
     # so check `warnings`, `errors` and each `outcome_code` too.
