@@ -132,7 +132,6 @@ RSpec.describe Didit::Internal::Transport do
   end
 
   it "applies every SDK timeout to a newly created http_client session even when read_timeout already matches" do
-    server = serve { { body: decision } }
     created = []
     factory = lambda do |uri|
       http = Net::HTTP.new(uri.host, uri.port)
@@ -140,13 +139,17 @@ RSpec.describe Didit::Internal::Transport do
       http.max_retries = 0
       http.open_timeout = 999
       http.write_timeout = 888
+      http.ssl_timeout = 777
+      allow(http).to receive(:start).and_raise(Net::OpenTimeout)
       created << http
       http
     end
-    client = client_for(server, timeout: 12.0, http_client: factory)
-    client.sessions.retrieve_decision("s-1")
+    client = Didit::Client.new(api_key: "local-key", timeout: 12.0, max_retries: 0, http_client: factory)
+    expect { client.sessions.retrieve_decision("s-1") }.to raise_error(Didit::APITimeoutError)
     http = created.first
-    expect([http.open_timeout, http.read_timeout, http.write_timeout, http.max_retries]).to eq([12.0, 12.0, 12.0, 0])
+    expect(http).to have_received(:start).once
+    expect([http.open_timeout, http.read_timeout, http.write_timeout, http.ssl_timeout, http.max_retries])
+      .to eq([12.0, 12.0, 12.0, 12.0, 0])
   end
 
   it "refuses an http_client that does not return Net::HTTP" do
