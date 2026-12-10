@@ -85,6 +85,98 @@ RSpec.describe Didit::Internal::Errors do
     end
   end
 
+  it "redacts both the token and normalized header for Authorization overrides with leading whitespace" do
+    override_token = "tok_padded_override_789"
+    normalized = "Bearer #{override_token}"
+    padded = "  \t #{normalized}  "
+    expect(Didit::Internal::Headers.authorization_credential(padded)).to eq(override_token)
+
+    [
+      [normalized, override_token],
+      [override_token, normalized]
+    ].each do |body_echo, request_id_echo|
+      stub_api(
+        status: 401,
+        body: %({"detail":"rejected #{body_echo}"}),
+        headers: { "X-Request-Id" => "rid-#{request_id_echo}" }
+      )
+      call = lambda do
+        generated_test_client.sessions.retrieve_decision(
+          "s-1", request_options: { extra_headers: { "Authorization" => padded } }
+        )
+      end
+      expect(&call).to raise_error(Didit::AuthenticationError) do |error|
+        expect(error.message).not_to include(override_token, normalized)
+        expect(error.body).to eq({ "detail" => "rejected [redacted]" })
+        expect(error.request_id).to eq("rid-[redacted]")
+        expect(error.headers["x-request-id"]).to eq("rid-[redacted]")
+      end
+    end
+  end
+
+  it "preserves and redacts mutable credential overrides mutated before with_raw_response#parse" do
+    override_key = +"sk_mutable_override_123"
+    override_auth = +"  Bearer tok_mutable_override_456  "
+    calls = stub_api(
+      status: 200,
+      content_type: "text/html; leak=sk_mutable_override_123",
+      body: "<html>sk_mutable_override_123 Bearer tok_mutable_override_456 tok_mutable_override_456</html>",
+      headers: { "X-Request-Id" => "rid-sk_mutable_override_123-tok_mutable_override_456" }
+    )
+    raw = generated_test_client.with_raw_response.sessions.retrieve_decision(
+      "s-1", request_options: { extra_headers: { "x-api-key" => override_key, "Authorization" => override_auth } }
+    )
+    expect(header(calls.requests.first, "x-api-key")).to eq("sk_mutable_override_123")
+    expect(header(calls.requests.first, "Authorization")).to eq("Bearer tok_mutable_override_456")
+
+    override_key.replace("decoy-key")
+    override_auth.replace("Bearer decoy-token")
+
+    expect { raw.parse }.to raise_error(Didit::APIResponseValidationError) do |error|
+      expect(error.body).to eq("<html>[redacted] [redacted] [redacted]</html>")
+      expect(error.request_id).to eq("rid-[redacted]-[redacted]")
+      expect(error.headers["content-type"]).to eq("text/html; leak=[redacted]")
+      expect(error.message).not_to include("sk_mutable_override_123", "tok_mutable_override_456")
+    end
+  end
+
+  it "preserves and redacts mutable default_headers credentials mutated after client construction" do
+    default_auth = +"  Bearer tok_default_mutable_789  "
+    client = generated_test_client(default_headers: { "Authorization" => default_auth })
+    default_auth.replace("Bearer decoy-default")
+
+    calls = stub_api(
+      status: 401,
+      body: '{"detail":"bad Bearer tok_default_mutable_789 tok_default_mutable_789"}',
+      headers: { "X-Request-Id" => "rid-tok_default_mutable_789" }
+    )
+    expect { client.sessions.retrieve_decision("s-1") }.to raise_error(Didit::AuthenticationError) do |error|
+      expect(header(calls.requests.first, "Authorization")).to eq("Bearer tok_default_mutable_789")
+      expect(error.body).to eq({ "detail" => "bad [redacted] [redacted]" })
+      expect(error.request_id).to eq("rid-[redacted]")
+    end
+  end
+
+  it "redacts longer credentials before shorter configured prefixes without leaking suffixes" do
+    client = Didit::Client.new(api_key: "sk_prefix", account_token: "tok_prefix", max_retries: 0)
+    stub_api(
+      status: 401,
+      body: '{"detail":"bad sk_prefix_override_suffix Bearer tok_prefix_override_suffix tok_prefix_override_suffix"}',
+      headers: { "X-Request-Id" => "rid-sk_prefix_override_suffix-tok_prefix_override_suffix" }
+    )
+    extra = {
+      "x-api-key" => "sk_prefix_override_suffix",
+      "Authorization" => "  Bearer tok_prefix_override_suffix  "
+    }
+    call = -> { client.sessions.retrieve_decision("s-1", request_options: { extra_headers: extra }) }
+    expect(&call).to raise_error(Didit::AuthenticationError) do |error|
+      expect(error.body).to eq({ "detail" => "bad [redacted] [redacted] [redacted]" })
+      expect(error.request_id).to eq("rid-[redacted]-[redacted]")
+      expect(error.message).not_to include("override_suffix", "sk_prefix", "tok_prefix")
+    end
+    expect(Didit::Internal::Util.redact("bad act_secret_tail", %w[act act_secret_tail])).to eq("bad [redacted]")
+  end
+
   it "raises APIResponseValidationError for a 2xx that is not JSON" do
     expect { call_with(status: 200, body: "<html>#{ApiHelpers::TEST_API_KEY}</html>", content_type: "text/html") }
       .to raise_error(Didit::APIResponseValidationError,

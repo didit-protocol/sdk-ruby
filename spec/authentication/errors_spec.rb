@@ -58,6 +58,12 @@ module AuthenticationHelper
         expect(text).not_to include(CODE)
         expect(text).not_to include(CODE_VERIFIER)
       end
+
+      prefixed_verifier = "#{CODE}_verifier_suffix"
+      issuer.reply(:post, "/token/", 400, { "detail" => "#{prefixed_verifier} / #{CODE}" })
+      error = error_of { auth.exchange_code(CODE, code_verifier: prefixed_verifier, redirect_uri: REDIRECT_URI) }
+      expect(error.body).to eq("detail" => "[redacted] / [redacted]")
+      expect(error.message).not_to include("verifier_suffix")
     end
 
     it "redacts the access token from a step-up error" do

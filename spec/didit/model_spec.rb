@@ -114,6 +114,76 @@ RSpec.describe Didit::Model do
     expect(frozen_model.score).to eq(87.0)
     expect(frozen_model.address.city).to eq("Madrid")
     expect(frozen_model.deconstruct_keys(%i[name score])).to eq({ name: "Ada", score: 87.0 })
+
+    partially_cached = model_class.new(data)
+    expect(partially_cached.name).to eq("Ada")
+    partially_cached.freeze
+    expect(partially_cached.name).to eq("Ada")
+    expect(partially_cached.score).to eq(87.0)
+  end
+
+  it "keeps cache entries created while another field is coercing" do
+    started = Queue.new
+    resume = Queue.new
+    slow_address = Class.new(described_class) do
+      field :city, "city", :string
+
+      define_method(:initialize) do |raw = {}|
+        started << true
+        resume.pop
+        super(raw)
+      end
+    end
+    concurrent_class = Class.new(described_class) do
+      field :address, "address", slow_address
+      field :tags, "tags", %i[array string]
+    end
+    instance = concurrent_class.new("address" => { "city" => "Madrid" }, "tags" => %w[a b])
+
+    reader = Thread.new { instance.address }
+    started.pop
+    tags = instance.tags
+    tags << "c"
+    resume << true
+    address = reader.value
+
+    expect(address.city).to eq("Madrid")
+    expect(instance.tags).to equal(tags)
+    expect(instance.tags).to eq(%w[a b c])
+    expect(instance.address).to equal(address)
+  end
+
+  it "keeps the winning cached entry when two threads coerce the same field concurrently" do
+    started = Queue.new
+    resume = Queue.new
+    gated = true
+    slow_item = Class.new(described_class) do
+      field :city, "city", :string
+
+      define_method(:initialize) do |raw = {}|
+        if gated
+          gated = false
+          started << true
+          resume.pop
+        end
+        super(raw)
+      end
+    end
+    concurrent_class = Class.new(described_class) do
+      field :addresses, "addresses", [:array, slow_item]
+    end
+    instance = concurrent_class.new("addresses" => [{ "city" => "Paris" }])
+
+    reader = Thread.new { instance.addresses }
+    started.pop
+    first = instance.addresses
+    first << slow_item.new("city" => "Lyon")
+    resume << true
+    second = reader.value
+
+    expect(second).to equal(first)
+    expect(instance.addresses).to equal(first)
+    expect(instance.addresses.map(&:city)).to eq(%w[Paris Lyon])
   end
 
   it "inherits fields from parent classes" do
