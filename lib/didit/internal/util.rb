@@ -47,9 +47,11 @@ module Didit
         ordered = secrets.uniq.sort_by { |secret| -secret.length }
         return ordered.fetch(0) if ordered.size == 1
 
-        Regexp.union(ordered)
-      rescue ArgumentError
-        ordered
+        begin
+          Regexp.union(ordered)
+        rescue ArgumentError
+          ordered
+        end
       end
 
       # Redacts a parsed JSON value structurally: every string (object key or value) that contains a secret
