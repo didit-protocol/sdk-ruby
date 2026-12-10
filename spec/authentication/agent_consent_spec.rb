@@ -343,6 +343,20 @@ module AuthenticationHelper # rubocop:disable Metrics/ModuleLength
           expect(error.headers.to_s.downcase).not_to include("credentialstring")
         end
 
+        it "drops a malformed header name carrying a non-ASCII uppercase secret" do
+          credential = "SECRET-\u00C9-0123456789"
+          malformed_name = "X-\xff-#{credential}".b
+          issuer.route(:post, "/agents/consent/") do
+            { status: 400, body: '{"error":"invalid_grant"}',
+              headers: { "Content-Type" => "application/json", malformed_name => "v", "X-Keep" => "fine" } }
+          end
+          error = submit_with({ "id" => credential })
+
+          expect(error.headers["x-keep"]).to eq("fine")
+          expect(error.headers.keys).to contain_exactly("content-type", "x-keep")
+          expect(error.headers.to_s.b).not_to include(credential.b)
+        end
+
         it "gives a fixed-message error when a nested serializer raises" do
           extension = Object.new
           extension.define_singleton_method(:to_json) { |*| raise "credential-string-0123456789 #{agent_challenge}" }

@@ -260,6 +260,27 @@ RSpec.describe Didit::Internal::Errors do
     expect(sanitized.headers).to eq({ "x-note" => "ok \xff".b })
   end
 
+  it "drops malformed header names before comparing consent secrets, including non-ASCII uppercase secrets" do
+    secret = "SECRET-\u00C9-0123456789"
+    malformed_utf8 = "x-\xff-#{secret}".b.force_encoding(Encoding::UTF_8)
+    malformed_binary = "x-\xff-#{secret}".b
+    raw_response = Didit::Internal::Transport::Response.new(
+      status: 400,
+      headers: {
+        malformed_utf8 => "drop1",
+        malformed_binary => "drop2",
+        "x-#{secret}" => "drop3",
+        "bad name" => "drop4",
+        "" => "drop5",
+        "x-keep" => "ok"
+      },
+      body: '{"error":"invalid_grant"}'
+    )
+
+    sanitized = described_class.sanitized_response(raw_response, [secret])
+    expect(sanitized.headers).to eq({ "x-keep" => "ok" })
+  end
+
   it "has connection errors that carry the method and URL without the query" do
     error = Didit::APIConnectionError.new(http_method: "GET", url: "https://x/y")
     expect(error.message).to eq("Connection error.")

@@ -209,6 +209,32 @@ RSpec.describe DiditCodegen::Generator do
       expect(index).to include('autoload :Address, "didit/types/components"')
       expect(index).to include('autoload :ThingsCreateResponse, "didit/types/things"')
     end
+
+    it "reserves Didit::Model cache and copy helper names as suffixed readers" do
+      require_relative "../../lib/didit/model"
+      reserved = %w[cache_lock read_cached_field store_cached_field cache_snapshot initialize_copy]
+      schemas["ReservedProps"] = {
+        "type" => "object",
+        "properties" => reserved.to_h { |name| [name, { "type" => "string" }] }
+      }
+      paths["/v3/reserved/"] = {
+        "get" => operation("Reserved", naming("things", "reserved"), "responses" => {
+                             "200" => { "description" => "ok", "content" => { "application/json" => {
+                               "schema" => { "$ref" => "#/components/schemas/ReservedProps" }
+                             } } }
+                           })
+      }
+      generated = build(dir).files
+      components = generated.fetch("lib/didit/types/components.rb")
+      rbs = generated.fetch("sig/didit/types/components.rbs")
+      reserved.each do |name|
+        expect(components).to include(%(field :#{name}_, "#{name}", :string))
+        expect(rbs).to include("def #{name}_: () -> String?")
+      end
+
+      model_methods = (Didit::Model.instance_methods(false) + Didit::Model.private_instance_methods(false)).map(&:to_s)
+      expect(model_methods - DiditCodegen::TypeBuilder::MODEL_METHODS).to eq([])
+    end
   end
 
   describe "a component that is an operation's whole request body (docs/DESIGN.md section 5.1)" do
