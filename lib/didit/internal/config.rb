@@ -31,7 +31,7 @@ module Didit
         @default_headers = check_headers(options[:default_headers] || {})
         @logger = options[:logger]
         @http_client = check_http_client(options[:http_client])
-        @redact = [@api_key, @account_token].compact.freeze
+        @redact = [@api_key, @account_token].compact.uniq.sort_by { |secret| -secret.length }.freeze
         freeze
       end
 
@@ -88,7 +88,7 @@ module Didit
       def check_headers(headers)
         raise ConfigurationError, "default_headers must be a Hash." unless headers.is_a?(Hash)
 
-        headers.to_h { |k, v| [k.to_s, v&.to_s] }.freeze
+        headers.to_h { |k, v| [Headers.snapshot(k), v.nil? ? nil : Headers.snapshot(v)] }.freeze
       end
 
       def check_http_client(value)
