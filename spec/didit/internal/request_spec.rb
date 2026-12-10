@@ -119,6 +119,30 @@ RSpec.describe Didit::Internal::Request do
         expect(error.message).to include("[redacted]")
       end
     end
+
+    it "preserves APIConnectionError when diagnostic text has invalid UTF-8 bytes" do
+      invalid_utf8 = "broken \xff near #{ApiHelpers::TEST_API_KEY} and #{ApiHelpers::TEST_ACCOUNT_TOKEN}"
+                     .b.force_encoding(Encoding::UTF_8)
+      stub_request(:get, url).to_raise(IOError.new(invalid_utf8))
+
+      expect { fetch_decision }.to raise_error(Didit::APIConnectionError) do |error|
+        expect(error.class).to eq(Didit::APIConnectionError)
+        expect(error.message).to eq(
+          "Connection error (GET #{url}): IOError: broken \xff near [redacted] and [redacted]"
+            .b.force_encoding(Encoding::UTF_8)
+        )
+        expect(error.message.b).not_to include(ApiHelpers::TEST_API_KEY.b, ApiHelpers::TEST_ACCOUNT_TOKEN.b)
+      end
+
+      binary_msg = "broken \xff near #{ApiHelpers::TEST_API_KEY}".b
+      stub_request(:get, url).to_raise(IOError.new(binary_msg))
+
+      expect { fetch_decision }.to raise_error(Didit::APIConnectionError) do |error|
+        expect(error.class).to eq(Didit::APIConnectionError)
+        expect(error.message).to eq("Connection error (GET #{url}): IOError: broken \xff near [redacted]".b)
+        expect(error.message.b).not_to include(ApiHelpers::TEST_API_KEY.b)
+      end
+    end
   end
 
   describe "delays" do

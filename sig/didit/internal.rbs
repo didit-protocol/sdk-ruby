@@ -6,6 +6,7 @@ module Didit
     module Util
       REQUEST_ID_HEADERS: Array[String]
       REDACTED: String
+      REDACTED_BYTES: String
       USER_AGENT: String
       CLIENT_HEADER: String
 
@@ -13,10 +14,13 @@ module Didit
       def self?.client_header: () -> String
       def self?.request_id: (Hash[String, String] headers) -> String?
       def self?.redact: [T] (T value, Array[String?] secrets) -> T
-      def self?.redact_pattern: (Array[String] secrets) -> (String | Regexp | Array[String])
       def self?.redact_structured: (untyped value, Array[String?] secrets) -> untyped
       def self?.redact_structured_hash: (Hash[untyped, untyped] value, Array[String] secrets) -> Hash[untyped, untyped]
-      def self?.redact_value: (untyped value, String | Regexp | Array[String] pattern) -> untyped
+      def self?.redact_value: (untyped value, Array[String] needles) -> untyped
+      def self?.redact_string: (String value, Array[String] needles) -> String
+      def self?.secret_spans: (String raw, Array[String] needles) -> Array[[Integer, Integer]]
+      def self?.merge_spans: (Array[[Integer, Integer]] spans) -> Array[[Integer, Integer]]
+      def self?.replace_spans: (String raw, Array[[Integer, Integer]] spans, Encoding encoding) -> String
       def self?.origin: (URI::Generic | String uri) -> String
       def self?.display_url: (URI::Generic | String uri) -> String
       def self?.pause: (Float seconds) -> void
@@ -29,6 +33,7 @@ module Didit
 
       def self?.status_error: (status: Integer, headers: Hash[String, String], raw_body: String?, ?redact: Array[String?]) -> APIStatusError
       def self?.sanitized_response: (Transport::Response response, Array[String?] secrets) -> Transport::Response
+      def self?.downcase_bytes: (String text) -> String
       def self?.sanitized_body: (String raw_body, Array[String?] secrets) -> String
       def self?.parse_body: (String? raw_body) -> untyped
       def self?.message_for: (Integer status, untyped body) -> String
@@ -104,6 +109,7 @@ module Didit
       def self?.add_authorization_secrets: (Array[String]? extra, Array[String] base, String value) -> Array[String]?
       def self?.add_secret: (Array[String]? extra, Array[String] base, String secret) -> Array[String]?
       def self?.authorization_credential: (String value) -> String?
+      def self?.strip_bytes: (String value) -> String
       def self?.snapshot: (untyped value) -> String
     end
 

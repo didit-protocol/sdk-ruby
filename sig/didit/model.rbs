@@ -1,5 +1,9 @@
 module Didit
   class Model
+    CACHE_LOCK_STRIPES: Integer
+    CACHE_LOCKS: Array[Thread::Mutex]
+    CACHE_MISS: Object
+
     @data: Hash[String, untyped]
     @cache: Hash[Symbol, untyped]?
     self.@fields: Hash[Symbol, [String, Didit::type_spec]]?
@@ -34,11 +38,16 @@ module Didit
     def hash: () -> Integer
     def inspect: () -> String
     def to_s: () -> String
+    def freeze: () -> self
 
     def raw_data: () -> Hash[String, untyped]
 
     private
 
+    def initialize_copy: (self other) -> void
+    def cache_lock: () -> Thread::Mutex
     def read_field: (Symbol name) -> untyped
+    def read_cached_field: (Symbol name) -> untyped
+    def store_cached_field: (Symbol name, untyped value) -> untyped
   end
 end

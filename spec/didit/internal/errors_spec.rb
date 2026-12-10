@@ -177,6 +177,45 @@ RSpec.describe Didit::Internal::Errors do
     expect(Didit::Internal::Util.redact("bad act_secret_tail", %w[act act_secret_tail])).to eq("bad [redacted]")
   end
 
+  it "redacts the union of overlapping secret spans without leaking suffixes" do
+    client = Didit::Client.new(api_key: "key_overlap_private", max_retries: 0)
+    stub_api(
+      status: 401,
+      body: '{"detail":"bad Bearer key_overlap_private"}',
+      headers: { "X-Request-Id" => "rid-Bearer key_overlap_private" }
+    )
+    extra = { "x-api-key" => "key_overlap_private", "Authorization" => "Bearer key_overlap" }
+    call = -> { client.sessions.retrieve_decision("s-1", request_options: { extra_headers: extra }) }
+    expect(&call).to raise_error(Didit::AuthenticationError) do |error|
+      expect(error.body).to eq({ "detail" => "bad [redacted]" })
+      expect(error.request_id).to eq("rid-[redacted]")
+      expect(error.headers["x-request-id"]).to eq("rid-[redacted]")
+      expect(error.message).not_to include("key_overlap_private", "_private", "key_overlap")
+    end
+
+    expect(Didit::Internal::Util.redact("xabcdey", %w[abc bcd cde])).to eq("x[redacted]y")
+    expect(Didit::Internal::Util.redact("ababa", ["aba"])).to eq("[redacted]")
+    expect(Didit::Internal::Util.redact("foobar", %w[foo bar])).to eq("[redacted][redacted]")
+  end
+
+  it "redacts overlapping spans on non-JSON validation errors too" do
+    client = Didit::Client.new(api_key: "key_overlap_private", max_retries: 0)
+    stub_api(
+      status: 200,
+      content_type: "text/html; leak=Bearer key_overlap_private",
+      body: "<html>Bearer key_overlap_private</html>",
+      headers: { "X-Request-Id" => "rid-Bearer key_overlap_private" }
+    )
+    extra = { "x-api-key" => "key_overlap_private", "Authorization" => "Bearer key_overlap" }
+    call = -> { client.sessions.retrieve_decision("s-1", request_options: { extra_headers: extra }) }
+    expect(&call).to raise_error(Didit::APIResponseValidationError) do |error|
+      expect(error.body).to eq("<html>[redacted]</html>")
+      expect(error.request_id).to eq("rid-[redacted]")
+      expect(error.headers["content-type"]).to eq("text/html; leak=[redacted]")
+      expect(error.message).not_to include("key_overlap_private", "_private", "key_overlap")
+    end
+  end
+
   it "raises APIResponseValidationError for a 2xx that is not JSON" do
     expect { call_with(status: 200, body: "<html>#{ApiHelpers::TEST_API_KEY}</html>", content_type: "text/html") }
       .to raise_error(Didit::APIResponseValidationError,
@@ -200,6 +239,25 @@ RSpec.describe Didit::Internal::Errors do
     expect(Didit::TokenVerificationError.new(:expired, "x").reason).to eq(:expired)
     expect(Didit::WebhookVerificationError::REASONS).to include(:missing_timestamp, :invalid_payload)
     expect(Didit::TokenVerificationError::REASONS).to include(:unknown_key, :invalid_audience)
+  end
+
+  it "redacts invalid UTF-8 headers in status errors and sanitized responses without raising" do
+    bad_header = "rid-\xff-key_one-tok_two".b.force_encoding(Encoding::UTF_8)
+    redacted = described_class.status_error(
+      status: 502,
+      headers: { "x-request-id" => bad_header },
+      raw_body: '{"detail":"bad"}',
+      redact: %w[key_one tok_two]
+    )
+    expect(redacted).to be_a(Didit::InternalServerError)
+    expect(redacted.request_id).to eq("rid-\xff-[redacted]-[redacted]".b.force_encoding(Encoding::UTF_8))
+
+    bad_name = "x-\xff-secret_one".b.force_encoding(Encoding::UTF_8)
+    raw_response = Didit::Internal::Transport::Response.new(
+      status: 400, headers: { bad_name => "drop", "x-note" => "ok \xff".b }, body: '{"detail":"ok"}'
+    )
+    sanitized = described_class.sanitized_response(raw_response, %w[secret_one clé_secrète])
+    expect(sanitized.headers).to eq({ "x-note" => "ok \xff".b })
   end
 
   it "has connection errors that carry the method and URL without the query" do

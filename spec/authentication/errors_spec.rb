@@ -64,6 +64,13 @@ module AuthenticationHelper
       error = error_of { auth.exchange_code(CODE, code_verifier: prefixed_verifier, redirect_uri: REDIRECT_URI) }
       expect(error.body).to eq("detail" => "[redacted] / [redacted]")
       expect(error.message).not_to include("verifier_suffix")
+
+      overlap_code = "code_overlap"
+      overlap_verifier = "overlap_verifier_tail"
+      issuer.reply(:post, "/token/", 400, { "detail" => "echo code_overlap_verifier_tail" })
+      error = error_of { auth.exchange_code(overlap_code, code_verifier: overlap_verifier, redirect_uri: REDIRECT_URI) }
+      expect(error.body).to eq("detail" => "echo [redacted]")
+      expect(error.message).not_to include(overlap_code, overlap_verifier, "_verifier_tail")
     end
 
     it "redacts the access token from a step-up error" do

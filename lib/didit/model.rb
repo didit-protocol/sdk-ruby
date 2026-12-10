@@ -16,6 +16,11 @@ module Didit
   # +:datetime+, +:date+, +:any+, a model class (or its name under +Didit::Types+),
   # +[:array, type]+, +[:map, type]+ or +[:union, [type, ...]]+ (the first type that fits the value).
   class Model
+    CACHE_LOCK_STRIPES = 64
+    CACHE_LOCKS = Array.new(CACHE_LOCK_STRIPES) { Mutex.new }.freeze
+    CACHE_MISS = Object.new.freeze
+    private_constant :CACHE_LOCK_STRIPES, :CACHE_LOCKS, :CACHE_MISS
+
     class << self
       # The typed fields of this class and its ancestors: reader name => [JSON name, type].
       #
@@ -197,6 +202,10 @@ module Didit
     end
     alias to_s inspect
 
+    def freeze
+      cache_lock.synchronize { super }
+    end
+
     # @api private
     def self.symbolize(value)
       case value
@@ -215,19 +224,44 @@ module Didit
 
     private
 
+    def initialize_copy(other)
+      super
+      @cache = nil
+    end
+
+    def cache_lock
+      CACHE_LOCKS.fetch(object_id & (CACHE_LOCK_STRIPES - 1))
+    end
+
     def read_field(name)
-      cache = @cache
-      return cache[name] if cache&.key?(name)
+      cached = read_cached_field(name)
+      return cached unless cached.equal?(CACHE_MISS)
 
       wire, type = self.class.fields.fetch(name)
       value = Model.coerce(@data[wire], type)
       return value if frozen?
 
-      cache = (@cache ||= {}) # : Hash[Symbol, untyped]
-      return cache[name] if cache.key?(name)
+      store_cached_field(name, value)
+    end
 
-      cache[name] = value unless cache.frozen?
-      value
+    def read_cached_field(name)
+      cache_lock.synchronize do
+        cache = @cache
+        cache ? cache.fetch(name, CACHE_MISS) : CACHE_MISS
+      end
+    end
+
+    def store_cached_field(name, value)
+      cache_lock.synchronize do
+        next value if frozen?
+
+        cache = (@cache ||= {}) # : Hash[Symbol, untyped]
+        existing = cache.fetch(name, CACHE_MISS)
+        next existing unless existing.equal?(CACHE_MISS)
+
+        cache[name] = value unless cache.frozen?
+        value
+      end
     end
   end
 end
