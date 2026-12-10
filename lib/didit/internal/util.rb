@@ -38,7 +38,20 @@ module Didit
         secrets = secrets.compact.reject(&:empty?)
         return value if secrets.empty?
 
-        redact_value(value, secrets)
+        redact_value(value, redact_pattern(secrets))
+      end
+
+      def redact_pattern(secrets)
+        return secrets.fetch(0) if secrets.size == 1
+
+        ordered = secrets.uniq.sort_by { |secret| -secret.length }
+        return ordered.fetch(0) if ordered.size == 1
+
+        begin
+          Regexp.union(ordered)
+        rescue ArgumentError
+          ordered
+        end
       end
 
       # Redacts a parsed JSON value structurally: every string (object key or value) that contains a secret
@@ -75,11 +88,16 @@ module Didit
         result
       end
 
-      def redact_value(value, secrets)
+      def redact_value(value, pattern)
         case value
-        when String then secrets.reduce(value) { |text, secret| text.gsub(secret, REDACTED) }
-        when Hash then value.to_h { |k, v| [redact_value(k, secrets), redact_value(v, secrets)] }
-        when Array then value.map { |v| redact_value(v, secrets) }
+        when String
+          if pattern.is_a?(Array)
+            pattern.reduce(value) { |text, secret| text.gsub(secret, REDACTED) }
+          else
+            value.gsub(pattern, REDACTED)
+          end
+        when Hash then value.to_h { |k, v| [redact_value(k, pattern), redact_value(v, pattern)] }
+        when Array then value.map { |v| redact_value(v, pattern) }
         else value
         end
       end

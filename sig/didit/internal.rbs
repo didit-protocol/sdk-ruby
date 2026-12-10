@@ -13,9 +13,10 @@ module Didit
       def self?.client_header: () -> String
       def self?.request_id: (Hash[String, String] headers) -> String?
       def self?.redact: [T] (T value, Array[String?] secrets) -> T
+      def self?.redact_pattern: (Array[String] secrets) -> (String | Regexp | Array[String])
       def self?.redact_structured: (untyped value, Array[String?] secrets) -> untyped
       def self?.redact_structured_hash: (Hash[untyped, untyped] value, Array[String] secrets) -> Hash[untyped, untyped]
-      def self?.redact_value: (untyped value, Array[String] secrets) -> untyped
+      def self?.redact_value: (untyped value, String | Regexp | Array[String] pattern) -> untyped
       def self?.origin: (URI::Generic | String uri) -> String
       def self?.display_url: (URI::Generic | String uri) -> String
       def self?.pause: (Float seconds) -> void
@@ -69,6 +70,7 @@ module Didit
       def check_unknown_options: (Hash[Symbol, untyped] options) -> void
       def present: (untyped value) -> String?
       def check_headers: (untyped headers) -> Hash[String, String?]
+      def redact_secrets: (*String? values) -> Array[String]
       def check_http_client: (untyped value) -> http_client?
     end
 
@@ -98,8 +100,11 @@ module Didit
       def self?.merge: (Array[[untyped, untyped]] pairs) -> Hash[String, String]
       def self?.credential_header: (Config config, Symbol auth) -> [String, String]?
       def self?.redact_values: (Config config, Hash[String, String] request_headers) -> Array[String]
+      def self?.add_credential_secrets: (Array[String]? extra, Array[String] base, String value) -> Array[String]?
+      def self?.add_authorization_secrets: (Array[String]? extra, Array[String] base, String value) -> Array[String]?
       def self?.add_secret: (Array[String]? extra, Array[String] base, String secret) -> Array[String]?
       def self?.authorization_credential: (String value) -> String?
+      def self?.snapshot: (untyped value) -> String
     end
 
     module Request

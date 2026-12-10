@@ -59,19 +59,25 @@ RSpec.describe Didit::Internal::Log do
   end
 
   it "redacts echoed configured and per-request override credentials from logged request IDs" do
-    override_key = "sk_override_secret_999"
+    override_key = "#{ApiHelpers::TEST_API_KEY}_override_999"
+    override_token = "tok_log_override_999"
     stub_request(:get, %r{/v3/session/s-4/decision/})
       .to_return(status: 500, body: "{}",
-                 headers: { "X-Request-Id" => "rid-#{ApiHelpers::TEST_API_KEY}-#{override_key}" })
+                 headers: {
+                   "X-Request-Id" => "rid-#{ApiHelpers::TEST_API_KEY}-#{override_key}-Bearer #{override_token}"
+                 })
     logger = logger_class.new
     expect do
       generated_test_client(logger: logger, max_retries: 0).sessions.retrieve_decision(
-        "s-4", request_options: { extra_headers: { "X-API-Key" => override_key } }
+        "s-4",
+        request_options: {
+          extra_headers: { "X-API-Key" => override_key, "Authorization" => "  Bearer #{override_token}  " }
+        }
       )
     end.to raise_error(Didit::InternalServerError)
 
     logged = logger.lines.map(&:last).join("\n")
-    expect(logged).to include("rid-[redacted]-[redacted]")
-    expect(logged).not_to include(ApiHelpers::TEST_API_KEY, override_key)
+    expect(logged).to include("rid-[redacted]-[redacted]-[redacted]")
+    expect(logged).not_to include(ApiHelpers::TEST_API_KEY, override_key, "_override_999", override_token)
   end
 end

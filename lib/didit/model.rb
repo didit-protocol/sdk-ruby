@@ -221,11 +221,11 @@ module Didit
 
       wire, type = self.class.fields.fetch(name)
       value = Model.coerce(@data[wire], type)
-      if cache.nil?
-        return value if frozen?
+      return value if frozen?
 
-        cache = (@cache = {}) # : Hash[Symbol, untyped]
-      end
+      cache = (@cache ||= {}) # : Hash[Symbol, untyped]
+      return cache[name] if cache.key?(name)
+
       cache[name] = value unless cache.frozen?
       value
     end
