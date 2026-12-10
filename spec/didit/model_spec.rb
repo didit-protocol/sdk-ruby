@@ -399,7 +399,9 @@ RSpec.describe Didit::Model do
   def wait_for_blocked_or_done(thread, timeout: 5.0)
     deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) + timeout
     while thread.alive? && thread.status != "sleep"
-      raise "second reader did not block on cache lock or finish" if Process.clock_gettime(Process::CLOCK_MONOTONIC) >= deadline
+      if Process.clock_gettime(Process::CLOCK_MONOTONIC) >= deadline
+        raise "second reader did not block on cache lock or finish"
+      end
 
       Thread.pass
     end
