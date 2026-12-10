@@ -8,7 +8,8 @@ module Didit
       # Database Validation (standalone)
       #
       # Validate a person's identity data against official government and registry sources - CPF in Brazil, RENAPER in
-      # Argentina, DNI registries in Spain and Peru, INE in Mexico, and 100+ more services across 60+ countries.
+      # Argentina, DNI registries in Spain and Peru, INE in Mexico, and 100+ more live services across 41 countries
+      # plus a Global group of multi-country sources (more countries are activated on demand).
       #
       # **Service selection.** Each country exposes one or more catalog services identified by a `service_id` (e.g.
       # `bra_cpf`, `arg_renaper`, `pan_cedula_sib`). Pin the services you want with the `services` array - if you omit
@@ -50,11 +51,15 @@ module Didit
       #
       # **Failures.** When no selected service returns a usable result, the API returns `400` with `validation_errors`
       # if every unanswered attempt explicitly refused the input (`provider_rejected_input`, `retryable: false`).
-      # Correct the input before trying again. Otherwise it returns `502` with `validation_errors`
-      # (`empty_provider_response`, `retryable: true`), including mixed input rejection and unavailable fallback
-      # attempts; nothing is billed (a session is still recorded with status `Not Finished` when
-      # `save_api_request=true`). When only some services fail, the `200` response carries their failures in
-      # `database_validation.errors`.
+      # Correct the input before trying again. Otherwise it returns `502` with `validation_errors`. When every attempt
+      # was refused and at least one source answered but rejected the values it was sent (`provider_invalid_input`,
+      # `provider_validation_error`), correct the input: retrying the same values cannot succeed. When a source did
+      # not answer (`empty_provider_response`, `retryable: true`), try again later. Nothing is billed (a session is
+      # still recorded with status `Not Finished` when `save_api_request=true`). When only some services fail, the
+      # `200` response leaves them out of `services_used`, and `database_validation.errors` carries reasons for some
+      # of them (a source that returned nothing, refused to run the query, or rejected the values it was sent) but is
+      # not a complete list: compare the services you requested with `services_used` to find every one that returned
+      # no result.
       #
       # **Sandbox.** Keys from sandbox applications skip the registry calls and billing and return a static
       # `full_match` response - the sandbox payload always includes `services_used` and `match_score: 100` regardless
@@ -209,9 +214,10 @@ module Didit
       # @param country_of_residence [String] ISO 3166-1 alpha-2 country of residence. It was used only by the retired
       #   global identity-enrichment service (`glb_identity_enrichment`), which Didit no longer offers.
       # @param partial_match_action [String] What a `partial_match` does to `database_validation.status`. Defaults to
-      #   `NO_ACTION` (status stays `Approved`, with a warning). When the registry confirmed the identification number
-      #   but returned a different name, `NO_ACTION` answers `In Review` instead of `Approved`; `DECLINE` still
-      #   declines.
+      #   `NO_ACTION` (the partial-match warning does not change the status). When the partial-match warning carries a
+      #   name mismatch from a registry that returns the holder's own name (`per_dni` or `bra_cpf` confirmed the
+      #   identification number but returned a different name), `NO_ACTION` sends it to review instead; otherwise
+      #   `NO_ACTION...
       # @param no_match_action [String] What a `no_match` does to `database_validation.status`. Defaults to `DECLINE`.
       # @param save_api_request [Boolean] Persist the validation as a session (console visibility, decision endpoint,
       #   `status.updated` webhook). Also changes the `validations` response shape: per-service objects when `true`
