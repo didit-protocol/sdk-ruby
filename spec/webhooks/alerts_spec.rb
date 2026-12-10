@@ -24,13 +24,6 @@ module WebhookSpecs
       raise_error(verification_error(reason))
     end
 
-    # The temporary exemption of the synced-spec test: only a spec with no part of the alert
-    # family, fetched before the deadline for mintlify-docs #942 to arrive. A later spec without
-    # alerts has lost them.
-    def pre_alert_spec?(alerts, schemas, fetched_at)
-      alerts.empty? && schemas.empty? && Time.iso8601(fetched_at) < Time.utc(2026, 12, 22)
-    end
-
     let(:example) { ALERT_EXAMPLES.fetch("alert.verification.in_review") }
     let(:body) { alert_body(example) }
     let(:headers) { alert_headers(body) }
@@ -78,23 +71,10 @@ module WebhookSpecs
         expect(degraded.data).to have_attributes(status: "degraded", resolved_at: nil, duration_minutes: nil)
       end
 
-      it "exempts only a spec without any alert that was fetched before 2026-12-22" do
-        expect(pre_alert_spec?({}, [], "2026-12-21T23:59:59Z")).to be(true)
-        expect(pre_alert_spec?({}, [], "2026-12-22T00:00:00Z")).to be(false)
-        expect(pre_alert_spec?({ "alert.test" => {} }, [], "2026-12-08T00:00:00Z")).to be(false)
-        expect(pre_alert_spec?({}, ["AlertData"], "2026-12-08T00:00:00Z")).to be(false)
-      end
-
-      # Skipped only for a pre_alert_spec?. Otherwise all 12 types must be in the spec, and each
-      # synced example (whatever its wording) must verify and parse into its class.
-      it "verifies every alert example of the synced spec once it carries the alert family" do
-        spec, source = %w[verification SOURCE].map do |name|
-          JSON.parse(File.read(File.expand_path("../../openapi/#{name}.json", __dir__), encoding: "UTF-8"))
-        end
-        alerts = (spec["x-webhooks"] || {}).select { |type, _| type.start_with?("alert.") }
-        schemas = (spec.dig("components", "schemas") || {}).keys.grep(/\AAlert/)
-        fetched_at = source.fetch("verification.json").fetch("fetched_at")
-        skip "openapi/verification.json has no alert webhooks yet" if pre_alert_spec?(alerts, schemas, fetched_at)
+      it "verifies every published alert example in the synced spec" do
+        path = File.expand_path("../../openapi/verification.json", __dir__)
+        spec = JSON.parse(File.read(path, encoding: "UTF-8"))
+        alerts = spec.fetch("x-webhooks").select { |type, _| type.start_with?("alert.") }
 
         expect(alerts.keys).to match_array(Didit::Webhooks::ALERT_CLASSES.keys)
         alerts.each do |type, item|
@@ -187,6 +167,20 @@ module WebhookSpecs
         expect { verify_alert(nil, headers, now: NOW + 301) }.to rejected(:timestamp_out_of_tolerance)
       end
 
+      it "snapshots strings yielded directly or inside an array by a reusable header source" do
+        [false, true].each do |wrapped|
+          source = Enumerator.new do |out|
+            buffer = +""
+            headers.each do |name, value|
+              buffer.replace(value)
+              out.yield(name, wrapped ? [buffer] : buffer)
+            end
+            buffer.clear
+          end
+          expect(verify_alert(body, source)).to be_a(Didit::Webhooks::VerificationInReviewAlert)
+        end
+      end
+
       it "reads headers in any case, from a Rack env too" do
         env = { "HTTP_X_TIMESTAMP" => headers["X-Timestamp"], "HTTP_X_SIGNATURE_V2" => headers["X-Signature-V2"] }
         expect(verify_alert(body, env)).to be_a(Didit::Webhooks::VerificationInReviewAlert)
@@ -266,6 +260,19 @@ module WebhookSpecs
           raw = '{"webhook_type":"alert.test"}'.encode(encoding).b
           expect { verify_alert(raw, alert_headers(raw)) }.to rejected(:invalid_payload)
         end
+      end
+
+      it "rejects signed comments, invalid escapes and lone surrogates in keys and values" do
+        ["/*comment*/", "//comment\n", '"invalid":"\q",', '"title":"\udc00",',
+         '"\ud800":0,'].each do |fragment|
+          raw = body.sub("{") { "{#{fragment}" }
+          expect { verify_alert(raw, alert_headers(raw)) }.to rejected(:invalid_payload)
+        end
+      end
+
+      it "preserves comment markers inside strings and valid Unicode surrogate pairs" do
+        raw = body.sub("{") { '{"extra":"/* // */ \ud83d\ude00",' }
+        expect(verify_alert(raw, alert_headers(raw))[:extra]).to eq("/* // */ 😀")
       end
 
       it "rejects invalid UTF-8 inside a signed JSON string" do

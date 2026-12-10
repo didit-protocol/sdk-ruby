@@ -3,10 +3,16 @@ module Didit
     class AlertVerifier < Verifier
       ALERT_TIMESTAMP_HEADER: Regexp
       ALERT_SIGNATURE_HEADER: Regexp
+      JSON_ESCAPE: Regexp
+      JSON_STRING: Regexp
+      JSON_NUMBER: Regexp
+      JSON_TOKENS: Regexp
 
       def verify_alert: (untyped raw_body) -> Alert
 
       private
+
+      def parse_alert: (String text) -> Hash[String, untyped]
 
       def single: (String name) -> (String | :malformed | nil)
       def alert_timestamp: () -> String
