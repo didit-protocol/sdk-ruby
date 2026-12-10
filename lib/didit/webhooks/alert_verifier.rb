@@ -19,6 +19,13 @@ module Didit
       # X-Signature-V2 of an alert: one lowercase hex HMAC-SHA256, nothing else.
       ALERT_SIGNATURE_HEADER = /\A[0-9a-f]{64}\z/
 
+      # Earlier json parsers accept comments and non-JSON escapes. Check the tokens
+      # before JSON.parse enforces the object/array grammar and nesting limit.
+      JSON_ESCAPE = /\\(?:["\\\/bfnrt]|u(?:[dD][89aAbB]\h{2}\\u[dD][c-fC-F]\h{2}|(?![dD][89a-fA-F])\h{4}))/
+      JSON_STRING = /"(?:[^"\\\x00-\x1f]++|#{JSON_ESCAPE})*+"/
+      JSON_NUMBER = /-?(?:0|[1-9]\d*)(?:\.\d+)?(?:[eE][+-]?\d+)?/
+      JSON_TOKENS = /\A(?:#{JSON_STRING}|#{JSON_NUMBER}|true|false|null|[{}\[\],: \r\n\t]++)*+\z/
+
       # @return [Alert]
       def verify_alert(raw_body)
         timestamp = alert_timestamp
@@ -37,7 +44,7 @@ module Didit
                         "secret (with whsec_) and that the raw body reaches verify_alert unchanged.")
         end
 
-        payload = parse_json(body_utf8(bytes))
+        payload = parse_alert(body_utf8(bytes))
         unless payload["webhook_type"].is_a?(String)
           raise failure(:invalid_payload, "The alert has no string \"webhook_type\".")
         end
@@ -46,6 +53,12 @@ module Didit
       end
 
       private
+
+      def parse_alert(text)
+        raise failure(:invalid_payload, "The alert body is not valid JSON.") unless JSON_TOKENS.match?(text)
+
+        validate_parsed(parse_json(text))
+      end
 
       # The one value of a header as received; nil when absent, :malformed when repeated or not a String.
       def single(name)

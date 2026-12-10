@@ -46,6 +46,7 @@ module Didit
       end
       SIGNATURE_V2_KEY = HEADER_SIGNATURE_V2.downcase.freeze
       TIMESTAMP_KEY = HEADER_TIMESTAMP.downcase.freeze
+      RAW_KEYS = [TIMESTAMP_KEY, SIGNATURE_V2_KEY].freeze
 
       # A well-formed signature: 64 lowercase hex characters.
       HEX = /\A[0-9a-f]{64}\z/
@@ -95,9 +96,11 @@ module Didit
 
       def add_received(name, value)
         key = header_key(name)
-        return unless key && (key == TIMESTAMP_KEY || key == SIGNATURE_V2_KEY)
+        return unless key && RAW_KEYS.include?(key)
 
-        (@received[key] ||= []).concat(value.is_a?(Array) ? value : [value])
+        received = (@received[key] ||= [])
+        values = value.is_a?(Array) ? value : [value]
+        values.each { |item| received << (item.is_a?(String) ? item.dup : item) }
       end
 
       def add(name, value)

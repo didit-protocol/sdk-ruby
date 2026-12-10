@@ -30,6 +30,8 @@ class DiditAlertApp
     # alert_id => true, oldest first. One process only: with several workers or hosts, claim
     # each alert_id with a unique insert in your database instead.
     @seen = {}
+    @pending = {}
+    @changed = ConditionVariable.new
     @lock = Mutex.new
   end
 
@@ -65,11 +67,27 @@ class DiditAlertApp
     return yield unless alert_id.is_a?(String) && !alert_id.empty?
 
     @lock.synchronize do
-      next if @seen.key?(alert_id)
+      loop do
+        return if @seen.key?(alert_id)
+        break unless @pending.key?(alert_id) || @pending.size >= MAX_SEEN
 
+        @changed.wait(@lock)
+      end
+      @pending[alert_id] = true
+    end
+
+    begin
       yield
-      @seen[alert_id] = true
-      @seen.shift while @seen.size > MAX_SEEN
+      handled = true
+    ensure
+      @lock.synchronize do
+        if handled
+          @seen[alert_id] = true
+          @seen.shift while @seen.size > MAX_SEEN
+        end
+        @pending.delete(alert_id)
+        @changed.broadcast
+      end
     end
   end
 
