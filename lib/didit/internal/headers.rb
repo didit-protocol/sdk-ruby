@@ -114,7 +114,7 @@ module Didit
 
       def add_credential_secrets(extra, base, value)
         raw = snapshot(value)
-        trimmed = raw.strip
+        trimmed = strip_bytes(raw)
         return extra if trimmed.empty?
 
         extra = add_secret(extra, base, raw)
@@ -123,7 +123,7 @@ module Didit
 
       def add_authorization_secrets(extra, base, value)
         raw = snapshot(value)
-        trimmed = raw.strip
+        trimmed = strip_bytes(raw)
         return extra if trimmed.empty?
 
         token = authorization_credential(trimmed)
@@ -142,8 +142,12 @@ module Didit
       end
 
       def authorization_credential(value)
-        match = value.strip.match(/\A\S+\s+(\S.*)\z/m)
-        match ? match[1].to_s : nil
+        match = value.b.strip.match(/\A\S+\s+(\S.*)\z/mn)
+        match ? match[1].to_s.force_encoding(value.encoding) : nil
+      end
+
+      def strip_bytes(value)
+        value.b.strip.force_encoding(value.encoding)
       end
 
       def snapshot(value)
