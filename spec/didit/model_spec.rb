@@ -186,6 +186,76 @@ RSpec.describe Didit::Model do
     expect(instance.addresses.map(&:city)).to eq(%w[Paris Lyon])
   end
 
+  it "synchronizes cache insertion so concurrent post-coercion readers receive the winning array" do
+    first_ready = Queue.new
+    second_ready = Queue.new
+    first_go = Queue.new
+    second_go = Queue.new
+    slot = Queue.new
+    slot << [first_ready, first_go]
+    slot << [second_ready, second_go]
+    slow_item = Class.new(described_class) do
+      field :city, "city", :string
+      define_method(:initialize) do |raw = {}|
+        unless slot.empty?
+          ready, go = slot.pop(true)
+          ready << true
+          go.pop
+        end
+        super(raw)
+      end
+    end
+    concurrent_class = Class.new(described_class) { field :addresses, "addresses", [:array, slow_item] }
+    instance = concurrent_class.new("addresses" => [{ "city" => "Paris" }])
+    first, second = race_cache_store(instance, first_ready, second_ready, first_go, second_go)
+    first << slow_item.new("city" => "Lyon")
+
+    expect(second).to equal(first)
+    expect(instance.addresses).to equal(first)
+    expect(instance.addresses.map(&:city)).to eq(%w[Paris Lyon])
+  end
+
+  it "does not share a mutable cache across dup or frozen clone" do
+    first = model.tags
+    copied = model.dup
+    frozen_copy = model.clone(freeze: true)
+    first << "c"
+
+    expect(copied.tags).to eq(%w[a b])
+    expect(copied.tags).not_to equal(first)
+    expect(frozen_copy.tags).to eq(%w[a b])
+  end
+
+  def race_cache_store(instance, first_ready, second_ready, first_go, second_go)
+    model_path = described_class.instance_method(:initialize).source_location.first
+    at_store = Queue.new
+    resume_store = Queue.new
+    thread_a = Thread.new { instance.addresses }
+    thread_b = Thread.new { instance.addresses }
+    first_ready.pop
+    second_ready.pop
+
+    tp = TracePoint.new(:c_call) do |trace|
+      next unless Thread.current.equal?(thread_a) && trace.path == model_path &&
+                  trace.defined_class == Hash && trace.method_id == :[]=
+
+      trace.disable
+      at_store << true
+      resume_store.pop
+    end
+    tp.enable
+    first_go << true
+    at_store.pop
+    second_go << true
+    deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) + 0.1
+    Thread.pass while thread_b.alive? && thread_b.status != "sleep" &&
+                      Process.clock_gettime(Process::CLOCK_MONOTONIC) < deadline
+    resume_store << true
+    [thread_a.value, thread_b.value]
+  ensure
+    tp&.disable
+  end
+
   it "inherits fields from parent classes" do
     child = Class.new(model_class) { field :extra, "extra", :integer }
     expect(child.fields.keys).to include(:name, :extra)
