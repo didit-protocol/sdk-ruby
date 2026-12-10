@@ -75,7 +75,8 @@ module Didit
         return nil unless snapshot
 
         # @type var seen: Hash[untyped, untyped]
-        seen = {}.compare_by_identity
+        seen = {}
+        seen.compare_by_identity
         seen[source] = target
         snapshot.transform_values { |value| copy_cached_value(value, seen) }
       end
