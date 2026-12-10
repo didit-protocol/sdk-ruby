@@ -30,10 +30,11 @@ module Didit
     module Errors
       STATUS_ERRORS: Hash[Integer, singleton(APIStatusError)]
       DETAIL_KEYS: Array[String]
+      HTTP_FIELD_NAME: Regexp
 
       def self?.status_error: (status: Integer, headers: Hash[String, String], raw_body: String?, ?redact: Array[String?]) -> APIStatusError
       def self?.sanitized_response: (Transport::Response response, Array[String?] secrets) -> Transport::Response
-      def self?.downcase_bytes: (String text) -> String
+      def self?.valid_header_name?: (String name) -> bool
       def self?.sanitized_body: (String raw_body, Array[String?] secrets) -> String
       def self?.parse_body: (String? raw_body) -> untyped
       def self?.message_for: (Integer status, untyped body) -> String
