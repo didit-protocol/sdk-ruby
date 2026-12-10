@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.69.0](https://github.com/didit-protocol/sdk-ruby/compare/v2.68.0...v2.69.0) (2026-12-10)
+
+
+### Features
+
+* **webhooks:** type alert webhooks and verify their signatures ([9d8190e](https://github.com/didit-protocol/sdk-ruby/commit/9d8190e032f87090f4adbdd55424ad10bacfc417))
+
 ## [2.68.0](https://github.com/didit-protocol/sdk-ruby/compare/v2.67.0...v2.68.0) (2026-12-10)
 
 
