@@ -1,5 +1,5 @@
 # frozen_string_literal: true
 
 module Didit
-  VERSION = "2.69.0" # x-release-please-version
+  VERSION = "2.70.0" # x-release-please-version
 end
