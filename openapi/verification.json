@@ -80123,7 +80123,7 @@
     "/v3/webhook/destinations/{destination_uuid}/deliveries/{delivery_uuid}/": {
       "get": {
         "summary": "Get webhook destination delivery",
-        "description": "Retrieve one delivery attempt to a webhook destination with the exact request headers and JSON body Didit sent, the HTTP status your endpoint returned and the response time. `request_header` and `request_body` are JSON text: parse them to read the signature headers and the payload, for example to check your [signature verification](https://docs.didit.me/integration/webhooks#signature-verification) against the destination's `secret_shared_key`. A delivery never contains the signing secret, and Didit does not record your endpoint's response body. A scoped API key needs `webhooks: read` and `decisions: read`; a key limited to some workflows or to approved sessions cannot use this endpoint.",
+        "description": "Retrieve one delivery attempt to a webhook destination with the request headers and JSON body recorded for it, the HTTP status your endpoint returned and the response time. `request_header` and `request_body` are JSON text: parse them to read the signature headers and the payload, for example to debug a recorded attempt. To authenticate an incoming request, verify the raw bytes your endpoint received, never this copy; see [signature verification](https://docs.didit.me/integration/webhooks#signature-verification). Recompute `X-Signature-V2` from the body with the destination's `secret_shared_key` only when `request_body_as_sent` is `true`. A delivery never contains the signing secret, and Didit does not record your endpoint's response body. A scoped API key needs `webhooks: read` and `decisions: read`; a key limited to some workflows or to approved sessions cannot use this endpoint.",
         "operationId": "get_webhook_destination_delivery",
         "x-didit-sdk": {
           "resource": "webhooks.destinations",
@@ -80220,7 +80220,8 @@
                       "webhook_type": "status.updated",
                       "created_at": "2026-10-15T09:21:18.412345Z",
                       "request_header": "{\"Content-Type\": \"application/json\", \"X-Signature\": \"a5e02a03404e1337a0198e6be15d34abbd053c658a0e51e5d0e78554213ef29b\", \"X-Signature-V2\": \"927e7cb770c94ce745939bff73f04aa200015f3bc64795ba46c2aaf78a6cedc5\", \"X-Signature-Simple\": \"e37b0d4c716c72bb5ae7127b9cc455d28ab4686e9e22312b4ec2327409a73302\", \"X-Timestamp\": \"1792056078\", \"User-Agent\": \"DiditWebhook/2.0 +https://didit.me\"}",
-                      "request_body": "{\"application_id\":\"aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee\",\"created_at\":1792056057,\"environment\":\"live\",\"event_id\":\"33333333-4444-5555-6666-777777777777\",\"sandbox_scenario\":null,\"session_id\":\"22222222-3333-4444-5555-666666666666\",\"status\":\"In Progress\",\"timestamp\":1792056078,\"vendor_data\":\"user-123\",\"webhook_type\":\"status.updated\",\"workflow_id\":\"44444444-5555-6666-7777-888888888888\",\"workflow_version\":3}"
+                      "request_body": "{\"application_id\":\"aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee\",\"created_at\":1792056057,\"environment\":\"live\",\"event_id\":\"33333333-4444-5555-6666-777777777777\",\"sandbox_scenario\":null,\"session_id\":\"22222222-3333-4444-5555-666666666666\",\"status\":\"In Progress\",\"timestamp\":1792056078,\"vendor_data\":\"user-123\",\"webhook_type\":\"status.updated\",\"workflow_id\":\"44444444-5555-6666-7777-888888888888\",\"workflow_version\":3}",
+                      "request_body_as_sent": true
                     }
                   }
                 }
@@ -80492,7 +80493,8 @@
                       "webhook_type": "status.updated",
                       "created_at": "2026-10-16T14:05:42.330981Z",
                       "request_header": "{\"Content-Type\": \"application/json\", \"X-Signature\": \"b8eb1e376517ee0cad8ba98ff7f8fd35fc72eca231000963a96a335f82328835\", \"X-Signature-V2\": \"9efd2ce9ed1303e1d05273ef9608a59363ed9789a05253db4748b3e8e50cb109\", \"X-Signature-Simple\": \"bf3a9dc04b2c20ab539203b0cd5cca2a10f630bf62d8feb6d68d82af80f64774\", \"X-Timestamp\": \"1792159542\", \"User-Agent\": \"DiditWebhook/2.0 +https://didit.me\"}",
-                      "request_body": "{\"application_id\":\"aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee\",\"created_at\":1792056057,\"environment\":\"live\",\"event_id\":\"33333333-4444-5555-6666-777777777777\",\"sandbox_scenario\":null,\"session_id\":\"22222222-3333-4444-5555-666666666666\",\"status\":\"In Progress\",\"timestamp\":1792159542,\"vendor_data\":\"user-123\",\"webhook_type\":\"status.updated\",\"workflow_id\":\"44444444-5555-6666-7777-888888888888\",\"workflow_version\":3}"
+                      "request_body": "{\"application_id\":\"aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee\",\"created_at\":1792056057,\"environment\":\"live\",\"event_id\":\"33333333-4444-5555-6666-777777777777\",\"sandbox_scenario\":null,\"session_id\":\"22222222-3333-4444-5555-666666666666\",\"status\":\"In Progress\",\"timestamp\":1792159542,\"vendor_data\":\"user-123\",\"webhook_type\":\"status.updated\",\"workflow_id\":\"44444444-5555-6666-7777-888888888888\",\"workflow_version\":3}",
+                      "request_body_as_sent": true
                     }
                   }
                 }
@@ -87074,6 +87076,7 @@
                         "webhook_type": "status.updated",
                         "request_header": "{\"Content-Type\": \"application/json\", \"X-Signature\": \"9188851d160b5b3aacfc946e4dde1f061b7e568662518942c927ddaf507f533d\", \"X-Signature-V2\": \"381236af514d3fb538579365ac5a24f2464ce1b8224c6e770c60d8201c43ecc5\", \"X-Signature-Simple\": \"4740131dc38f29e78a8508371979be74967d5307464494bd3148a03b4d6c8716\", \"X-Timestamp\": \"1792056139\", \"User-Agent\": \"DiditWebhook/2.0 +https://didit.me\"}",
                         "request_body": "{\"application_id\":\"aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee\",\"created_at\":1792056057,\"environment\":\"live\",\"event_id\":\"33333333-4444-5555-6666-777777777777\",\"sandbox_scenario\":null,\"session_id\":\"22222222-3333-4444-5555-666666666666\",\"status\":\"In Progress\",\"timestamp\":1792056139,\"vendor_data\":\"user-123\",\"webhook_type\":\"status.updated\",\"workflow_id\":\"44444444-5555-6666-7777-888888888888\",\"workflow_version\":3}",
+                        "request_body_as_sent": true,
                         "created_at": "2026-10-15T09:22:19.104233Z"
                       },
                       {
@@ -87085,6 +87088,7 @@
                         "webhook_type": "status.updated",
                         "request_header": "{\"Content-Type\": \"application/json\", \"X-Signature\": \"a5e02a03404e1337a0198e6be15d34abbd053c658a0e51e5d0e78554213ef29b\", \"X-Signature-V2\": \"927e7cb770c94ce745939bff73f04aa200015f3bc64795ba46c2aaf78a6cedc5\", \"X-Signature-Simple\": \"e37b0d4c716c72bb5ae7127b9cc455d28ab4686e9e22312b4ec2327409a73302\", \"X-Timestamp\": \"1792056078\", \"User-Agent\": \"DiditWebhook/2.0 +https://didit.me\"}",
                         "request_body": "{\"application_id\":\"aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee\",\"created_at\":1792056057,\"environment\":\"live\",\"event_id\":\"33333333-4444-5555-6666-777777777777\",\"sandbox_scenario\":null,\"session_id\":\"22222222-3333-4444-5555-666666666666\",\"status\":\"In Progress\",\"timestamp\":1792056078,\"vendor_data\":\"user-123\",\"webhook_type\":\"status.updated\",\"workflow_id\":\"44444444-5555-6666-7777-888888888888\",\"workflow_version\":3}",
+                        "request_body_as_sent": true,
                         "created_at": "2026-10-15T09:21:18.412345Z"
                       }
                     ]
@@ -87261,7 +87265,7 @@
     "/v3/session/{sessionId}/webhook/{webhook_uuid}": {
       "get": {
         "summary": "Get session webhook delivery",
-        "description": "Retrieve one webhook delivery of a verification session: the URL it went to, the HTTP status your endpoint returned, and the exact headers and JSON body Didit sent. `request_header` and `request_body` are JSON text; to check your [signature verification](https://docs.didit.me/integration/webhooks#signature-verification), recompute `X-Signature-V2` from the parsed body with the secret of the destination it was sent to (or the application-level secret for a delivery to the legacy webhook URL). The path has no trailing slash: with one it returns `404`. A scoped API key needs `sessions: read` and `decisions: read`.",
+        "description": "Retrieve one webhook delivery of a verification session: the URL it went to, the HTTP status your endpoint returned, and the request headers and JSON body recorded for it. `request_header` and `request_body` are JSON text. To authenticate an incoming request, verify the raw bytes your endpoint received, never this copy; see [signature verification](https://docs.didit.me/integration/webhooks#signature-verification). To debug a recorded attempt, and only when `request_body_as_sent` is `true`, recompute `X-Signature-V2` from the parsed body with the secret of the destination it was sent to (or the application-level secret for a delivery to the legacy webhook URL). The path has no trailing slash: with one it returns `404`. A scoped API key needs `sessions: read` and `decisions: read`.",
         "operationId": "get_v3_session_webhook",
         "x-didit-sdk": {
           "resource": "sessions.webhooks",
@@ -87357,6 +87361,7 @@
                       "webhook_type": "status.updated",
                       "request_header": "{\"Content-Type\": \"application/json\", \"X-Signature\": \"a5e02a03404e1337a0198e6be15d34abbd053c658a0e51e5d0e78554213ef29b\", \"X-Signature-V2\": \"927e7cb770c94ce745939bff73f04aa200015f3bc64795ba46c2aaf78a6cedc5\", \"X-Signature-Simple\": \"e37b0d4c716c72bb5ae7127b9cc455d28ab4686e9e22312b4ec2327409a73302\", \"X-Timestamp\": \"1792056078\", \"User-Agent\": \"DiditWebhook/2.0 +https://didit.me\"}",
                       "request_body": "{\"application_id\":\"aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee\",\"created_at\":1792056057,\"environment\":\"live\",\"event_id\":\"33333333-4444-5555-6666-777777777777\",\"sandbox_scenario\":null,\"session_id\":\"22222222-3333-4444-5555-666666666666\",\"status\":\"In Progress\",\"timestamp\":1792056078,\"vendor_data\":\"user-123\",\"webhook_type\":\"status.updated\",\"workflow_id\":\"44444444-5555-6666-7777-888888888888\",\"workflow_version\":3}",
+                      "request_body_as_sent": true,
                       "created_at": "2026-10-15T09:21:18.412345Z"
                     }
                   }
@@ -87633,6 +87638,7 @@
                       "webhook_type": "status.updated",
                       "request_header": "{\"Content-Type\": \"application/json\", \"X-Signature\": \"b8eb1e376517ee0cad8ba98ff7f8fd35fc72eca231000963a96a335f82328835\", \"X-Signature-V2\": \"9efd2ce9ed1303e1d05273ef9608a59363ed9789a05253db4748b3e8e50cb109\", \"X-Signature-Simple\": \"bf3a9dc04b2c20ab539203b0cd5cca2a10f630bf62d8feb6d68d82af80f64774\", \"X-Timestamp\": \"1792159542\", \"User-Agent\": \"DiditWebhook/2.0 +https://didit.me\"}",
                       "request_body": "{\"application_id\":\"aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee\",\"created_at\":1792056057,\"environment\":\"live\",\"event_id\":\"33333333-4444-5555-6666-777777777777\",\"sandbox_scenario\":null,\"session_id\":\"22222222-3333-4444-5555-666666666666\",\"status\":\"In Progress\",\"timestamp\":1792159542,\"vendor_data\":\"user-123\",\"webhook_type\":\"status.updated\",\"workflow_id\":\"44444444-5555-6666-7777-888888888888\",\"workflow_version\":3}",
+                      "request_body_as_sent": true,
                       "created_at": "2026-10-16T14:05:42.330981Z"
                     }
                   }
@@ -148893,7 +148899,7 @@
       },
       "WebhookDestinationDeliveryDetail": {
         "type": "object",
-        "description": "One delivery attempt to a webhook destination, with the exact request headers and body Didit sent.",
+        "description": "One delivery attempt to a webhook destination, with the request headers and body recorded for it; `request_body_as_sent` says whether the API shows them unchanged.",
         "required": [
           "uuid",
           "session_id",
@@ -148904,7 +148910,8 @@
           "webhook_type",
           "created_at",
           "request_header",
-          "request_body"
+          "request_body",
+          "request_body_as_sent"
         ],
         "properties": {
           "uuid": {
@@ -148950,17 +148957,21 @@
           },
           "request_header": {
             "type": "string",
-            "description": "JSON text (a string) of the request headers Didit sent: `Content-Type`, `X-Signature`, `X-Signature-V2`, `X-Signature-Simple`, `X-Timestamp` and `User-Agent`. Parse it with a JSON parser. It holds signatures, never the signing secret."
+            "description": "JSON text (a string) of the request headers recorded for the attempt: `Content-Type`, `X-Signature`, `X-Signature-V2`, `X-Signature-Simple`, `X-Timestamp` and `User-Agent`. Parse it with a JSON parser. It holds signatures, never the signing secret. When the body shown was rewritten (a delivery recorded before an internal document name was removed from webhook payloads, or one whose biometric data was erased), the `X-Signature*` headers are left out, because they signed the body as sent. The signatures cover the body only, not headers such as `User-Agent`."
           },
           "request_body": {
             "type": "string",
-            "description": "JSON text (a string) of the exact payload Didit sent, keys sorted, including `event_id` and `timestamp`. Parse it with a JSON parser; see [Payload shape](https://docs.didit.me/integration/webhooks#payload-shape). For a scoped key without `media: read`, media URLs inside it are `null`; without `sessions: write`, session tokens and hosted verification links are `null`. A body changed that way no longer matches its signatures. Didit does not record the response body your endpoint returned."
+            "description": "JSON text (a string) of the payload recorded for the attempt, keys sorted, including `event_id` and `timestamp`, unless `request_body_as_sent` is `false`. Parse it with a JSON parser; see [Payload shape](https://docs.didit.me/integration/webhooks#payload-shape). For a scoped key without `media: read`, media URLs inside it are `null`; without `sessions: write`, session tokens and hosted verification links are `null`; `request_body_as_sent` is then `false` and the copy cannot verify the original full payload. Didit does not record the response body your endpoint returned."
+          },
+          "request_body_as_sent": {
+            "type": "boolean",
+            "description": "`true` when the API shows the recorded `request_body` and `request_header` unchanged. It does not show that your endpoint received the request (a queued attempt has not been sent yet, and sandbox example deliveries are never sent), and the signatures cover the body only, not headers such as `User-Agent`. `false` when the body shown was rewritten after it was sent, so the copy cannot verify the original full payload: for a delivery recorded before an internal document name was removed from webhook payloads (its `X-Signature*` headers are left out too), for a delivery whose biometric data was erased afterwards (its `X-Signature*` headers are left out too), and for a scoped key whose permissions null media URLs or session links inside it (the signature headers stay, and `X-Signature-Simple` can still match, but it cannot authenticate the redacted body). Verify signatures against the raw bytes your endpoint received, never against this copy."
           }
         }
       },
       "SessionWebhookDelivery": {
         "type": "object",
-        "description": "One webhook delivery attempt recorded for a verification session, with the exact request headers and body Didit sent.",
+        "description": "One webhook delivery attempt recorded for a verification session, with the request headers and body recorded for it; `request_body_as_sent` says whether the API shows them unchanged.",
         "required": [
           "uuid",
           "session_id",
@@ -148970,6 +148981,7 @@
           "webhook_type",
           "request_header",
           "request_body",
+          "request_body_as_sent",
           "created_at"
         ],
         "properties": {
@@ -149004,11 +149016,15 @@
           },
           "request_header": {
             "type": "string",
-            "description": "JSON text (a string) of the request headers Didit sent: `Content-Type`, `X-Signature`, `X-Signature-V2`, `X-Signature-Simple`, `X-Timestamp` and `User-Agent`. Parse it with a JSON parser. It holds signatures, never the signing secret."
+            "description": "JSON text (a string) of the request headers recorded for the attempt: `Content-Type`, `X-Signature`, `X-Signature-V2`, `X-Signature-Simple`, `X-Timestamp` and `User-Agent`. Parse it with a JSON parser. It holds signatures, never the signing secret. When the body shown was rewritten (a delivery recorded before an internal document name was removed from webhook payloads, or one whose biometric data was erased), the `X-Signature*` headers are left out, because they signed the body as sent. The signatures cover the body only, not headers such as `User-Agent`."
           },
           "request_body": {
             "type": "string",
-            "description": "JSON text (a string) of the exact payload Didit sent, keys sorted, including `event_id` and `timestamp`. Parse it with a JSON parser; see [Payload shape](https://docs.didit.me/integration/webhooks#payload-shape). For a scoped key without `media: read`, media URLs inside it are `null`; without `sessions: write`, session tokens and hosted verification links are `null`. A body changed that way no longer matches its signatures. Didit does not record the response body your endpoint returned."
+            "description": "JSON text (a string) of the payload recorded for the attempt, keys sorted, including `event_id` and `timestamp`, unless `request_body_as_sent` is `false`. Parse it with a JSON parser; see [Payload shape](https://docs.didit.me/integration/webhooks#payload-shape). For a scoped key without `media: read`, media URLs inside it are `null`; without `sessions: write`, session tokens and hosted verification links are `null`; `request_body_as_sent` is then `false` and the copy cannot verify the original full payload. Didit does not record the response body your endpoint returned."
+          },
+          "request_body_as_sent": {
+            "type": "boolean",
+            "description": "`true` when the API shows the recorded `request_body` and `request_header` unchanged. It does not show that your endpoint received the request (a queued attempt has not been sent yet, and sandbox example deliveries are never sent), and the signatures cover the body only, not headers such as `User-Agent`. `false` when the body shown was rewritten after it was sent, so the copy cannot verify the original full payload: for a delivery recorded before an internal document name was removed from webhook payloads (its `X-Signature*` headers are left out too), for a delivery whose biometric data was erased afterwards (its `X-Signature*` headers are left out too), and for a scoped key whose permissions null media URLs or session links inside it (the signature headers stay, and `X-Signature-Simple` can still match, but it cannot authenticate the redacted body). Verify signatures against the raw bytes your endpoint received, never against this copy."
           },
           "created_at": {
             "type": "string",

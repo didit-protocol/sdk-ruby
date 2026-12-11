@@ -13641,6 +13641,7 @@ module Didit
       def webhook_type: () -> String
       def request_header: () -> String
       def request_body: () -> String
+      def request_body_as_sent: () -> bool
       def created_at: () -> Time
     end
 
@@ -15483,6 +15484,7 @@ module Didit
       def created_at: () -> Time
       def request_header: () -> String
       def request_body: () -> String
+      def request_body_as_sent: () -> bool
     end
 
     class WorkflowDetail < Didit::Model
