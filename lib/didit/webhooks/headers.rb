@@ -50,8 +50,6 @@ module Didit
 
       # A well-formed signature: 64 lowercase hex characters.
       HEX = /\A[0-9a-f]{64}\z/
-      # Strip ASCII whitespace only; never strip NUL bytes (Ruby's String#strip strips \x00).
-      EDGE_WHITESPACE = /\A[ \t\r\n\f\v]+|[ \t\r\n\f\v]+\z/n
 
       # The first non-empty value of +X-Timestamp+, stripped.
       attr_reader :timestamp
@@ -131,17 +129,41 @@ module Didit
       def clean_value(item)
         return "" if item.empty?
 
-        first = item.getbyte(0)
-        last = item.getbyte(-1)
-        return item if item.ascii_only? && first && last && first > 32 && last > 32
+        if item.ascii_only?
+          return item if item.frozen? && !ascii_whitespace?(item.getbyte(0)) && !ascii_whitespace?(item.getbyte(-1))
 
-        (item.ascii_only? ? item : item.b).gsub(EDGE_WHITESPACE, "")
+          trimmed = trim_ascii_whitespace(item)
+          return trimmed.equal?(item) ? item.dup : trimmed
+        end
+
+        trim_ascii_whitespace(item.b)
+      end
+
+      # Strips ASCII whitespace only (never NUL bytes, which Ruby's String#strip removes) in linear time.
+      def trim_ascii_whitespace(str)
+        len = str.bytesize
+        start = 0
+        start += 1 while start < len && ascii_whitespace?(str.getbyte(start))
+        return "" if start == len
+
+        finish = len - 1
+        finish -= 1 while finish > start && ascii_whitespace?(str.getbyte(finish))
+        return str if start.zero? && finish == len - 1
+
+        str.byteslice(start, finish - start + 1) || ""
+      end
+
+      def ascii_whitespace?(byte)
+        case byte
+        when 9..13, 32 then true
+        else false
+        end
       end
 
       def add_signature_parts(key, text)
         if text.include?(",")
           text.split(",").each do |raw_part|
-            part = raw_part.gsub(EDGE_WHITESPACE, "")
+            part = trim_ascii_whitespace(raw_part)
             record_part(key, part) unless part.empty?
           end
         else

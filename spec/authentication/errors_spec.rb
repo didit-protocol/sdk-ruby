@@ -58,6 +58,19 @@ module AuthenticationHelper
         expect(text).not_to include(CODE)
         expect(text).not_to include(CODE_VERIFIER)
       end
+
+      prefixed_verifier = "#{CODE}_verifier_suffix"
+      issuer.reply(:post, "/token/", 400, { "detail" => "#{prefixed_verifier} / #{CODE}" })
+      error = error_of { auth.exchange_code(CODE, code_verifier: prefixed_verifier, redirect_uri: REDIRECT_URI) }
+      expect(error.body).to eq("detail" => "[redacted] / [redacted]")
+      expect(error.message).not_to include("verifier_suffix")
+
+      overlap_code = "code_overlap"
+      overlap_verifier = "overlap_verifier_tail"
+      issuer.reply(:post, "/token/", 400, { "detail" => "echo code_overlap_verifier_tail" })
+      error = error_of { auth.exchange_code(overlap_code, code_verifier: overlap_verifier, redirect_uri: REDIRECT_URI) }
+      expect(error.body).to eq("detail" => "echo [redacted]")
+      expect(error.message).not_to include(overlap_code, overlap_verifier, "_verifier_tail")
     end
 
     it "redacts the access token from a step-up error" do
@@ -91,14 +104,17 @@ module AuthenticationHelper
       end
     end
 
-    it "names the content type of a body that is not JSON, and redacts it" do
+    it "names the content type of a non-JSON body and redacts echoed tokens in body, headers, and request id" do
       issuer.route(:get, "/session/") do
-        { status: 200, body: "<html>#{ACCESS_TOKEN}</html>", headers: { "Content-Type" => "text/html" } }
+        { status: 200, body: "<html>#{ACCESS_TOKEN}</html>",
+          headers: { "Content-Type" => "text/html; leak=#{ACCESS_TOKEN}", "X-Request-Id" => "rid-#{ACCESS_TOKEN}" } }
       end
       error = error_of { auth.get_session(ACCESS_TOKEN) }
 
-      expect(error.message).to eq("Expected a JSON response from GET /session/, got text/html.")
+      expect(error.message).to eq("Expected a JSON response from GET /session/, got text/html; leak=[redacted].")
       expect(error.body).to eq("<html>[redacted]</html>")
+      expect(error.request_id).to eq("rid-[redacted]")
+      expect(error.headers.values.join).not_to include(ACCESS_TOKEN)
     end
 
     describe "transport errors" do

@@ -9,7 +9,6 @@ module Didit
       TIMESTAMP_KEY: String
       RAW_KEYS: Array[String]
       HEX: Regexp
-      EDGE_WHITESPACE: Regexp
 
       @received: Hash[String, Array[untyped]]
       @timestamp: String?
@@ -28,6 +27,8 @@ module Didit
       def add: (untyped name, untyped value) -> void
       def add_item: (String key, untyped item) -> void
       def clean_value: (String item) -> String
+      def trim_ascii_whitespace: (String str) -> String
+      def ascii_whitespace?: (Integer? byte) -> bool
       def add_signature_parts: (String key, String text) -> void
       def record_part: (String key, String part) -> void
       def header_key: (untyped name) -> String?

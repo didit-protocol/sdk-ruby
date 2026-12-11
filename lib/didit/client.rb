@@ -181,9 +181,7 @@ module Didit
       type = type.fetch(response.status) { type.values.first } if type.is_a?(Hash)
       return nil if response.status == 204 || response.body.nil? || response.body.empty?
 
-      parsed = parse_json(prepared, response)
-      parsed.freeze if parsed.is_a?(Hash)
-      Model.coerce(parsed, type)
+      Model.coerce_owned(parse_json(prepared, response), type)
     end
 
     def check_status(prepared, response)
@@ -207,10 +205,9 @@ module Didit
 
     def decode_body_text(body)
       raw = body.to_s
-      case raw.encoding
-      when Encoding::UTF_8, Encoding::US_ASCII then raw
-      else !@raw && !raw.frozen? ? raw.force_encoding(Encoding::UTF_8) : raw.dup.force_encoding(Encoding::UTF_8)
-      end
+      return raw if raw.encoding == Encoding::UTF_8 || (raw.encoding == Encoding::US_ASCII && raw.ascii_only?)
+
+      !@raw && !raw.frozen? ? raw.force_encoding(Encoding::UTF_8) : raw.dup.force_encoding(Encoding::UTF_8)
     end
 
     def json_validation_error(prepared, response, text)

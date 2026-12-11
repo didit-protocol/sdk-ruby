@@ -24,12 +24,17 @@ module Didit
       #
       # @api private
       def self.build(payload, verified_by = nil)
-        type = payload["webhook_type"]
-        type = payload[:webhook_type] unless type.is_a?(String)
-        type = payload["event_type"] unless type.is_a?(String)
-        type = payload[:event_type] unless type.is_a?(String)
+        data = all_string_keys?(payload) ? payload : payload.transform_keys(&:to_s).freeze
+        type = data["webhook_type"]
+        type = data["event_type"] unless type.is_a?(String)
         klass = type.is_a?(String) ? EVENT_CLASSES.fetch(type, UnknownEvent) : UnknownEvent
-        klass.new(payload, verified_by: verified_by)
+        klass.new(data, verified_by: verified_by)
+      end
+
+      # @api private
+      def self.all_string_keys?(hash)
+        hash.each_key { |key| return false unless key.is_a?(String) }
+        true
       end
 
       # The signature header that verified the delivery (+"X-Signature"+, +"X-Signature-V2"+,

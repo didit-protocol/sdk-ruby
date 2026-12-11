@@ -36,9 +36,13 @@ RSpec.describe Didit::Client do
       expect(client.max_retries).to eq(2)
     end
 
-    it "strips a trailing slash from base URLs" do
-      client = described_class.new(api_key: "k", base_url: "http://localhost:8080/")
+    it "strips a trailing slash from base URLs and freezes resolved URLs" do
+      client = described_class.new(api_key: "k", base_url: +"http://localhost:8080/",
+                                   account_base_url: +"http://localhost:8081/auth/")
       expect(client.base_url).to eq("http://localhost:8080")
+      expect(client.account_base_url).to eq("http://localhost:8081/auth")
+      expect(client.base_url).to be_frozen
+      expect(client.account_base_url).to be_frozen
     end
 
     it "rejects invalid options before any request" do
@@ -244,11 +248,31 @@ RSpec.describe Didit::Client do
   end
 
   describe "#request" do
-    it "calls any path and returns the parsed JSON for an untyped response" do
+    it "calls any path and returns a mutable parsed JSON hash for an untyped response" do
       calls = stub_api(body: '{"ok":true}')
       result = generated_test_client.request(:get, "/v3/anything/{id}/", path_params: { "id" => "x" }, response: :any)
       expect(result).to eq({ "ok" => true })
+      expect(result).not_to be_frozen
+      result["annotated"] = 1
+      expect(result["annotated"]).to eq(1)
       expect(calls.requests.first.uri.path).to eq("/v3/anything/x/")
+    end
+
+    it "keeps an unexpected object shape mutable under lenient coercion" do
+      stub_api(body: '{"unexpected":true}')
+      result = generated_test_client.request(:get, "/v3/anything/", response: %i[array string])
+      expect(result).to eq({ "unexpected" => true })
+      expect(result).not_to be_frozen
+    end
+
+    it "decodes UTF-8 JSON bytes even when the transport body string is tagged US-ASCII" do
+      us_ascii_utf8 = (+'{"name":"José"}').force_encoding(Encoding::US_ASCII)
+      response = Didit::Internal::Transport::Response.new(
+        status: 200, headers: { "content-type" => "application/json" }, body: us_ascii_utf8
+      )
+      client = generated_test_client
+      allow(client.send(:transport)).to receive(:execute).and_return(response)
+      expect(client.request(:get, "/v3/anything/", response: :any)).to eq({ "name" => "José" })
     end
 
     it "returns nil for 204 and for empty bodies" do

@@ -17,6 +17,8 @@ module Didit
         429 => RateLimitError
       }.freeze
       DETAIL_KEYS = %w[detail message error error_description].freeze
+      # RFC 9110 section 5.6.2 HTTP field-name token (1*tchar), matched byte-safely.
+      HTTP_FIELD_NAME = /\A[!#$%&'*+\-.^_`|~0-9A-Za-z]+\z/n
 
       module_function
 
@@ -42,16 +44,24 @@ module Didit
       #
       # @return [Didit::Internal::Transport::Response]
       def sanitized_response(response, secrets)
+        folded = secrets.compact.reject(&:empty?).map { |secret| secret.b.downcase }
         # @type var headers: Hash[String, String]
         headers = {}
         response.headers.each do |name, value|
-          # Header names are case-insensitive: compare case-folded.
-          next if secrets.any? { |secret| secret && !secret.empty? && name.downcase.include?(secret.downcase) }
+          next unless valid_header_name?(name)
+
+          # Header names are ASCII HTTP tokens and case-insensitive: compare ASCII-folded bytes.
+          folded_name = name.b.downcase
+          next if folded.any? { |secret| folded_name.include?(secret) }
 
           headers[name] = Util.redact_structured(value, secrets)
         end
         Transport::Response.new(status: response.status, headers: headers,
                                 body: sanitized_body(response.body.to_s, secrets))
+      end
+
+      def valid_header_name?(name)
+        HTTP_FIELD_NAME.match?(name.b)
       end
 
       # @return [String] the redacted JSON text, or "[redacted]"

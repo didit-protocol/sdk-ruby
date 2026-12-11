@@ -94,13 +94,16 @@ module Didit
           uri.query = query_string unless query_string.empty?
         end
         body_bytes, content_type = encode_body(body, opts[:extra_body], encoding, file_fields)
+        request_headers = Headers.build(
+          config, auth, accept: accept, content_type: content_type,
+                        op_headers: headers, extra_headers: opts[:extra_headers],
+                        http_method: http_method, idempotency_key: opts[:idempotency_key]
+        )
         Prepared.new(
           http_method: http_method, uri: uri, origin: origin,
-          headers: Headers.build(config, auth, accept: accept, content_type: content_type,
-                                               op_headers: headers, extra_headers: opts[:extra_headers],
-                                               http_method: http_method, idempotency_key: opts[:idempotency_key]),
+          headers: request_headers,
           body: body_bytes, timeout: opts[:timeout], max_retries: opts[:max_retries],
-          redact: config.redact
+          redact: Headers.redact_values(config, request_headers)
         )
       end
 

@@ -6,6 +6,7 @@ module Didit
     module Util
       REQUEST_ID_HEADERS: Array[String]
       REDACTED: String
+      REDACTED_BYTES: String
       USER_AGENT: String
       CLIENT_HEADER: String
 
@@ -15,7 +16,11 @@ module Didit
       def self?.redact: [T] (T value, Array[String?] secrets) -> T
       def self?.redact_structured: (untyped value, Array[String?] secrets) -> untyped
       def self?.redact_structured_hash: (Hash[untyped, untyped] value, Array[String] secrets) -> Hash[untyped, untyped]
-      def self?.redact_value: (untyped value, Array[String] secrets) -> untyped
+      def self?.redact_value: (untyped value, Array[String] needles) -> untyped
+      def self?.redact_string: (String value, Array[String] needles) -> String
+      def self?.secret_spans: (String raw, Array[String] needles) -> Array[[Integer, Integer]]
+      def self?.merge_spans: (Array[[Integer, Integer]] spans) -> Array[[Integer, Integer]]
+      def self?.replace_spans: (String raw, Array[[Integer, Integer]] spans, Encoding encoding) -> String
       def self?.origin: (URI::Generic | String uri) -> String
       def self?.display_url: (URI::Generic | String uri) -> String
       def self?.pause: (Float seconds) -> void
@@ -25,9 +30,11 @@ module Didit
     module Errors
       STATUS_ERRORS: Hash[Integer, singleton(APIStatusError)]
       DETAIL_KEYS: Array[String]
+      HTTP_FIELD_NAME: Regexp
 
       def self?.status_error: (status: Integer, headers: Hash[String, String], raw_body: String?, ?redact: Array[String?]) -> APIStatusError
       def self?.sanitized_response: (Transport::Response response, Array[String?] secrets) -> Transport::Response
+      def self?.valid_header_name?: (String name) -> bool
       def self?.sanitized_body: (String raw_body, Array[String?] secrets) -> String
       def self?.parse_body: (String? raw_body) -> untyped
       def self?.message_for: (Integer status, untyped body) -> String
@@ -69,6 +76,7 @@ module Didit
       def check_unknown_options: (Hash[Symbol, untyped] options) -> void
       def present: (untyped value) -> String?
       def check_headers: (untyped headers) -> Hash[String, String?]
+      def redact_secrets: (*String? values) -> Array[String]
       def check_http_client: (untyped value) -> http_client?
     end
 
@@ -97,6 +105,13 @@ module Didit
       def self?.with_effective_key: (Array[[untyped, untyped]] pairs, Symbol http_method) -> Array[[untyped, untyped]]
       def self?.merge: (Array[[untyped, untyped]] pairs) -> Hash[String, String]
       def self?.credential_header: (Config config, Symbol auth) -> [String, String]?
+      def self?.redact_values: (Config config, Hash[String, String] request_headers) -> Array[String]
+      def self?.add_credential_secrets: (Array[String]? extra, Array[String] base, String value) -> Array[String]?
+      def self?.add_authorization_secrets: (Array[String]? extra, Array[String] base, String value) -> Array[String]?
+      def self?.add_secret: (Array[String]? extra, Array[String] base, String secret) -> Array[String]?
+      def self?.authorization_credential: (String value) -> String?
+      def self?.strip_bytes: (String value) -> String
+      def self?.snapshot: (untyped value) -> String
     end
 
     module Request

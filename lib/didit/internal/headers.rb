@@ -39,7 +39,7 @@ module Didit
         headers["Content-Type"] = content_type if content_type
         if idempotency_key
           Request.check_idempotency_key(idempotency_key)
-          headers[Request::IDEMPOTENCY_HEADER] = idempotency_key if Request::KEY_METHODS.include?(http_method)
+          headers[Request::IDEMPOTENCY_HEADER] = snapshot(idempotency_key) if Request::KEY_METHODS.include?(http_method)
         end
         headers
       end
@@ -71,7 +71,7 @@ module Didit
         # @type var index: Hash[String, String]
         index = {}
         pairs.each do |name, value|
-          name = name.to_s
+          name = snapshot(name)
           lower = name.downcase
           if (existing = index[lower])
             headers.delete(existing)
@@ -79,7 +79,7 @@ module Didit
           if value.nil?
             index.delete(lower)
           else
-            headers[name] = value.to_s
+            headers[name] = snapshot(value)
             index[lower] = name
           end
         end
@@ -90,8 +90,69 @@ module Didit
       def credential_header(config, auth)
         case auth
         when :api_key then ["x-api-key", config.api_key.to_s]
-        when :account_token then ["Authorization", "Bearer #{config.account_token}"]
+        when :account_token then ["Authorization", "Bearer #{config.account_token}".freeze]
         end
+      end
+
+      # Secrets to redact from errors and debug logs: client credentials plus any effective
+      # credential header actually sent on the request (e.g. an extra_headers override).
+      def redact_values(config, request_headers)
+        base = config.redact
+        # @type var extra: Array[String]?
+        extra = nil
+        request_headers.each do |name, value|
+          next if value.empty?
+
+          if name.casecmp?("x-api-key")
+            extra = add_credential_secrets(extra, base, value)
+          elsif name.casecmp?("authorization")
+            extra = add_authorization_secrets(extra, base, value)
+          end
+        end
+        extra ? (base + extra).sort_by { |secret| -secret.length }.freeze : base
+      end
+
+      def add_credential_secrets(extra, base, value)
+        raw = snapshot(value)
+        trimmed = strip_bytes(raw)
+        return extra if trimmed.empty?
+
+        extra = add_secret(extra, base, raw)
+        trimmed == raw ? extra : add_secret(extra, base, trimmed.freeze)
+      end
+
+      def add_authorization_secrets(extra, base, value)
+        raw = snapshot(value)
+        trimmed = strip_bytes(raw)
+        return extra if trimmed.empty?
+
+        token = authorization_credential(trimmed)
+        return extra if token && base.include?(token)
+
+        extra = add_secret(extra, base, raw)
+        extra = add_secret(extra, base, trimmed.freeze) unless trimmed == raw
+        token ? add_secret(extra, base, token.freeze) : extra
+      end
+
+      def add_secret(extra, base, secret)
+        secret = snapshot(secret)
+        return extra if secret.empty? || base.include?(secret) || extra&.include?(secret)
+
+        (extra || []) << secret
+      end
+
+      def authorization_credential(value)
+        match = value.b.strip.match(/\A\S+\s+(\S.*)\z/mn)
+        match ? match[1].to_s.force_encoding(value.encoding) : nil
+      end
+
+      def strip_bytes(value)
+        value.b.strip.force_encoding(value.encoding)
+      end
+
+      def snapshot(value)
+        text = value.to_s
+        text.frozen? ? text : text.dup.freeze
       end
     end
   end

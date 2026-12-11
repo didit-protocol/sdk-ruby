@@ -57,4 +57,43 @@ RSpec.describe Didit::Internal::Log do
     generated_test_client(logger: logger, max_retries: 1).sessions.retrieve_decision("s-3")
     expect(logger.lines.first.last).to include("Errno::ECONNREFUSED; retrying")
   end
+
+  it "redacts echoed configured and per-request override credentials from logged request IDs" do
+    override_key = "#{ApiHelpers::TEST_API_KEY}_override_999"
+    override_token = "tok_log_override_999"
+    stub_request(:get, %r{/v3/session/s-4/decision/})
+      .to_return(status: 500, body: "{}",
+                 headers: {
+                   "X-Request-Id" => "rid-#{ApiHelpers::TEST_API_KEY}-#{override_key}-Bearer #{override_token}"
+                 })
+    logger = logger_class.new
+    expect do
+      generated_test_client(logger: logger, max_retries: 0).sessions.retrieve_decision(
+        "s-4",
+        request_options: {
+          extra_headers: { "X-API-Key" => override_key, "Authorization" => "  Bearer #{override_token}  " }
+        }
+      )
+    end.to raise_error(Didit::InternalServerError)
+
+    logged = logger.lines.map(&:last).join("\n")
+    expect(logged).to include("rid-[redacted]-[redacted]-[redacted]")
+    expect(logged).not_to include(ApiHelpers::TEST_API_KEY, override_key, "_override_999", override_token)
+  end
+
+  it "redacts overlapping credential spans from logged request IDs without leaking suffixes" do
+    stub_request(:get, %r{/v3/session/s-5/decision/})
+      .to_return(status: 500, body: "{}", headers: { "X-Request-Id" => "rid-Bearer key_overlap_private" })
+    logger = logger_class.new
+    client = Didit::Client.new(api_key: "key_overlap_private", logger: logger, max_retries: 0)
+    extra = { "x-api-key" => "key_overlap_private", "Authorization" => "Bearer key_overlap" }
+
+    expect do
+      client.sessions.retrieve_decision("s-5", request_options: { extra_headers: extra })
+    end.to raise_error(Didit::InternalServerError)
+
+    logged = logger.lines.map(&:last).join("\n")
+    expect(logged).to include("(request id rid-[redacted])")
+    expect(logged).not_to include("key_overlap_private", "_private", "key_overlap")
+  end
 end

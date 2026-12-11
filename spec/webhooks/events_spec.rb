@@ -256,6 +256,24 @@ module WebhookSpecs
       expect(resolved).to be(true)
     end
 
+    it "dispatches mixed string/symbol discriminators consistently with webhook_type" do
+      mixed = { "webhook_type" => "status.updated", webhook_type: "data.updated", "timestamp" => NOW }
+      event = Didit::Webhooks.parse_event(mixed)
+      expect(event).to be_an_instance_of(Didit::Webhooks::DataUpdatedEvent)
+      expect(event.webhook_type).to eq("data.updated")
+      expect(mixed).not_to be_frozen
+
+      reversed = { webhook_type: "status.updated", "webhook_type" => "data.updated", "timestamp" => NOW }
+      reversed_event = Didit::Webhooks.parse_event(reversed)
+      expect(reversed_event).to be_an_instance_of(Didit::Webhooks::DataUpdatedEvent)
+      expect(reversed_event.webhook_type).to eq("data.updated")
+
+      fallback = { "event_type" => "user.status.updated", event_type: "kyb.registry_search.resolved" }
+      fallback_event = Didit::Webhooks.parse_event(fallback)
+      expect(fallback_event).to be_an_instance_of(Didit::Webhooks::KybRegistrySearchResolvedEvent)
+      expect(fallback_event.webhook_type).to eq("kyb.registry_search.resolved")
+    end
+
     it "parse_event needs a Hash and does not freeze it" do
       expect { Didit::Webhooks.parse_event("{}") }.to raise_error(ArgumentError, /Hash/)
       data = payload

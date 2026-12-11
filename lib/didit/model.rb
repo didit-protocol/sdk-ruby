@@ -16,6 +16,11 @@ module Didit
   # +:datetime+, +:date+, +:any+, a model class (or its name under +Didit::Types+),
   # +[:array, type]+, +[:map, type]+ or +[:union, [type, ...]]+ (the first type that fits the value).
   class Model
+    CACHE_LOCK_STRIPES = 64
+    CACHE_LOCKS = Array.new(CACHE_LOCK_STRIPES) { Mutex.new }.freeze
+    CACHE_MISS = Object.new.freeze
+    private_constant :CACHE_LOCK_STRIPES, :CACHE_LOCKS, :CACHE_MISS
+
     class << self
       # The typed fields of this class and its ancestors: reader name => [JSON name, type].
       #
@@ -51,29 +56,55 @@ module Didit
 
       # Converts a parsed JSON +value+ to +type+, leniently.
       def coerce(value, type)
-        return value if value.nil?
+        coerce_value(value, type, own: false)
+      end
 
-        case type
-        when Array then coerce_container(value, type)
-        when :float then value.is_a?(Integer) ? value.to_f : value
-        when :datetime then parse_time(value)
-        when :date then parse_date(value)
-        when Symbol then value
-        else coerce_model(value, type)
-        end
+      # Like {.coerce}, for a freshly parsed response body that no caller holds yet:
+      # freezes hashes only when they become a model's backing data.
+      #
+      # @api private
+      def coerce_owned(value, type)
+        coerce_value(value, type, own: true)
+      end
+
+      # Copies a model's snapshotted field cache so existing edits survive dup/clone
+      # while mutable containers remain independent of the source model.
+      #
+      # @api private
+      def copy_cache(snapshot, source, target)
+        return nil unless snapshot
+
+        # @type var seen: Hash[untyped, untyped]
+        seen = {}
+        seen.compare_by_identity
+        seen[source] = target
+        snapshot.transform_values { |value| copy_cached_value(value, seen) }
       end
 
       private
 
-      def coerce_container(value, type)
+      def coerce_value(value, type, own:)
+        return value if value.nil?
+
+        case type
+        when Array then coerce_container(value, type, own: own)
+        when :float then value.is_a?(Integer) ? value.to_f : value
+        when :datetime then parse_time(value)
+        when :date then parse_date(value)
+        when Symbol then value
+        else coerce_model(value, type, own: own)
+        end
+      end
+
+      def coerce_container(value, type, own: false)
         kind, inner = type
         if kind == :union
           member = inner.find { |m| fits?(value, m) }
-          member ? coerce(value, member) : value
+          member ? coerce_value(value, member, own: own) : value
         elsif kind == :array && value.is_a?(Array)
-          value.map { |item| coerce(item, inner) }
+          value.map { |item| coerce_value(item, inner, own: own) }
         elsif kind == :map && value.is_a?(Hash)
-          value.transform_values { |item| coerce(item, inner) }
+          value.transform_values { |item| coerce_value(item, inner, own: own) }
         else
           value
         end
@@ -92,9 +123,12 @@ module Didit
         end
       end
 
-      def coerce_model(value, type)
+      def coerce_model(value, type, own: false)
         klass = type.is_a?(String) ? Didit::Types.const_get(type, false) : type
-        value.is_a?(Hash) && klass.is_a?(Class) && klass <= Model ? klass.new(value) : value
+        return value unless value.is_a?(Hash) && klass.is_a?(Class) && klass <= Model
+
+        value.freeze if own
+        klass.new(value)
       end
 
       def parse_time(value)
@@ -111,6 +145,34 @@ module Didit
         Date.iso8601(value)
       rescue ArgumentError
         value
+      end
+
+      def copy_cached_value(value, seen)
+        return seen[value] if seen.key?(value)
+
+        case value
+        when Array then copy_cached_array(value, seen)
+        when Hash then copy_cached_hash(value, seen)
+        when Model then seen[value] = value.frozen? ? value.clone(freeze: true) : value.dup
+        when String then value.frozen? ? value : value.dup
+        else value
+        end
+      end
+
+      def copy_cached_array(value, seen)
+        # @type var copy: Array[untyped]
+        copy = []
+        seen[value] = copy
+        value.each { |item| copy << copy_cached_value(item, seen) }
+        value.frozen? ? copy.freeze : copy
+      end
+
+      def copy_cached_hash(value, seen)
+        # @type var copy: Hash[untyped, untyped]
+        copy = {}
+        seen[value] = copy
+        value.each { |key, item| copy[copy_cached_value(key, seen)] = copy_cached_value(item, seen) }
+        value.frozen? ? copy.freeze : copy
       end
     end
 
@@ -182,6 +244,10 @@ module Didit
     end
     alias to_s inspect
 
+    def freeze
+      cache_lock.synchronize { super }
+    end
+
     # @api private
     def self.symbolize(value)
       case value
@@ -198,15 +264,51 @@ module Didit
       @data
     end
 
+    # @api private
+    def cache_snapshot
+      cache_lock.synchronize { @cache&.dup }
+    end
+
     private
 
+    def initialize_copy(other)
+      super
+      @cache = Model.copy_cache(other.cache_snapshot, other, self)
+    end
+
+    def cache_lock
+      CACHE_LOCKS.fetch(object_id & (CACHE_LOCK_STRIPES - 1))
+    end
+
     def read_field(name)
-      cache = @cache
-      return cache[name] if cache&.key?(name)
+      cached = read_cached_field(name)
+      return cached unless cached.equal?(CACHE_MISS)
 
       wire, type = self.class.fields.fetch(name)
-      cache = (@cache ||= {}) # : Hash[Symbol, untyped]
-      cache[name] = Model.coerce(@data[wire], type)
+      value = Model.coerce(@data[wire], type)
+      store_cached_field(name, value)
+    end
+
+    def read_cached_field(name)
+      cache_lock.synchronize do
+        cache = @cache
+        cache ? cache.fetch(name, CACHE_MISS) : CACHE_MISS
+      end
+    end
+
+    def store_cached_field(name, value)
+      cache_lock.synchronize do
+        cache = @cache
+        if cache
+          existing = cache.fetch(name, CACHE_MISS)
+          next existing unless existing.equal?(CACHE_MISS)
+        end
+        next value if frozen?
+
+        cache ||= (@cache = {}) # : Hash[Symbol, untyped]
+        cache[name] = value unless cache.frozen?
+        value
+      end
     end
   end
 end

@@ -30,7 +30,30 @@ module WebhookSpecs
       it "reads the body bytes as UTF-8 whatever the String's encoding" do
         expect(verify(body.b).verified_by).to eq("X-Signature")
         expect(verify(body.dup.force_encoding(Encoding::ISO_8859_1)).verified_by).to eq("X-Signature")
+        expect(verify(body.dup.force_encoding(Encoding::US_ASCII)).verified_by).to eq("X-Signature")
+        expect(verify(body.dup.force_encoding(Encoding::US_ASCII).freeze).verified_by).to eq("X-Signature")
         expect(verify(body.freeze).verified_by).to eq("X-Signature")
+      end
+
+      it "snapshots mutable body and secret strings so concurrent mutation cannot split parsing from HMAC" do
+        mutable_body = body.dup
+        mutable_secret = SECRET.dup
+        allow(Didit::Webhooks::CanonicalJson).to receive(:validate_parsed!).and_wrap_original do |orig, parsed|
+          mutable_body.replace('{"timestamp":0,"webhook_type":"data.updated"}')
+          mutable_secret.replace("whsec_test_other_secret")
+          orig.call(parsed)
+        end
+
+        event = verify(mutable_body, headers, mutable_secret)
+        expect(event).to be_a(Didit::Webhooks::StatusUpdatedEvent)
+        expect(event.verified_by).to eq("X-Signature")
+      end
+
+      it "accepts raw secret bytes tagged UTF-8 or US-ASCII without requiring valid encoding" do
+        raw_secret = (+"\xFF\x00\xC3\xA9").force_encoding(Encoding::BINARY)
+        raw, hdrs = delivery(data, secret: raw_secret)
+        expect(verify(raw, hdrs, raw_secret.dup.force_encoding(Encoding::UTF_8)).verified_by).to eq("X-Signature")
+        expect(verify(raw, hdrs, raw_secret.dup.force_encoding(Encoding::US_ASCII)).verified_by).to eq("X-Signature")
       end
 
       it "verifies a re-encoded body with X-Signature-V2" do
