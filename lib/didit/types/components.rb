@@ -15492,8 +15492,8 @@ module Didit
       field :undone_by, "undone_by", :string
     end
 
-    # One webhook delivery attempt recorded for a verification session, with the exact request headers and body Didit
-    # sent.
+    # One webhook delivery attempt recorded for a verification session, with the request headers and body recorded for
+    # it; `request_body_as_sent` says whether the API shows them unchanged.
     class SessionWebhookDelivery < Didit::Model
       field :uuid, "uuid", :string
       field :session_id, "session_id", :string
@@ -15503,6 +15503,7 @@ module Didit
       field :webhook_type, "webhook_type", :string
       field :request_header, "request_header", :string
       field :request_body, "request_body", :string
+      field :request_body_as_sent, "request_body_as_sent", :boolean
       field :created_at, "created_at", :datetime
     end
 
@@ -17534,7 +17535,8 @@ module Didit
       field :created_at, "created_at", :datetime
     end
 
-    # One delivery attempt to a webhook destination, with the exact request headers and body Didit sent.
+    # One delivery attempt to a webhook destination, with the request headers and body recorded for it;
+    # `request_body_as_sent` says whether the API shows them unchanged.
     class WebhookDestinationDeliveryDetail < Didit::Model
       field :uuid, "uuid", :string
       field :session_id, "session_id", :string
@@ -17546,6 +17548,7 @@ module Didit
       field :created_at, "created_at", :datetime
       field :request_header, "request_header", :string
       field :request_body, "request_body", :string
+      field :request_body_as_sent, "request_body_as_sent", :boolean
     end
 
     # The fields below are typed; the object also carries every other column of the workflow configuration (feature
