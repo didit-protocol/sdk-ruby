@@ -353,6 +353,11 @@ RSpec.describe Didit::Model do
     [thread, go]
   end
 
+  # Ruby 4.0 implements Mutex#synchronize in Ruby (a :call event, not :c_call).
+  def traced_path(trace)
+    trace.event == :call ? caller_locations(2, 1).first.path : trace.path
+  end
+
   def store_entry_event?(trace)
     (trace.defined_class == Thread::Mutex && trace.method_id == :synchronize) ||
       (trace.defined_class == Hash && trace.method_id == :[]=)
@@ -362,8 +367,8 @@ RSpec.describe Didit::Model do
     model_path = described_class.instance_method(:initialize).source_location.first
     a_paused = false
     b_reached = false
-    TracePoint.new(:c_call) do |trace|
-      next unless trace.path == model_path
+    TracePoint.new(:c_call, :call) do |trace|
+      next unless traced_path(trace) == model_path
 
       if !a_paused && Thread.current.equal?(thread_a) &&
          trace.defined_class == Hash && trace.method_id == :[]=
