@@ -8159,6 +8159,8 @@ module Didit
       def client_token: () -> String?
       def expires_at: () -> Time
       def connection_id: () -> String?
+      def connection_ids: () -> Array[String]?
+      def allow_multiple_institutions: () -> bool?
       def renews_connection_id: () -> String?
       def check_id: () -> String?
       def reused: () -> bool

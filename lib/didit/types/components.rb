@@ -761,12 +761,18 @@ module Didit
       VALUES = [ACCOUNTS, BALANCES, TRANSACTIONS].freeze
     end
 
-    # State of the link. `completed`, `cancelled`, `expired` and `failed` are final. A person who cancels or declines
-    # at the bank, whose bank cannot be reached or does not accept the sign-in, or who meets an unexpected error while
-    # the connection is completed, does not end the link: it stays `opened` and the person can try again. A first
-    # connection returns to the list of banks. A renewal returns to its own step, where the person can try the same
-    # bank again or choose Not now, which ends the link as `cancelled`. The link ends `failed` when the tries are used
-    # up (the fifth attempt at the bank) or when the failure cannot be fixed by trying again.
+    # State of the link. `completed`, `cancelled`, `expired` and `failed` are final. If the last surviving bank of a
+    # link that is still open is erased, the link ends `cancelled` (`bank.link.cancelled`, `connection_ids` empty). A
+    # link that already completed stays `completed` after the erasure of its last bank, and its `connection_ids` falls
+    # back to `[connection_id]`. A person who cancels or declines at the bank, whose bank cannot be reached or does
+    # not accept the sign-in, or who meets an unexpected error while the connection is completed, does not end the
+    # link: it stays `opened` and the person can try again. A first connection returns to the list of banks. A renewal
+    # returns to its own step, where the person can try the same bank again or choose Not now, which ends the link as
+    # `cancelled`. The link ends `failed` when the tries are used up (the fifth attempt at the bank) or when the
+    # failure cannot be fixed by trying again - except on a multi-bank link (`allow_multiple_institutions: true`) that
+    # already connected at least one bank, where cancelling, expiring, exhausting tries or hitting an unrecoverable
+    # error on a later bank completes the link instead (`completed`, keeping every already-connected bank in
+    # `connection_ids`).
     module BankLinkStatus
       CREATED = "created"
       OPENED = "opened"
@@ -9617,6 +9623,8 @@ module Didit
       field :client_token, "client_token", :string
       field :expires_at, "expires_at", :datetime
       field :connection_id, "connection_id", :string
+      field :connection_ids, "connection_ids", [:array, :string]
+      field :allow_multiple_institutions, "allow_multiple_institutions", :boolean
       field :renews_connection_id, "renews_connection_id", :string
       field :check_id, "check_id", :string
       field :reused, "reused", :boolean

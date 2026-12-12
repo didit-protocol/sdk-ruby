@@ -86,7 +86,10 @@ module Didit
       #
       # Cancels a link that is not completed yet; its url and token stop working. Cancelling a link that is already
       # cancelled, expired, failed or completed answers `200` and returns it unchanged, so it is safe to repeat. A
-      # completed link keeps its connection.
+      # completed link keeps its connection. On a link created with `allow_multiple_institutions` that already
+      # connected at least one bank, cancelling, expiring or failing it completes it instead (`status` `completed`,
+      # `bank.link.completed`, `connection_ids` of the banks already connected): what the person shared is never
+      # undone.
       #
       # +POST /v3/bank/links/{id}/cancel/+
       #
@@ -188,6 +191,11 @@ module Didit
       #   `failed` with `reduced_grant` and nothing is charged. A shorter history than asked for is never a reduced
       #   grant: the link completes and `history_coverage` reports what was obtained. A bank that does not finish making
       #   accounts...
+      # @param allow_multiple_institutions [Boolean] Let the person share more than one bank through this link (at
+      #   most 10, each billed on its own: the link's quote applies to each bank). Each connected bank keeps the link
+      #   open until the person chooses Done sharing, and the link then completes with every connection
+      #   (`connection_ids`). `connection_id` stays the first bank. Not for `mode: renew`. Default `false`: the link
+      #   completes after one bank. If...
       # @param sandbox [Hash] Sandbox applications only: picks the Didit Test Bank customer. A live application that
       #   sends it, with any key, answers `400 invalid_request` with `field: sandbox` and no link is created.
       # @param idempotency_key [String] sent as the Idempotency-Key header
@@ -215,6 +223,7 @@ module Didit
         duplicates: OMIT,
         allow_one_time_fallback: OMIT,
         accept_reduced_grant: OMIT,
+        allow_multiple_institutions: OMIT,
         sandbox: OMIT,
         idempotency_key: OMIT,
         request_options: nil
@@ -244,6 +253,7 @@ module Didit
             "duplicates" => duplicates,
             "allow_one_time_fallback" => allow_one_time_fallback,
             "accept_reduced_grant" => accept_reduced_grant,
+            "allow_multiple_institutions" => allow_multiple_institutions,
             "sandbox" => sandbox
           },
           headers: { "Idempotency-Key" => idempotency_key },
@@ -963,15 +973,16 @@ module Didit
       # Finishes a link of your sandbox application in one call, as if the person had gone through the Didit Test
       # Bank: you choose the Test Bank customer (`persona`) and how the link ends (`outcome`). The link goes through
       # the same completion code as a real bank sign-in, so the connection, its accounts, the first sync and the
-      # `bank.*` webhooks happen exactly as they would for a real person. Answers the link, so read `status` and
-      # `connection_id`.
+      # `bank.*` webhooks happen exactly as they would for a real person. Answers the link, so read `status`,
+      # `connection_id` and `connection_ids`.
       #
       # `outcome` is `completed` (the default: the person agrees and the connection is created), `cancelled` (the
-      # person leaves, the link ends `cancelled`), `failed` (the link ends `failed`; `error_code` picks the reason,
-      # `bank_unavailable` by default), `duplicate_conflict` (the person already has a connection with the same bank),
-      # `reduced_grant` (the person shares less than you asked for) or `renewal_login_mismatch` (a renewal with
-      # another bank login; on a connect link it ends as the failure it is). `error_code` is only accepted with
-      # `outcome: failed`.
+      # person leaves; the link ends `cancelled`, or `completed` if a multi-bank link has already connected at least
+      # one bank), `failed` (the link ends `failed`, or `completed` if a multi-bank link has already connected at
+      # least one bank; `error_code` picks the reason, `bank_unavailable` by default), `duplicate_conflict` (the
+      # person already has a connection with the same bank), `reduced_grant` (the person shares less than you asked
+      # for) or `renewal_login_mismatch` (a renewal with another bank login; on a connect link it ends as the failure
+      # it is). `error_code` is only accepted with `outcome: failed`.
       #
       # A link that allows the one-time fallback and meets a bank that cannot keep access open accepts the reduced
       # access and finishes in the same call. A link that is no longer open (completed, cancelled, expired or failed)
