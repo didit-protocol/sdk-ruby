@@ -76,11 +76,11 @@ RSpec.describe Didit::Resources::Bank do
             {
               "meter": "bank_data_connection_month",
               "unit": "connection_month",
-              "price_usd": "0.9000"
+              "price_usd": "0.5000"
             }
           ],
           "fallback_lines": null,
-          "total_usd": "0.9000",
+          "total_usd": "0.5000",
           "valid_until": "2026-11-21T13:00:00Z",
           "scopes": [
             "accounts",
@@ -131,11 +131,11 @@ RSpec.describe Didit::Resources::Bank do
             {
               "meter": "bank_data_connection_month",
               "unit": "connection_month",
-              "price_usd": "0.9000"
+              "price_usd": "0.5000"
             }
           ],
           "fallback_lines": null,
-          "total_usd": "0.9000",
+          "total_usd": "0.5000",
           "valid_until": "2026-11-21T13:00:00Z",
           "scopes": [
             "accounts",
@@ -490,7 +490,7 @@ RSpec.describe Didit::Resources::Bank do
         "manage_url": "https://verify.didit.me/bank/access/mgu_5e1d2a703b944c1f8a6ed2f07b9c1e35-1-0123456789abcdef0123456789abcdef",
         "billing": {
           "unit": "connection_month",
-          "price_usd": "0.9000",
+          "price_usd": "0.5000",
           "billed_through": "2026-11-30",
           "ends_at": null
         },
@@ -634,11 +634,11 @@ RSpec.describe Didit::Resources::Bank do
             {
               "meter": "bank_data_connection_month",
               "unit": "connection_month",
-              "price_usd": "0.9000"
+              "price_usd": "0.5000"
             }
           ],
           "fallback_lines": null,
-          "total_usd": "0.9000",
+          "total_usd": "0.5000",
           "valid_until": "2026-11-21T13:00:00Z",
           "scopes": [
             "accounts",
@@ -909,7 +909,7 @@ RSpec.describe Didit::Resources::Bank do
             "manage_url": "https://verify.didit.me/bank/access/mgu_5e1d2a703b944c1f8a6ed2f07b9c1e35-1-0123456789abcdef0123456789abcdef",
             "billing": {
               "unit": "connection_month",
-              "price_usd": "0.9000",
+              "price_usd": "0.5000",
               "billed_through": "2026-11-30",
               "ends_at": null
             },
@@ -1274,11 +1274,11 @@ RSpec.describe Didit::Resources::Bank do
             {
               "meter": "bank_data_connection_month",
               "unit": "connection_month",
-              "price_usd": "0.9000"
+              "price_usd": "0.5000"
             }
           ],
           "fallback_lines": null,
-          "total_usd": "0.9000",
+          "total_usd": "0.5000",
           "valid_until": "2026-11-21T13:00:00Z",
           "scopes": [
             "accounts",
@@ -1414,7 +1414,7 @@ RSpec.describe Didit::Resources::Bank do
         "manage_url": "https://verify.didit.me/bank/access/mgu_5e1d2a703b944c1f8a6ed2f07b9c1e35-1-0123456789abcdef0123456789abcdef",
         "billing": {
           "unit": "connection_month",
-          "price_usd": "0.9000",
+          "price_usd": "0.5000",
           "billed_through": "2026-11-30",
           "ends_at": null
         },
@@ -1545,7 +1545,7 @@ RSpec.describe Didit::Resources::Bank do
         "manage_url": "https://verify.didit.me/bank/access/mgu_5e1d2a703b944c1f8a6ed2f07b9c1e35-1-0123456789abcdef0123456789abcdef",
         "billing": {
           "unit": "connection_month",
-          "price_usd": "0.9000",
+          "price_usd": "0.5000",
           "billed_through": "2026-11-30",
           "ends_at": null
         },
@@ -1601,11 +1601,11 @@ RSpec.describe Didit::Resources::Bank do
             {
               "meter": "bank_data_connection_month",
               "unit": "connection_month",
-              "price_usd": "0.9000"
+              "price_usd": "0.5000"
             }
           ],
           "fallback_lines": null,
-          "total_usd": "0.9000",
+          "total_usd": "0.5000",
           "valid_until": "2026-11-21T13:00:00Z",
           "scopes": [
             "accounts",
