@@ -23,23 +23,23 @@ RSpec.describe Didit::Resources::Pricing do
               "open_banking": {
                 "available": true,
                 "market": "UK and EEA",
-                "price_usd": "0.7900",
+                "price_usd": "0.5000",
                 "add_ons": {
-                  "balance": "0.3500",
-                  "transactions": "1.3000"
+                  "balance": "0.2200",
+                  "transactions": "0.7400"
                 },
                 "ongoing": {
                   "available": true,
-                  "price_usd_per_month": "0.9000"
+                  "price_usd_per_month": "0.5000"
                 },
                 "one_time_data": {
-                  "balances_usd": "0.3500",
-                  "transactions_usd": "1.3000"
+                  "balances_usd": "0.2200",
+                  "transactions_usd": "0.7400"
                 }
               },
               "account_lookup": {
                 "available": true,
-                "price_usd": "0.4000"
+                "price_usd": "0.6000"
               }
             }
           },
