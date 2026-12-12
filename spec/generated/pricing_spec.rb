@@ -310,6 +310,100 @@ RSpec.describe Didit::Resources::Pricing do
     exercise_readers(result)
   end
 
+  it "pricing.phone_verification sends GET /v3/organization/phone-verification-pricing/" do
+    calls = stub_api(status: 200, body: <<~'JSON')
+      {
+        "ES": {
+          "name": "Spain",
+          "channels": {
+            "sms": {
+              "available": true,
+              "price_usd": "0.0482",
+              "price_eur": "0.0445"
+            },
+            "whatsapp": {
+              "available": true,
+              "price_usd": "0.0380",
+              "price_eur": "0.0351"
+            },
+            "telegram": {
+              "available": true,
+              "price_usd": "0.0300",
+              "price_eur": "0.0277"
+            },
+            "viber": {
+              "available": true,
+              "price_usd": "0.0276",
+              "price_eur": "0.0255"
+            },
+            "voice": {
+              "available": true,
+              "price_usd": "0.1175",
+              "price_eur": "0.1085"
+            }
+          },
+          "messages": {
+            "sms_per_segment": {
+              "price_usd": "0.0407",
+              "price_eur": "0.0376"
+            },
+            "whatsapp_per_message": {
+              "price_usd": "0.0240",
+              "price_eur": "0.0222"
+            }
+          }
+        },
+        "LI": {
+          "name": "Liechtenstein",
+          "channels": {
+            "sms": {
+              "available": false,
+              "price_usd": null,
+              "price_eur": null
+            },
+            "whatsapp": {
+              "available": false,
+              "price_usd": null,
+              "price_eur": null
+            },
+            "telegram": {
+              "available": true,
+              "price_usd": "0.0300",
+              "price_eur": "0.0277"
+            },
+            "viber": {
+              "available": true,
+              "price_usd": "0.0276",
+              "price_eur": "0.0255"
+            }
+          },
+          "messages": {
+            "sms_per_segment": {
+              "price_usd": null,
+              "price_eur": null
+            },
+            "whatsapp_per_message": {
+              "price_usd": "0.0117",
+              "price_eur": "0.0108"
+            }
+          }
+        }
+      }
+    JSON
+    result = client.pricing.phone_verification
+    request = expect_api_request(
+      calls,
+      method: :get,
+      url: "https://verification.didit.me/v3/organization/phone-verification-pricing/",
+      query: [],
+      auth: :none,
+      accept: "application/json"
+    )
+    expect_no_body(request)
+    expect(result).not_to be_nil
+    exercise_readers(result)
+  end
+
   it "pricing.price_book sends GET /v3/organization/price-book/" do
     calls = stub_api(status: 200, body: <<~'JSON')
       {

@@ -12743,6 +12743,12 @@ module Didit
       field :updated, "updated", :integer
     end
 
+    # What one transactional message costs in this country at list.
+    class PhoneCountryMessagePrices < Didit::Model
+      field :sms_per_segment, "sms_per_segment", "PhoneMessageListPrice"
+      field :whatsapp_per_message, "whatsapp_per_message", "PhoneMessageListPrice"
+    end
+
     # Time from send to delivery, in seconds.
     class PhoneDeliverySeconds < Didit::Model
       field :p50, "p50", :float
@@ -12897,6 +12903,13 @@ module Didit
       field :is_blocklisted, "is_blocklisted", :boolean
       field :api_service, "api_service", :string
       field :source, "source", :string
+    end
+
+    # A message's list price as totals. Where Didit does not know the carrier's or WhatsApp's price for the
+    # destination, the object is still present and both fields are `null`: `{"price_usd": null, "price_eur": null}`.
+    class PhoneMessageListPrice < Didit::Model
+      field :price_usd, "price_usd", :string
+      field :price_eur, "price_eur", :string
     end
 
     # One mobile network's decision on a registration.
@@ -13199,6 +13212,13 @@ module Didit
       field :status, "status", :string
     end
 
+    # A list quote for one verification code on one channel, not the settled charge of a code.
+    class PhoneVerificationChannelPrice < Didit::Model
+      field :available, "available", :boolean
+      field :price_usd, "price_usd", :string
+      field :price_eur, "price_eur", :string
+    end
+
     class PhoneVerificationCheckResponse < Didit::Model
       field :request_id, "request_id", :string
       field :status, "status", :string
@@ -13265,6 +13285,13 @@ module Didit
       field :log_type, "log_type", :string
       field :short_description, "short_description", :string
       field :long_description, "long_description", :string
+    end
+
+    # Phone verification and message list prices in one country.
+    class PhoneVerificationCountryPricing < Didit::Model
+      field :name, "name", :string
+      field :channels, "channels", [:map, "PhoneVerificationChannelPrice"]
+      field :messages, "messages", "PhoneCountryMessagePrices"
     end
 
     # One verification with every attempt.
