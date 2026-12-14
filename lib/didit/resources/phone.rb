@@ -124,9 +124,10 @@ module Didit
       # returns no intelligence data, and a social profiles lookup whose check could not be completed, are not billed
       # either. Phone lookups are Phone usage, including the `enable_social` add-on on the risk tier: the free credit
       # pays them only up to $1 a month, shared with phone verification codes, messages and the other Phone lookups.
-      # On the Free plan, what the $1 does not cover is paid from your top-up balance; Growth and Scale included
-      # credit pays for Phone in full. A request is refused with `403` only when the credit available to Phone,
-      # including the add-on, cannot cover it.
+      # On a directly billed Free plan, what the $1 does not cover is paid from your top-up balance; Growth and Scale
+      # included credit pays for Phone in full. A request is refused with `403` for insufficient funding when neither
+      # eligible credit nor available [AWS Marketplace funding](/console/billing#pay-through-aws-marketplace) covers
+      # the lookup and its add-on.
       #
       # **Sandbox.** Sandbox keys validate the request and return deterministic approved data without sending an OTP,
       # consuming credits, creating a session, or contributing to Networks.
@@ -322,8 +323,8 @@ module Didit
       #   the risk in `phone.warnings`.
       # @param enable_enrichment [Boolean] When `true`, also run phone intelligence on the number: a risk score, the
       #   line type, whether it was recently ported and a trust index. Billed as one `phone_intelligence_api` unit per
-      #   request ($0.05 at list price) in addition to this endpoint's own price. The request returns `403` when your
-      #   balance cannot cover it.
+      #   request ($0.05 at list price) in addition to this endpoint's own price. The request returns `403` when neither
+      #   eligible credit nor available [AWS Marketplace funding](/console/billing#pay-through-aws-marketplace) cov...
       # @param phone_intelligence_score_action [String] Action when the phone intelligence risk score is above the
       #   threshold. `DECLINE` flips the final `status` to `Declined`; `NO_ACTION` records the signal without declining.
       #   Only takes effect when `enable_enrichment` is `true`.
@@ -512,7 +513,8 @@ module Didit
       # that report charges it. Any other send is charged once, even if its delivery was never confirmed: when its
       # delivery report arrives, or else at billing close, a few minutes after the code's 5-minute validity ends.
       # Checks are always free. As an anti-abuse measure, phone verification is disabled until your organization has a
-      # paid plan or makes its first top-up (`403`).
+      # paid plan, makes its first top-up or has available [AWS Marketplace
+      # funding](/console/billing#pay-through-aws-marketplace) (`403`).
       #
       # **Session persistence.** Every new verification is persisted as an API-type session: `request_id` is a real
       # session id you can pass to `GET /v3/session/{sessionId}/decision/`, the verification appears in the Business

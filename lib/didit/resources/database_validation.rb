@@ -46,8 +46,10 @@ module Didit
       # map when not.
       #
       # **Billing.** Per-service: each service that returns a billable result is charged its own catalog price. Failed
-      # or skipped services are not billed, and requests rejected with `400` cost nothing. The pre-flight balance
-      # check covers the sum of the selected services' prices (`403` when short).
+      # or skipped services are not billed, and requests rejected with `400` cost nothing. Before a live call, Didit
+      # checks whether eligible credit or available [AWS Marketplace
+      # funding](/console/billing#pay-through-aws-marketplace) covers the total admission price for the selected
+      # services (see `403`).
       #
       # **Failures.** When no selected service returns a usable result, the API returns `400` with `validation_errors`
       # if every unanswered attempt explicitly refused the input (`provider_rejected_input`, `retryable: false`).

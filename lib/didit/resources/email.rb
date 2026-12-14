@@ -148,7 +148,8 @@ module Didit
       #   risk in `email.warnings`.
       # @param enable_enrichment [Boolean] When `true`, also run email intelligence on the address: a risk score and
       #   its breach history. Billed as one `email_intelligence_api` unit per request ($0.05 at list price) in addition
-      #   to this endpoint's own price. The request returns `403` when your balance cannot cover it.
+      #   to this endpoint's own price. The request returns `403` when neither eligible credit nor available [AWS
+      #   Marketplace funding](/console/billing#pay-through-aws-marketplace) covers it.
       # @param email_intelligence_score_action [String] Action when the email intelligence risk score is above the
       #   threshold. `DECLINE` flips the final `status` to `Declined`; `NO_ACTION` records the signal without declining.
       #   Only takes effect when `enable_enrichment` is `true`.

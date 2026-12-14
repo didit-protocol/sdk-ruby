@@ -68,7 +68,8 @@ module Didit
       # API returns `409`.
       #
       # **Billing.** One AML API credit is charged after the first successful screening. Replayed idempotent responses
-      # are not charged again; an insufficient balance returns `403` before any new screening happens.
+      # are not charged again; the API returns `403` if neither eligible credit nor available [AWS Marketplace
+      # funding](/console/billing#pay-through-aws-marketplace) covers the call before any new screening happens.
       #
       # **Sandbox.** Keys from sandbox applications skip screening and billing entirely and return a mocked result -
       # `Approved` with zero hits unless you pass `sandbox_scenario`. `save_api_request` works the same as on live

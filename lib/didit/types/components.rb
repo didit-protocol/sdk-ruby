@@ -3154,9 +3154,10 @@ module Didit
     # one blocked the attempt. `expired`: `expires_at` passed before it could go out. `template_required`: WhatsApp
     # only delivers an approved WhatsApp template. `telegram_not_connected`: Telegram: the recipient never opted in
     # through one of your opt-in links, or the chat is gone. `channel_unavailable`: the channel is switched off, not
-    # configured, not in your contract or locked until a paid plan or your first top-up. `insufficient_credits`: the
-    # balance does not cover it. `rate_limited`: throttled and retries ran out. `delivery_unconfirmed`: the outcome is
-    # unknown and it is not sent again automatically. `cancelled`: cancelled before its time.
+    # configured, not in your contract or locked until a paid plan, your first top-up or available [AWS Marketplace
+    # funding](/console/billing#pay-through-aws-marketplace). `insufficient_credits`: eligible credit falls short and
+    # AWS funding is unavailable. `rate_limited`: throttled and retries ran out. `delivery_unconfirmed`: the outcome
+    # is unknown and it is not sent again automatically. `cancelled`: cancelled before its time.
     # `template_channel_missing`, `template_variable_missing`, `empty_body`, `body_too_long`: the content cannot go
     # out on this channel. `unknown`: any other failure.
     module MessageErrorCode
