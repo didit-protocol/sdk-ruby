@@ -35,9 +35,10 @@ module Didit
       # problematic document returns `200` with `status: "Declined"` - always inspect `poa.status` and `poa.warnings`,
       # not just the HTTP code.
       #
-      # **Billing.** Each `200` response consumes one Proof of Address API credit (paid from your plan credit or
-      # top-up balance). When the organization's balance cannot cover the call, the endpoint returns `403` with the
-      # not-enough-credits error before any document processing.
+      # **Billing.** Each `200` response consumes one Proof of Address API credit (covered by eligible credit or
+      # available [AWS Marketplace funding](/console/billing#pay-through-aws-marketplace)). When neither eligible
+      # credit nor available [AWS Marketplace funding](/console/billing#pay-through-aws-marketplace) covers the call,
+      # the endpoint returns `403` with the not-enough-credits error before any document processing.
       #
       # **Session persistence (`save_api_request`, default `true`).** When `true`, the call is persisted as an
       # API-type session: it appears in the Business Console, the uploaded document is stored, the returned

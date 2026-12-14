@@ -48,15 +48,19 @@ module Didit
       # card". It is off by default and only a person signed in to the console can turn it on (Billing > Payment
       # methods), never an API key or an agent. While it is on, agents and API keys can top up with the primary saved
       # card. When it is off, the request returns `403` `agent_top_up_not_enabled` with a link a person can use to top
-      # up in the console. On an Enterprise contract that includes top-ups the console has no Top up dialog, so create
-      # a `checkout` top-up instead and send the person to its `checkout_session_url`.
+      # up in the console, unless the organization is billed through AWS Marketplace: it cannot top up, so do not hand
+      # its `next_step.url` to a person. On an Enterprise contract that includes top-ups the console has no Top up
+      # dialog, so create a `checkout` top-up instead and send the person to its `checkout_session_url`.
       #
       # The balance is credited once the payment is confirmed, usually within seconds, and tax is added to the amount
       # charged when it applies, so `total` can be higher than `credit_amount`. Read `GET /v3/billing/balance/` to
       # confirm.
       #
-      # **Idempotency.** Retrying with the same `Idempotency-Key` and the same amount returns the same top-up and
-      # never charges twice. The same key with another amount returns `409` `idempotency_key_conflict`.
+      # **Idempotency.** Once a top-up starts, retry it with the same `Idempotency-Key`, amount and credential to
+      # avoid a second charge. Reusing its key with another credential or amount returns `409`
+      # `idempotency_key_conflict`. Only a refusal before a top-up starts leaves the key unused. A retry of an open
+      # top-up after a lost response can return `billed_through_marketplace` and the key stays with that top-up. If
+      # the retry returns `top_up_not_completed`, nothing was charged and starting another top-up requires a new key.
       #
       # Every error of a `saved_card` request carries a `code` and a `detail`, and most also a `next_step` (read it
       # only when it is present). When the step needs a person (for example `authentication_required`, where the
@@ -146,8 +150,10 @@ module Didit
         #
         # **If a request fails.** A `502` `payment_provider_error` means the invoice's state could not be confirmed.
         # Retry with the same key: the retry returns the invoice if it was issued, or `409` `top_up_not_completed` if
-        # nothing was issued. Only after `top_up_not_completed` create a new invoice with a new key; a new key after a
-        # `502` alone can find the first invoice still open (`409` `top_up_invoice_open`).
+        # nothing was issued. An organization billed through AWS Marketplace gets `409` `billed_through_marketplace`
+        # on that retry instead, which does not say whether the invoice was issued: a person checks the invoices the
+        # billing contacts received. Only after `top_up_not_completed` create a new invoice with a new key; a new key
+        # after a `502` alone can find the first invoice still open (`409` `top_up_invoice_open`).
         #
         # +POST /v3/billing/top-up-invoices/+
         #

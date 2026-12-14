@@ -397,9 +397,10 @@ module Didit
       # Set `estimate_only: true` to preview counts and costs without writing anything. Selections of 20 profiles or
       # fewer resolve inline and return `200` with the completed job; larger selections return `202` and run in the
       # background - poll [Get AML monitoring job](#get-/v3/aml-monitoring/jobs/-job_id-/) with the returned `job_id`.
-      # Enabling is refused with `403` when the organization balance does not cover the estimate. Identifiers that
-      # match nothing are listed in `unmatched` and never fail the request: a selection that matches nothing completes
-      # as an empty job (`total` 0), the same convention as the batch delete endpoints.
+      # Enabling is refused with `403` when neither eligible credit nor available [AWS Marketplace
+      # funding](/console/billing#pay-through-aws-marketplace) covers the estimate. Identifiers that match nothing are
+      # listed in `unmatched` and never fail the request: a selection that matches nothing completes as an empty job
+      # (`total` 0), the same convention as the batch delete endpoints.
       #
       # +POST /v3/users/aml-monitoring/+
       #

@@ -254,9 +254,10 @@ module Didit
       # a flat price. Your plan's discount applies to the fee, never to the carrier's or WhatsApp's part. A failed
       # SMS, WhatsApp or Telegram attempt, a skipped one and a cancelled one are free; an email is charged once the
       # receiving mail system accepts it, so an email that bounces later is charged. SMS, WhatsApp and Telegram open
-      # with a paid plan or after your first top-up (`403 plan_locked`); a sandbox application simulates every message
-      # and charges nothing. See the [prices per country](/getting-started/pricing); Telegram prices are listed by
-      # `GET /v3/messages/prices/`.
+      # with a paid plan, after your first top-up or with available [AWS Marketplace
+      # funding](/console/billing#pay-through-aws-marketplace) (`403 plan_locked`); a sandbox application simulates
+      # every message and charges nothing. See the [prices per country](/getting-started/pricing); Telegram prices are
+      # listed by `GET /v3/messages/prices/`.
       #
       # **Retention.** Didit erases a message's text and recipient `retention_days` after its last event (created,
       # sent, delivered, read, failed or cancelled; 30 days unless you set another value with `PATCH
