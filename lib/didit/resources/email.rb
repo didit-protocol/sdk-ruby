@@ -86,9 +86,11 @@ module Didit
       # across your sessions.
       #
       # **How the check finds the verification.** Matching is by your application plus the `email` address -
-      # `request_id` is not an input. The most recent pending verification created within the last **5 minutes** is
-      # checked. If there is none (never sent, already finalized, undeliverable at send time, or older than 5 minutes)
-      # the endpoint returns `200` with `status: "Expired or Not Found"`.
+      # `request_id` is not an input. Only verifications started by `/v3/email/send/` count; a pending email step of a
+      # hosted verification session is never checked here, so for an address with only a hosted step the check returns
+      # `status: "Expired or Not Found"`. Among standalone verifications, the most recent pending one created within
+      # the last **5 minutes** is checked. If there is none (never sent, already finalized, undeliverable at send
+      # time, or older than 5 minutes) the endpoint returns `200` with `status: "Expired or Not Found"`.
       #
       # **Attempt budget.** Each verification allows **3 code attempts**. The first two wrong codes return `status:
       # "Failed"` with the attempts remaining and `email: null`; the third wrong code finalizes the verification as
@@ -212,12 +214,15 @@ module Didit
       # /v3/email/check/`](/standalone-apis/email-check).
       #
       # **How send and check pair up.** Verification state is keyed by your application plus the `email` address - the
-      # check call does not take `request_id`. Each new send creates a pending verification that lives for **5
-      # minutes**: call the check with the same address and the code the user received before the window closes.
-      # Calling send again for the same address while a verification is pending generates a fresh code for that same
-      # verification (`status: "Retry"`, same `request_id`); the previous code stops working. At most one retry is
-      # attached this way (two sends total); a further send starts a fresh verification with a new `request_id`. The
-      # 5-minute window is measured from the first send and is not extended by retries.
+      # check call does not take `request_id`. Only verifications started by `/v3/email/send/` count: a pending email
+      # step of a hosted verification session is never a retry candidate here and is never checked by
+      # `/v3/email/check/`. If the only pending verification for the address is a hosted step, a successful send
+      # starts a new, billed verification. Each new send creates a pending verification that lives for **5 minutes**:
+      # call the check with the same address and the code the user received before the window closes. Calling send
+      # again for the same address while a verification is pending generates a fresh code for that same verification
+      # (`status: "Retry"`, same `request_id`); the previous code stops working. At most one retry is attached this
+      # way (two sends total); a further send starts a fresh verification with a new `request_id`. The 5-minute window
+      # is measured from the first send and is not extended by retries.
       #
       # **Deliverability pre-check.** Before anything is sent, the address goes through syntax and DNS/MX validation.
       # Addresses that cannot receive mail return `200` with `status: "Undeliverable"` and `reason:
