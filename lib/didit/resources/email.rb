@@ -92,9 +92,10 @@ module Didit
       #
       # **Attempt budget.** Each verification allows **3 code attempts**. The first two wrong codes return `status:
       # "Failed"` with the attempts remaining and `email: null`; the third wrong code finalizes the verification as
-      # `Declined` with an `EMAIL_CODE_ATTEMPTS_EXCEEDED` warning and returns the full email report. Codes are
-      # compared case-insensitively (relevant for `alphanumeric_code` sends); only the most recently sent code is
-      # valid.
+      # `Declined` with an `EMAIL_CODE_ATTEMPTS_EXCEEDED` warning and returns the full email report. Send the checks
+      # of one verification one at a time: wait for each answer before sending the next code. The attempt limit counts
+      # the checks the verification processes, in the order it processes them. Codes are compared case-insensitively
+      # (relevant for `alphanumeric_code` sends); only the most recently sent code is valid.
       #
       # **Outcomes.** `Approved` - correct code and no declining risk. `Declined` - terminal: the code was correct but
       # a declining risk matched (a `DECLINE` action below, a blocklisted address, or the address found undeliverable

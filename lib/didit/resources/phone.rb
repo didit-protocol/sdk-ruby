@@ -253,8 +253,10 @@ module Didit
       # **Attempt budget for delivered codes.** Your application's `verification.max_attempts` setting (3 to 10) sets
       # how many wrong codes a verification takes, and it defaults to 5 on v3. With that default, the first four wrong
       # codes return `Failed` with the attempts remaining and `phone: null`, and the fifth returns `Declined` with the
-      # full phone report and a `VERIFICATION_CODE_ATTEMPTS_EXCEEDED` warning. A verification started in a hosted flow
-      # uses the workflow's own limit instead.
+      # full phone report and a `VERIFICATION_CODE_ATTEMPTS_EXCEEDED` warning. Send the checks of one verification one
+      # at a time: wait for each answer before sending the next code. The attempt limit counts the checks the
+      # verification processes, in the order it processes them. A verification started in a hosted flow uses the
+      # workflow's own limit instead.
       #
       # **Outcomes.** `Approved` - correct code and no declining risk. `Declined` - terminal: the code was correct but
       # a declining risk matched (a `DECLINE` action below, a blocklisted or high-risk number), or the attempt budget
