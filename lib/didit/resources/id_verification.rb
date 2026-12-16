@@ -20,23 +20,24 @@ module Didit
       # printed copies, and portrait manipulation.
       #
       # **Decision logic.** `status` is `Approved` unless at least one warning resolves to a decline. Fraud and
-      # hard-failure risks always decline: `DOCUMENT_EXPIRED`, `SCREEN_CAPTURE_DETECTED`, `PRINTED_COPY_DETECTED`,
-      # `PORTRAIT_MANIPULATION_DETECTED`, `PUBLIC_DOCUMENT_IMAGE_DETECTED`, `SPECIMEN_DOCUMENT_DETECTED`, plus
-      # extraction failures (`NAME_NOT_DETECTED`, `DATE_OF_BIRTH_NOT_DETECTED`, `DOCUMENT_NUMBER_NOT_DETECTED`).
-      # (`PORTRAIT_IMAGE_NOT_DETECTED`, `INVALID_DATE`, and `MRZ_NOT_DETECTED` exist in workflow sessions but are
-      # never produced by this standalone endpoint. `COULD_NOT_DETECT_DOCUMENT_TYPE` is returned here when the front
-      # image does not match a known official document design with high confidence, and declines the request.) Three
-      # risk groups are configurable per request via `invalid_mrz_action`, `inconsistent_data_action`, and
-      # `expiration_date_not_detected_action` (`DECLINE` or `NO_ACTION`). All other warnings (e.g.
-      # `POSSIBLE_DUPLICATED_USER`) are informational and never decline on their own. When
-      # `perform_document_liveness=true` (the default) and the forgery check returns no usable score - the provider
-      # failed, answered non-200, or answered HTTP 200 with `status="ERR"` - the call returns `200` with `status: "In
-      # Review"` and a `DOCUMENT_LIVENESS_NOT_COMPUTED` warning (`log_type: "warning"`) instead of `Approved`: a check
-      # that did not run is not evidence that the document is genuine. This escalation is not configurable and never
-      # overrides a `Declined`; with `perform_document_liveness=false` the check is skipped and the status follows the
-      # remaining warnings as before. A document that cannot be processed at all returns `400` with `{"error":
-      # "COULD_NOT_RECOGNIZE_DOCUMENT"}`; a readable but problematic document returns `200` with `status: "Declined"`
-      # - always inspect `id_verification.status` and `id_verification.warnings`, not just the HTTP code.
+      # hard-failure risks always decline: `DOCUMENT_EXPIRED`, `MINIMUM_AGE_NOT_MET` (only when `minimum_age` is
+      # sent), `SCREEN_CAPTURE_DETECTED`, `PRINTED_COPY_DETECTED`, `PORTRAIT_MANIPULATION_DETECTED`,
+      # `PUBLIC_DOCUMENT_IMAGE_DETECTED`, `SPECIMEN_DOCUMENT_DETECTED`, plus extraction failures (`NAME_NOT_DETECTED`,
+      # `DATE_OF_BIRTH_NOT_DETECTED`, `DOCUMENT_NUMBER_NOT_DETECTED`). (`PORTRAIT_IMAGE_NOT_DETECTED`, `INVALID_DATE`,
+      # and `MRZ_NOT_DETECTED` exist in workflow sessions but are never produced by this standalone endpoint.
+      # `COULD_NOT_DETECT_DOCUMENT_TYPE` is returned here when the front image does not match a known official
+      # document design with high confidence, and declines the request.) Three risk groups are configurable per
+      # request via `invalid_mrz_action`, `inconsistent_data_action`, and `expiration_date_not_detected_action`
+      # (`DECLINE` or `NO_ACTION`). All other warnings (e.g. `POSSIBLE_DUPLICATED_USER`) are informational and never
+      # decline on their own. When `perform_document_liveness=true` (the default) and the forgery check returns no
+      # usable score - the provider failed, answered non-200, or answered HTTP 200 with `status="ERR"` - the call
+      # returns `200` with `status: "In Review"` and a `DOCUMENT_LIVENESS_NOT_COMPUTED` warning (`log_type:
+      # "warning"`) instead of `Approved`: a check that did not run is not evidence that the document is genuine. This
+      # escalation is not configurable and never overrides a `Declined`; with `perform_document_liveness=false` the
+      # check is skipped and the status follows the remaining warnings as before. A document that cannot be processed
+      # at all returns `400` with `{"error": "COULD_NOT_RECOGNIZE_DOCUMENT"}`; a readable but problematic document
+      # returns `200` with `status: "Declined"` - always inspect `id_verification.status` and
+      # `id_verification.warnings`, not just the HTTP code.
       #
       # **Billing.** Each `200` response consumes one ID Verification API credit (covered by eligible credit or
       # available [AWS Marketplace funding](/console/billing#pay-through-aws-marketplace)). When neither eligible
@@ -52,7 +53,8 @@ module Didit
       #
       # **Sandbox.** Sandbox API keys skip all processing and billing: after request validation (malformed input still
       # returns `400`), the endpoint returns a static `Approved` mock payload (a fictional "Sandbox User" USA identity
-      # card), no session is persisted, and no credits are consumed.
+      # card), no session is persisted, and no credits are consumed. The mock ignores `minimum_age`, so the
+      # minimum-age check (`MINIMUM_AGE_NOT_MET`) runs only with live API keys.
       #
       # **Authentication.** Send your application's API key in the `x-api-key` header. Missing or invalid credentials
       # return `403` (`{"detail": "You do not have permission to perform this action."}`) - this API never returns
@@ -80,9 +82,11 @@ module Didit
       #   (`PORTRAIT_MANIPULATION_DETECTED`). Any of these auto-declines. Enabled by default; set to `false` to skip
       #   fraud screening and reduce latency. When enabled and the provider returns no usable score, the response is `In
       #   Review` with a `DOCUMENT_...
-      # @param minimum_age [Integer, nil] Accepted and validated (1-120) but **currently not applied** by this
-      #   endpoint - it never produces a `MINIMUM_AGE_NOT_MET` warning from this field. Enforce age rules from the
-      #   returned `date_of_birth`/`age`, or use a verification-session workflow with age restrictions.
+      # @param minimum_age [Integer, nil] Minimum age (1-120) the holder must meet. Omit this form field to skip the
+      #   age check. With a live key, every usable age from the document must meet the minimum. The check uses a valid
+      #   MRZ birth date and the printed date when it differs or there is no valid MRZ. A birth date derived from
+      #   another field, such as an Austrian health insurance number, also counts. The check discards readings that
+      #   give...
       # @param expiration_date_not_detected_action [String] What to do when no expiration date can be read
       #   (`EXPIRATION_DATE_NOT_DETECTED`). Default `NO_ACTION` because many identity documents print no expiry date.
       #   Note: a *detected and past* expiry date always declines (`DOCUMENT_EXPIRED`), regardless of this option.
