@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.74.0](https://github.com/didit-protocol/sdk-ruby/compare/v2.73.0...v2.74.0) (2026-12-16)
+
+
+### Features
+
+* **spec:** sync API spec 2026-12-16 ([2183e9a](https://github.com/didit-protocol/sdk-ruby/commit/2183e9ac1b07c4e8e6144900aab231cb4d07e47d))
+
 ## [2.73.0](https://github.com/didit-protocol/sdk-ruby/compare/v2.72.0...v2.73.0) (2026-12-14)
 
 
