@@ -1780,9 +1780,10 @@ RSpec.describe Didit::Resources::Sessions do
               "verified_at": "2026-09-04T09:12:44Z",
               "signature_valid": true,
               "attributes": {
-                "full_name": "Freja Nielsen",
-                "date_of_birth": "1988-03-02",
-                "cpr_alias": "b0f1c2d3-e4f5-4678-9abc-def012345678"
+                "name": "Freja Nielsen",
+                "birthdate": "1988-03-02",
+                "uuid": "b0f1c2d3-e4f5-4678-9abc-def012345678",
+                "sub": "{f4c03b8a-62d1-4e79-914d-000000000001}"
               },
               "portrait": null,
               "face_match_score": null
