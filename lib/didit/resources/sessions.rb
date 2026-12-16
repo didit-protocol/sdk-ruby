@@ -2836,9 +2836,10 @@ module Didit
         #   Required for user_verification, business_verification, and status_rules. Omit for transactions.
         # @param source_format [String] Optional. Inferred from the URL's file extension when omitted.
         # @param source_file_url [String] HTTPS URL of the file, resolving to a public address (private/loopback
-        #   networks are rejected). Required for a file import and for a provider migration whose provider is read from
-        #   uploaded record IDs or an export file (`GET /v3/session/imports/providers/` gives each provider's mode). Not
-        #   needed when `source` is `provider` and Didit reads the account with `credentials`.
+        #   networks are rejected). Redirects are not followed: a URL that answers with any 3xx status fails the import.
+        #   Required for a file import and for a provider migration whose provider is read from uploaded record IDs or
+        #   an export file (`GET /v3/session/imports/providers/` gives each provider's mode). Not needed when `source`
+        #   is `p...
         # @param source [String] `provider` makes this a migration from another identity verification provider. Omit
         #   for a file import.
         # @param provider [String] Migration source, from `GET /v3/session/imports/providers/`. Required when `source`
