@@ -2051,6 +2051,20 @@ module Didit
       VALUES: Array[String]
     end
 
+    module IdVerificationMethodsPricingWalletAvailability
+      AVAILABLE: String
+      COMING_SOON: String
+
+      VALUES: Array[String]
+    end
+
+    module IdVerificationMethodsPricingWalletLevelOfAssurance
+      SUBSTANTIAL: String
+      HIGH: String
+
+      VALUES: Array[String]
+    end
+
     module ImportCheckCode
       ALL_APPROVED_NO_MEDIA: String
       REPEATED_DOCUMENTS: String
@@ -9826,6 +9840,27 @@ module Didit
       def claimed_country: () -> String?
       def country_mismatch: () -> bool?
       def threat: () -> Hash[String, untyped]
+    end
+
+    class IdVerificationMethodsPricing < Didit::Model
+      def currency: () -> String
+      def document: () -> Didit::Types::IdVerificationMethodsPricingDocument
+      def wallets: () -> Array[Didit::Types::IdVerificationMethodsPricingWallet]
+    end
+
+    class IdVerificationMethodsPricingDocument < Didit::Model
+      def price_usd: () -> Float
+      def free_tier_monthly: () -> Integer
+    end
+
+    class IdVerificationMethodsPricingWallet < Didit::Model
+      def id: () -> String
+      def name: () -> String
+      def countries: () -> Array[String]
+      def availability: () -> String
+      def level_of_assurance: () -> String?
+      def price_usd: () -> Float?
+      def price_is_placeholder: () -> bool
     end
 
     class ImportCheck < Didit::Model
