@@ -62,8 +62,8 @@ module Didit
     # no_match`) is a per-service rule: it makes that service's comparison `no_match`, and another service's full
     # match can still make the request `full_match`. A service that compared nothing (an `INCONCLUSIVE` answer, an
     # outcome-only screening) does not contribute, so `match_type` can be `null`, or report another service's match
-    # while the inconclusive service still sends the request to review. It is a comparison, not the decision: read
-    # `status`.
+    # while the inconclusive service still sends the request to review. `mex_sat_taxpayer_lists`, a screening, counts
+    # only when it is the only service named. It is a comparison, not the decision: read `status`.
     module DatabaseValidationValidateResponseDatabaseValidationMatchType
       FULL_MATCH = "full_match"
       PARTIAL_MATCH = "partial_match"
@@ -99,12 +99,15 @@ module Didit
 
     # Derived from the results: `two_by_two` when ≥2 distinct services produced a full match (on the identification
     # number, on full name + date of birth together, or on the address without contradictions); `one_by_one`
-    # otherwise. (The request field of the same name is deprecated and ignored.)
+    # otherwise. `mex_sat_taxpayer_lists`, a screening, counts only when it is the only service named. `not_enabled`
+    # when the request named another service beside `mex_sat_taxpayer_lists` and only the screening returned a result.
+    # (The request field of the same name is deprecated and ignored.)
     module DatabaseValidationValidateResponseDatabaseValidationValidationType
       ONE_BY_ONE = "one_by_one"
       TWO_BY_TWO = "two_by_two"
+      NOT_ENABLED = "not_enabled"
 
-      VALUES = [ONE_BY_ONE, TWO_BY_TWO].freeze
+      VALUES = [ONE_BY_ONE, TWO_BY_TWO, NOT_ENABLED].freeze
     end
 
     # Vendor-neutral outcome of the registry lookup. `MATCH`/`PARTIAL_MATCH`/`NO_MATCH` describe the comparison;
@@ -180,7 +183,8 @@ module Didit
       field :retryable, "retryable", :boolean
     end
 
-    # Per-service validation result (returned when `save_api_request=true`, the default).
+    # Per-service validation result (returned when `save_api_request=true`, the default, and for any request that
+    # names `mex_sat_taxpayer_lists`).
     class DatabaseValidationValidateResponseDatabaseValidationValidationsVariant1 < Didit::Model
       field :service_id, "service_id", :string
       field :service_name, "service_name", :string

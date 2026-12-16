@@ -60,6 +60,7 @@ module Didit
     module DatabaseValidationValidateResponseDatabaseValidationValidationType
       ONE_BY_ONE: String
       TWO_BY_TWO: String
+      NOT_ENABLED: String
 
       VALUES: Array[String]
     end

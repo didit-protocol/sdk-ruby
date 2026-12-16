@@ -38,12 +38,14 @@ module Didit
       # `no_match_action`/`partial_match_action` decide what each warning does (see `match_type` and `status` in the
       # response). `validation_type` is derived: `two_by_two` when two or more distinct services produced a full match
       # (on the identification number, on full name + date of birth together, or on the address without
-      # contradictions), else `one_by_one`.
+      # contradictions), else `one_by_one`. A screening is not identity evidence: `match_type`, `validation_type`
+      # (which can also be `not_enabled`) and `match_score` count `mex_sat_taxpayer_lists` only when it is the only
+      # service named, as those response fields describe.
       #
       # **Persistence.** `save_api_request` defaults to **true**: the result is stored as a session (`request_id`
       # works with `GET /v3/session/{sessionId}/decision/`), appears in the console, and fires a `status.updated`
       # webhook. It also controls the `validations` shape - per-service objects when saved, a merged `{field: match}`
-      # map when not.
+      # map when not (a request that names `mex_sat_taxpayer_lists` gets the per-service objects either way).
       #
       # **Billing.** Per-service: each service that returns a billable result is charged its own catalog price. Failed
       # or skipped services are not billed, and requests rejected with `400` cost nothing. Before a live call, Didit
@@ -51,17 +53,17 @@ module Didit
       # funding](/console/billing#pay-through-aws-marketplace) covers the total admission price for the selected
       # services (see `403`).
       #
-      # **Failures.** When no selected service returns a usable result, the API returns `400` with `validation_errors`
-      # if every unanswered attempt explicitly refused the input (`provider_rejected_input`, `retryable: false`).
-      # Correct the input before trying again. Otherwise it returns `502` with `validation_errors`. When every attempt
-      # was refused and at least one source answered but rejected the values it was sent (`provider_invalid_input`,
-      # `provider_validation_error`), correct the input: retrying the same values cannot succeed. When a source did
-      # not answer (`empty_provider_response`, `retryable: true`), try again later. Nothing is billed (a session is
-      # still recorded with status `Not Finished` when `save_api_request=true`). When only some services fail, the
-      # `200` response leaves them out of `services_used`, and `database_validation.errors` carries reasons for some
-      # of them (a source that returned nothing, refused to run the query, or rejected the values it was sent) but is
-      # not a complete list: compare the services you requested with `services_used` to find every one that returned
-      # no result.
+      # **Failures.** When no selected service returned a result, `validation_errors` lists every error, and the
+      # response is HTTP `400` when every one of them is `provider_rejected_input` or `invalid_screened_data` and HTTP
+      # `502` when any other error is among them. After a `400`, correct the input before trying again. When every
+      # attempt was refused and at least one source answered but rejected the values it was sent
+      # (`provider_invalid_input`, `provider_validation_error`), correct the input: retrying the same values cannot
+      # succeed. When a source did not answer (`empty_provider_response`, `retryable: true`), try again later. Nothing
+      # is billed (a session is still recorded with status `In Review` when `save_api_request=true`). When only some
+      # services fail, the `200` response leaves them out of `services_used`, and `database_validation.errors` carries
+      # reasons for some of them (a source that returned nothing, refused to run the query, or rejected the values it
+      # was sent) but is not a complete list: compare the services you requested with `services_used` to find every
+      # one that returned no result.
       #
       # **Sandbox.** Keys from sandbox applications skip the registry calls and billing and return a static
       # `full_match` response - the sandbox payload always includes `services_used` and `match_score: 100` regardless
@@ -105,10 +107,14 @@ module Didit
       #   (Cédula), CRI (after surrounding spaces are trimmed: a 9-digit cédula written `123456789`, `1-2345-6789` or `1
       #   2345 6789`, or an 11-12 digit DIMEX; any other spelling is refused with `400` before a lookup), DOM, ECU, ESP
       #   (DNI/NIE), MEX (CURP), PAN (Cédula), PER (DNI), URY. Consider `identification_number` instead.
-      # @param tax_number [String] Tax identification number. Used by: BRA (CPF, 11 digits). Consider
-      #   `identification_number` instead.
+      # @param tax_number [String] Tax identification number. Used by: BRA (CPF, 11 digits), MEX (RFC, 12 characters
+      #   for a company or 13 for an individual: required by `mex_tax_status_certificate`, and the RFC
+      #   `mex_sat_taxpayer_lists` screens). Outside Mexico, consider `identification_number` instead; for Mexico send
+      #   the RFC here, because `identification_number` maps to `personal_number` (the CURP).
       # @param document_number [String] Document number. Used by: ARG (DNI), BOL (CI), GTM (DPI), HND (DNI), PRY (CI),
-      #   SLV (DUI), VEN (Cédula). Consider `identification_number` instead.
+      #   SLV (DUI), VEN (Cédula), MEX (`mex_tax_status_certificate`: the tax status certificate's idCIF, the 11 digits
+      #   printed next to its QR code, or the content of that QR code, which must be SAT's validator link; send it with
+      #   `tax_number`). Outside Mexico, consider `identification_number` instead; for Mexico send the idCIF o...
       # @param document_type [String] Type of document being validated: `P` passport, `DL` driver license, `ID`
       #   national ID, `RP` residence permit (plus `SSC`, `HIC`, `WP`, `TC`, `VISA`, `PSC`, `BC`, `OTHER`). Required by
       #   some services (e.g. ESP).
@@ -224,7 +230,8 @@ module Didit
       # @param no_match_action [String] What a `no_match` does to `database_validation.status`. Defaults to `DECLINE`.
       # @param save_api_request [Boolean] Persist the validation as a session (console visibility, decision endpoint,
       #   `status.updated` webhook). Also changes the `validations` response shape: per-service objects when `true`
-      #   (default), a merged field map when `false`.
+      #   (default), a merged field map when `false` (a request that names `mex_sat_taxpayer_lists` gets the per-service
+      #   objects either way).
       # @param vendor_data [String] Your identifier for the validated user; echoed back and stored with the session.
       # @param metadata [Hash, nil] Free-form JSON stored with the request and echoed back.
       # @param selfie [Pathname, IO, String, Didit::FilePart] Selfie image (`jpg`, `jpeg`, `png`, `webp`; max 2 MB -
