@@ -48,7 +48,7 @@ jobs:
     steps:
       - name: Run release-please
         id: release
-        uses: googleapis/release-please-action@45996ed1f6d02564a971a2fa1b5860e934307cf7 # v5.0.0
+        uses: googleapis/release-please-action@21a2b05a5faf3c5fea4996318c611f7d506ce848 # v5.0.1
         with:
           # Optional RELEASE_PLEASE_TOKEN (a GitHub App or fine-grained token): a release pull
           # request opened with the default GITHUB_TOKEN gets no CI run.
@@ -76,7 +76,7 @@ jobs:
           ref: ${{ needs.release-please.outputs.tag_name }}
           persist-credentials: false
       - name: Set up Ruby 3.4
-        uses: ruby/setup-ruby@13841a643d859a0b8166ebb0211afbf488121be4 # v1.346.0
+        uses: ruby/setup-ruby@d04e0ade5751d863a3a446549819cebffb0a6973 # v1.349.0
         with:
           ruby-version: "3.4"
           # No dependency cache in the release build.
@@ -160,7 +160,7 @@ jobs:
           gh release upload "$TAG" "pkg/didit-sdk-${VERSION}.gem" "pkg/didit-sdk-${VERSION}.gem.sha256" \
             --repo "$GITHUB_REPOSITORY" --clobber
       - name: Set up Ruby 3.4 for gem push
-        uses: ruby/setup-ruby@13841a643d859a0b8166ebb0211afbf488121be4 # v1.346.0
+        uses: ruby/setup-ruby@d04e0ade5751d863a3a446549819cebffb0a6973 # v1.349.0
         with:
           ruby-version: "3.4"
           bundler: none
