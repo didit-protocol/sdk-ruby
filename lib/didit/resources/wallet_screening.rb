@@ -58,8 +58,11 @@ module Didit
       #   Didit is on, this names Didit's managed screening, not the provider you connected, and
       #   `fallback_from_provider` names the provider that failed.
       # @param screening_type [String] Always `WALLET_SCREENING` for this endpoint.
-      # @param risk_score [Integer] Normalised 0-100 risk score. Higher means greater exposure to risky entities.
-      #   Merkle Science grades an address 0-5, which maps to 0, 15, 35, 55, 75 or 95.
+      # @param risk_score [Integer] Normalised 0-100 risk score: the screening provider's own risk grade for the
+      #   screened address (a 0-5 grade maps to 0, 15, 35, 55, 75 or 95). Higher means higher risk. Exposure to
+      #   sanctioned or other risky entities through the address's funds is reported separately, in `sanctions_hit`,
+      #   `source_of_funds` and `destination_of_funds`, and a small indirect exposure may not raise the grade: an
+      #   address c...
       # @param severity [String] Risk bucket derived from `risk_score`: `0-9` UNKNOWN, `10-39` LOW, `40-69` MEDIUM,
       #   `70-89` HIGH, `90-100` CRITICAL. `UNKNOWN` is the lowest band, not a separate no-data state: `risk_score` 0
       #   (the common clean-address case) means no adverse assessment, while a non-zero score in the 1-9 range is a real

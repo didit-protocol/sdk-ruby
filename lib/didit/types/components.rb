@@ -8441,7 +8441,13 @@ module Didit
     # CRITICAL. `UNKNOWN` is the lowest band, not a separate no-data state: `risk_score` 0 (the common clean-address
     # case) means no adverse assessment, while a non-zero score in the 1-9 range is a real but sub-LOW signal - read
     # the `risk_score`, not just the band. Never treat `UNKNOWN` as an affirmative low-risk or clear rating; do not
-    # display it as a pass.
+    # display it as a pass. A low band with `sanctions_hit` true is a sanctions hit, not a clear. On this result
+    # `sanctions_hit` alone does not tell a wallet that is itself sanctioned from one exposed to a sanctioned entity
+    # through its funds. This endpoint creates no transaction, so no rule runs on its result. When an address is
+    # screened on a recorded transaction, the preset rules make that distinction with the transaction's
+    # `custom_values.wallet_sanctioned`: Sanctions counterparty declines the transaction when it is true, and
+    # Sanctions exposure sends it to review when `sanctions_hit` is true and `custom_values.wallet_sanctioned` is not
+    # true.
     module WalletScreeningResultSeverity
       UNKNOWN = "UNKNOWN"
       LOW = "LOW"
