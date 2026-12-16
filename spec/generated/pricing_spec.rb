@@ -225,6 +225,84 @@ RSpec.describe Didit::Resources::Pricing do
     exercise_readers(result)
   end
 
+  it "pricing.id_verification_methods sends GET /v3/organization/id-verification-methods-pricing/" do
+    calls = stub_api(status: 200, body: <<~'JSON')
+      {
+        "currency": "USD",
+        "document": {
+          "price_usd": 0.15,
+          "free_tier_monthly": 0
+        },
+        "wallets": [
+          {
+            "id": "mitid",
+            "name": "MitID",
+            "countries": [
+              "DNK"
+            ],
+            "availability": "available",
+            "level_of_assurance": "substantial",
+            "price_usd": 0.25,
+            "price_is_placeholder": false
+          },
+          {
+            "id": "eudi",
+            "name": "EUDI Wallet",
+            "countries": [
+              "AUT",
+              "BEL",
+              "BGR",
+              "HRV",
+              "CYP",
+              "CZE",
+              "DNK",
+              "EST",
+              "FIN",
+              "FRA",
+              "DEU",
+              "GRC",
+              "HUN",
+              "IRL",
+              "ITA",
+              "LVA",
+              "LTU",
+              "LUX",
+              "MLT",
+              "NLD",
+              "POL",
+              "PRT",
+              "ROU",
+              "SVK",
+              "SVN",
+              "ESP",
+              "SWE",
+              "ISL",
+              "LIE",
+              "NOR"
+            ],
+            "availability": "coming_soon",
+            "level_of_assurance": "high",
+            "price_usd": 0.15,
+            "price_is_placeholder": false
+          }
+        ]
+      }
+    JSON
+    result = client.pricing.id_verification_methods
+    request = expect_api_request(
+      calls,
+      method: :get,
+      url: "https://verification.didit.me/v3/organization/id-verification-methods-pricing/",
+      query: [],
+      auth: :none,
+      accept: "application/json"
+    )
+    expect_no_body(request)
+    expect(result).to be_a(Didit::Types::IdVerificationMethodsPricing)
+    expect(result.to_h).to eq(JSON.parse(calls.body, symbolize_names: true))
+    exercise_readers(result)
+  end
+
   it "pricing.kyb_registry sends GET /v3/organization/kyb-registry-pricing/" do
     calls = stub_api(status: 200, body: <<~'JSON')
       {

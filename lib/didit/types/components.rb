@@ -2522,6 +2522,26 @@ module Didit
       VALUES = [APPROVED, IN_REVIEW].freeze
     end
 
+    # The wallet's global production status, not your application's eligibility. `available` means Didit serves the
+    # wallet in production; `coming_soon` cannot be enabled yet. A wallet that needs onboarding (UAE PASS, for
+    # example) answers `403 wallet_unavailable` until Didit has onboarded your application, even when it is
+    # `available` here. For per-application eligibility, use the `available` field of the authenticated `GET
+    # /v3/id-verification/wallets/`.
+    module IdVerificationMethodsPricingWalletAvailability
+      AVAILABLE = "available"
+      COMING_SOON = "coming_soon"
+
+      VALUES = [AVAILABLE, COMING_SOON].freeze
+    end
+
+    # The wallet's eIDAS level of assurance, or `null` where none applies.
+    module IdVerificationMethodsPricingWalletLevelOfAssurance
+      SUBSTANTIAL = "substantial"
+      HIGH = "high"
+
+      VALUES = [SUBSTANTIAL, HIGH].freeze
+    end
+
     # `all_approved_no_media`: at least 95% of the records are Approved and at most 5% carry any image (selfie,
     # document or video), on 100 records or more. It applies to file imports only (a provider's export file included),
     # because records read from a provider's API carry their images only once they are imported. `repeated_documents`:
@@ -11399,6 +11419,30 @@ module Didit
       field :claimed_country, "claimed_country", :string
       field :country_mismatch, "country_mismatch", :boolean
       field :threat, "threat", :any
+    end
+
+    # ID verification list prices: the document check and every digital ID wallet.
+    class IdVerificationMethodsPricing < Didit::Model
+      field :currency, "currency", :string
+      field :document, "document", "IdVerificationMethodsPricingDocument"
+      field :wallets, "wallets", [:array, "IdVerificationMethodsPricingWallet"]
+    end
+
+    # The document verification price.
+    class IdVerificationMethodsPricingDocument < Didit::Model
+      field :price_usd, "price_usd", :float
+      field :free_tier_monthly, "free_tier_monthly", :integer
+    end
+
+    # One digital ID wallet and its list price.
+    class IdVerificationMethodsPricingWallet < Didit::Model
+      field :id, "id", :string
+      field :name, "name", :string
+      field :countries, "countries", [:array, :string]
+      field :availability, "availability", :string
+      field :level_of_assurance, "level_of_assurance", :string
+      field :price_usd, "price_usd", :float
+      field :price_is_placeholder, "price_is_placeholder", :boolean
     end
 
     class ImportCheck < Didit::Model
