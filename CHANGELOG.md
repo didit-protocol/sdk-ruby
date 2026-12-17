@@ -1,5 +1,14 @@
 # Changelog
 
+## [2.76.0](https://github.com/didit-protocol/sdk-ruby/compare/v2.75.0...v2.76.0) (2026-12-17)
+
+
+### Features
+
+* **spec:** sync API spec 2026-12-17 ([6f5b745](https://github.com/didit-protocol/sdk-ruby/commit/6f5b7457978ce44046807dfa10bea62046949ebb))
+* **webhooks:** read connection_ids from bank.link events ([64ac07f](https://github.com/didit-protocol/sdk-ruby/commit/64ac07f28babc11f8093e4a81c23844b8a915ba2))
+* **webhooks:** read connection_ids from bank.link events ([e8d345d](https://github.com/didit-protocol/sdk-ruby/commit/e8d345d0fb51f22254f083352fab0d499fa55cc1))
+
 ## [2.75.0](https://github.com/didit-protocol/sdk-ruby/compare/v2.74.0...v2.75.0) (2026-12-16)
 
 
