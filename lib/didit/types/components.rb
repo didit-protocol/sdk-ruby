@@ -8933,6 +8933,9 @@ module Didit
 
     # Detailed breakdown of how the match_score was calculated.
     class AMLScreeningHitsScoreBreakdown < Didit::Model
+      field :compared_fields, "compared_fields", [:array, :string]
+      field :source_missing_fields, "source_missing_fields", [:array, :string]
+      field :match_basis, "match_basis", :string
       field :name_score, "name_score", :integer
       field :name_weight, "name_weight", :integer
       field :name_weight_normalized, "name_weight_normalized", :float
@@ -15849,7 +15852,7 @@ module Didit
       field :decision_reason_label, "decision_reason_label", :string
       field :vendor_data, "vendor_data", :string
       field :metadata, "metadata", :any
-      field :props, "props", :any
+      field :props, "props", "TransactionDetailProps"
       field :tags, "tags", [:array, "TransactionDetailTags"]
       field :parties, "parties", [:array, "TransactionDetailParties"]
       field :payment_methods, "payment_methods", [:array, "TransactionDetailPaymentMethods"]
@@ -15994,6 +15997,13 @@ module Didit
       field :details, "details", :any
       field :external_owner_snapshot, "external_owner_snapshot", :any
       field :role, "role", :string
+    end
+
+    # Your `custom_properties` plus screening results. Use `custom_values.<key>` in rule conditions. Exchange fields
+    # appear after wallet screening and reflect only the screened wallet's own attribution, never its counterparties.
+    class TransactionDetailProps < Didit::Model
+      field :wallet_licensed_exchange, "wallet_licensed_exchange", :boolean
+      field :wallet_vasp_category, "wallet_vasp_category", :string
     end
 
     class TransactionDetailProviderResults < Didit::Model

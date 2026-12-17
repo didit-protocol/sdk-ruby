@@ -1289,6 +1289,9 @@ RSpec.describe Didit::Resources::Cases do
               "risk_score": 1.5,
               "review_status": "Unreviewed",
               "score_breakdown": {
+                "compared_fields": "example",
+                "source_missing_fields": "example",
+                "match_basis": "example",
                 "name_score": "example",
                 "name_weight": "example",
                 "name_weight_normalized": "example",

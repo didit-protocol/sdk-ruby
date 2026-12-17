@@ -170,10 +170,13 @@ module Didit
     end
 
     # How `match_score` was computed. Name, date of birth, and country each contribute `<component>_score` ×
-    # `<component>_weight_normalized` points; weights are re-normalized when a component is missing from the screened
-    # data. The document number is not weighted - it acts as a 'golden key': `MATCH` overrides the score to 100,
-    # `NEUTRAL` leaves it unchanged, `HARD_MISMATCH` applies a penalty.
+    # `<component>_weight_normalized` points; weights are re-normalized when a component cannot be compared. The
+    # document number is not weighted - it acts as a 'golden key': `MATCH` overrides the score to 100, `NEUTRAL`
+    # leaves it unchanged, `HARD_MISMATCH` applies a penalty.
     class AmlScreenResponseAmlHitsScoreBreakdown < Didit::Model
+      field :compared_fields, "compared_fields", [:array, :string]
+      field :source_missing_fields, "source_missing_fields", [:array, :string]
+      field :match_basis, "match_basis", :string
       field :name_score, "name_score", :integer
       field :name_weight, "name_weight", :integer
       field :name_weight_normalized, "name_weight_normalized", :float

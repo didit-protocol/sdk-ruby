@@ -2013,6 +2013,7 @@ module Didit
     autoload :TransactionDetailPaymentMethodsOwnerKind, "didit/types/components"
     autoload :TransactionDetailPaymentMethodsPaymentMethodType, "didit/types/components"
     autoload :TransactionDetailPaymentMethodsRole, "didit/types/components"
+    autoload :TransactionDetailProps, "didit/types/components"
     autoload :TransactionDetailProviderResults, "didit/types/components"
     autoload :TransactionDetailProviderResultsResultType, "didit/types/components"
     autoload :TransactionDetailRemediation, "didit/types/components"

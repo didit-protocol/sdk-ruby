@@ -7505,6 +7505,9 @@ module Didit
     end
 
     class AMLScreeningHitsScoreBreakdown < Didit::Model
+      def compared_fields: () -> Array[String]?
+      def source_missing_fields: () -> Array[String]?
+      def match_basis: () -> String?
       def name_score: () -> Integer?
       def name_weight: () -> Integer?
       def name_weight_normalized: () -> Float?
@@ -13935,7 +13938,7 @@ module Didit
       def decision_reason_label: () -> String?
       def vendor_data: () -> String?
       def metadata: () -> Hash[String, untyped]?
-      def props: () -> Hash[String, untyped]?
+      def props: () -> Didit::Types::TransactionDetailProps?
       def tags: () -> Array[Didit::Types::TransactionDetailTags]?
       def parties: () -> Array[Didit::Types::TransactionDetailParties]?
       def payment_methods: () -> Array[Didit::Types::TransactionDetailPaymentMethods]?
@@ -14065,6 +14068,11 @@ module Didit
       def details: () -> Hash[String, untyped]?
       def external_owner_snapshot: () -> Hash[String, untyped]?
       def role: () -> String?
+    end
+
+    class TransactionDetailProps < Didit::Model
+      def wallet_licensed_exchange: () -> bool?
+      def wallet_vasp_category: () -> String?
     end
 
     class TransactionDetailProviderResults < Didit::Model
