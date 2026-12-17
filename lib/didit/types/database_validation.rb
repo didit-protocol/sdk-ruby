@@ -62,8 +62,11 @@ module Didit
     # no_match`) is a per-service rule: it makes that service's comparison `no_match`, and another service's full
     # match can still make the request `full_match`. A service that compared nothing (an `INCONCLUSIVE` answer, an
     # outcome-only screening) does not contribute, so `match_type` can be `null`, or report another service's match
-    # while the inconclusive service still sends the request to review. `mex_sat_taxpayer_lists`, a screening, counts
-    # only when it is the only service named. It is a comparison, not the decision: read `status`.
+    # while the inconclusive service still sends the request to review. A service that ends `REGISTRY_UNAVAILABLE`
+    # does not contribute either, including one whose first source found no match before its second source failed to
+    # answer: that no-match is not counted, so with that service alone `match_type` is `null`, not `no_match`.
+    # `mex_sat_taxpayer_lists`, a screening, counts only when it is the only service named. It is a comparison, not
+    # the decision: read `status`.
     module DatabaseValidationValidateResponseDatabaseValidationMatchType
       FULL_MATCH = "full_match"
       PARTIAL_MATCH = "partial_match"
@@ -84,11 +87,13 @@ module Didit
     # `INCONCLUSIVE` must not be approved silently (South Africa vehicle ownership, for example) is inconclusive while
     # another service matched - or when the partial-match warning carries a name mismatch from a registry that returns
     # the holder's own name (`per_dni` or `bra_cpf` confirmed the identification number but returned a different name;
-    # when the aggregate `match_type` is `no_match`, the no-match warning and `no_match_action` apply instead).
-    # `Approved` otherwise, including a request in which no service compared a field and no warning applies (an
-    # outcome-only screening with no hit) and a lone `DOCUMENT_NOT_FOUND` sent with `no_match_action: NO_ACTION`. A
-    # request that selected several services can be `Approved` on one service's match while another was unavailable,
-    # so check `warnings`, `errors` and each `outcome_code` too.
+    # when the aggregate `match_type` is `no_match`, the no-match warning and `no_match_action` apply instead). A
+    # service whose first source found no match and whose second source then did not answer is such a check: it ends
+    # `REGISTRY_UNAVAILABLE`, raises no no-match warning and is not declined by `no_match_action`, so as the only
+    # selected service it puts the request `In Review`. `Approved` otherwise, including a request in which no service
+    # compared a field and no warning applies (an outcome-only screening with no hit) and a lone `DOCUMENT_NOT_FOUND`
+    # sent with `no_match_action: NO_ACTION`. A request that selected several services can be `Approved` on one
+    # service's match while another was unavailable, so check `warnings`, `errors` and each `outcome_code` too.
     module DatabaseValidationValidateResponseDatabaseValidationStatus
       APPROVED = "Approved"
       DECLINED = "Declined"
@@ -117,7 +122,11 @@ module Didit
     # registry-policy outcomes; `DOCUMENT_SUPERSEDED` means the identity matched but the edition of the document
     # presented is not the one on file (a newer edition has been issued); `INVALID_DOCUMENT_FORMAT`/`INVALID_INPUT`
     # mean the registry itself rejected the data it was sent; `REGISTRY_UNAVAILABLE`/`REGISTRY_ERROR` indicate
-    # upstream failures.
+    # upstream failures and are never billed. `REGISTRY_UNAVAILABLE` is retryable, and it is also the outcome of a
+    # service whose first source does not hold everyone, finds no match, and hands the check to a second source that
+    # then does not answer (a timeout, an upstream failure, or that second source reporting that it could not run the
+    # query): the first source's no-match is neither reported nor billed, because a no-match from a source that does
+    # not hold everyone settles nothing on its own.
     module DatabaseValidationValidateResponseDatabaseValidationValidationsVariant1OutcomeCode
       MATCH = "MATCH"
       PARTIAL_MATCH = "PARTIAL_MATCH"
