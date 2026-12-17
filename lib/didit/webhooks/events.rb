@@ -212,6 +212,11 @@ module Didit
       # The connection the link created or renewed; +nil+ until the link completes. A replayed older
       # failed renewal may carry its target here and no +renews_connection_id+.
       field :connection_id, "connection_id", :string
+      # Every connection the link produced, first one first: one per bank on a link created with
+      # +allow_multiple_institutions+, and only +connection_id+ on a link that shares one bank. Empty
+      # until the link completes. +nil+ on an event stored before the field existed; use
+      # +connection_id+ then.
+      field :connection_ids, "connection_ids", %i[array string]
       # The connection a renew link targets, set when the link is created; +nil+ on a link that renews
       # nothing and on events stored before the field existed. To find the connection a link is about,
       # use +renews_connection_id+ when present, otherwise +connection_id+.
@@ -237,6 +242,10 @@ module Didit
 
       def connection_id
         link_data&.connection_id
+      end
+
+      def connection_ids
+        link_data&.connection_ids
       end
 
       def renews_connection_id

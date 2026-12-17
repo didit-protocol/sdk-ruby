@@ -127,6 +127,7 @@ module Didit
       def link_id: () -> String?
       def status: () -> String?
       def connection_id: () -> String?
+      def connection_ids: () -> Array[String]?
       def renews_connection_id: () -> String?
       def check_id: () -> String?
       def error_code: () -> String?
@@ -138,6 +139,7 @@ module Didit
       def link_id: () -> String?
       def status: () -> String?
       def connection_id: () -> String?
+      def connection_ids: () -> Array[String]?
       def renews_connection_id: () -> String?
       def check_id: () -> String?
       def error_code: () -> String?
