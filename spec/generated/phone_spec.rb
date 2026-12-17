@@ -36,8 +36,8 @@ RSpec.describe Didit::Resources::Phone do
           "phone_intelligence": {
             "score": 3.0,
             "phone_type_risk": "Low",
-            "phone_trust_index": 97,
-            "network_stability_index": 95,
+            "phone_trust_index": 100,
+            "network_stability_index": 7,
             "reachability": "reachable",
             "is_disposable": false,
             "is_ported": false,
@@ -48,8 +48,8 @@ RSpec.describe Didit::Resources::Phone do
           "enrichment": {
             "score": 3.0,
             "phone_type_risk": "Low",
-            "phone_trust_index": 97,
-            "network_stability_index": 95,
+            "phone_trust_index": 100,
+            "network_stability_index": 7,
             "reachability": "reachable",
             "is_disposable": false,
             "is_ported": false,
