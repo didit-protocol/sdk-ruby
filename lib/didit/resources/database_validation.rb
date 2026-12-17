@@ -48,8 +48,10 @@ module Didit
       # map when not (a request that names `mex_sat_taxpayer_lists` gets the per-service objects either way).
       #
       # **Billing.** Per-service: each service that returns a billable result is charged its own catalog price. Failed
-      # or skipped services are not billed, and requests rejected with `400` cost nothing. Before a live call, Didit
-      # checks whether eligible credit or available [AWS Marketplace
+      # or skipped services are not billed, and requests rejected with `400` cost nothing. That includes a service
+      # whose first source does not hold everyone, finds no match and hands the check to a second source that then
+      # does not answer: the service ends `REGISTRY_UNAVAILABLE` and the first source's no-match is not billed. Before
+      # a live call, Didit checks whether eligible credit or available [AWS Marketplace
       # funding](/console/billing#pay-through-aws-marketplace) covers the total admission price for the selected
       # services (see `403`).
       #
