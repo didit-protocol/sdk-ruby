@@ -6,21 +6,19 @@ require "rbconfig"
 require "tmpdir"
 require "yaml"
 
-# .github/scripts/spec-sync-ready.sh and how .github/workflows/spec-sync.yml runs it. A failed
-# sync publishes a draft; a later sync whose checks pass clears it only when the sync made it.
-#
-# The real script runs under bash with a stand-in `gh` that replays
+# Runs .github/scripts/spec-sync-ready.sh under bash with a stand-in `gh` that replays
 # fixtures/spec_sync_ready_gh.json (synthetic responses shaped like GitHub's) and only logs
 # `gh pr ready`. Nothing touches the network.
-RSpec.describe "spec-sync-ready.sh" do
-  root = File.expand_path("../..", __dir__)
-  script = File.join(root, ".github/scripts/spec-sync-ready.sh")
-  fixture_path = File.join(__dir__, "fixtures/spec_sync_ready_gh.json")
-  fixture = JSON.parse(File.read(fixture_path))
-  repo = fixture.fetch("repository")
+module SpecSyncReady
+  ROOT = File.expand_path("../..", __dir__)
+  SCRIPT = File.join(ROOT, ".github/scripts/spec-sync-ready.sh")
+  WORKFLOW = File.join(ROOT, ".github/workflows/spec-sync.yml")
+  FIXTURE_PATH = File.join(__dir__, "fixtures/spec_sync_ready_gh.json")
+  FIXTURE = JSON.parse(File.read(FIXTURE_PATH)).freeze
+  REPO = FIXTURE.fetch("repository")
 
   # Answers only the exact commands the script runs; anything else exits 99.
-  gh_stub = <<~'RUBY'
+  GH_STUB = <<~'RUBY'
     require "json"
     fixture = JSON.parse(File.read(ENV.fetch("GH_FIXTURE")))
     repo = fixture.fetch("repository")
@@ -54,25 +52,32 @@ RSpec.describe "spec-sync-ready.sh" do
     exit(99)
   RUBY
 
-  def run_script(script, stub, fixture_path, repo, number)
+  module_function
+
+  # Returns the exit status, the output and the logged `gh pr ready` calls.
+  def run(number)
     Dir.mktmpdir do |dir|
-      File.write(File.join(dir, "gh.rb"), stub)
+      File.write(File.join(dir, "gh.rb"), GH_STUB)
       gh = File.join(dir, "gh")
       File.write(gh, %(#!/bin/sh\nexec "#{RbConfig.ruby}" "#{File.join(dir, "gh.rb")}" "$@"\n))
       File.chmod(0o755, gh)
       log = File.join(dir, "ready.log")
-      env = { "PATH" => "#{dir}#{File::PATH_SEPARATOR}#{ENV.fetch("PATH")}", "GITHUB_REPOSITORY" => repo,
-              "GH_FIXTURE" => fixture_path, "GH_READY_LOG" => log }
-      output, status = Open3.capture2e(env, "bash", script, number)
-      expect(output).not_to include("no recorded response")
+      env = { "PATH" => "#{dir}#{File::PATH_SEPARATOR}#{ENV.fetch("PATH")}", "GITHUB_REPOSITORY" => REPO,
+              "GH_FIXTURE" => FIXTURE_PATH, "GH_READY_LOG" => log }
+      output, status = Open3.capture2e(env, "bash", SCRIPT, number)
       [status.exitstatus, output, File.exist?(log) ? File.readlines(log, chomp: true) : []]
     end
   end
+end
 
-  fixture.fetch("pull_requests").each do |number, kase|
+# A failed sync publishes a draft; a later sync whose checks pass clears it only when the sync
+# made it, and .github/workflows/spec-sync.yml runs the script only for that.
+RSpec.describe "spec-sync-ready.sh" do
+  SpecSyncReady::FIXTURE.fetch("pull_requests").each do |number, kase|
     it "##{number}: #{kase.fetch("case")} -> #{kase.fetch("expect")}" do
-      code, output, calls = run_script(script, gh_stub, fixture_path, repo, number)
-      ready_call = ["pr ready #{number} --repo #{repo}"]
+      code, output, calls = SpecSyncReady.run(number)
+      expect(output).not_to include("no recorded response")
+      ready_call = ["pr ready #{number} --repo #{SpecSyncReady::REPO}"]
       case kase.fetch("expect")
       when "ready" then expect([code, calls]).to eq([0, ready_call]), output
       when "left" then expect([code, calls]).to eq([0, []]), output
@@ -84,7 +89,7 @@ RSpec.describe "spec-sync-ready.sh" do
   end
 
   it "covers each decision, including the sync's own conversions" do
-    cases = fixture.fetch("pull_requests").values.to_h { |kase| [kase["case"], kase["expect"]] }
+    cases = SpecSyncReady::FIXTURE.fetch("pull_requests").values.to_h { |kase| [kase["case"], kase["expect"]] }
     expect(cases).to include(
       "draft SPEC_SYNC_TOKEN opened, labelled by the workflow token" => "ready",
       "draft SPEC_SYNC_TOKEN opened, no workflow label" => "left",
@@ -96,12 +101,12 @@ RSpec.describe "spec-sync-ready.sh" do
     )
   end
 
-  describe "the publish step of .github/workflows/spec-sync.yml" do
-    workflow = YAML.safe_load_file(File.join(root, ".github/workflows/spec-sync.yml"), aliases: true)
-    publish = workflow.dig("jobs", "publish", "steps").find do |step|
-      step["name"] == "Publish the sync branch and open or update the pull request"
+  describe "the publish job of .github/workflows/spec-sync.yml" do
+    let(:steps) { YAML.safe_load_file(SpecSyncReady::WORKFLOW, aliases: true).dig("jobs", "publish", "steps") }
+    let(:publish) do
+      steps.find { |step| step["name"] == "Publish the sync branch and open or update the pull request" }
     end
-    run = publish.fetch("run")
+    let(:run) { publish.fetch("run") }
 
     it "converts to a draft and labels a new draft with the workflow token" do
       expect(publish.dig("env", "ACTIONS_TOKEN")).to eq("${{ github.token }}")
@@ -125,10 +130,10 @@ RSpec.describe "spec-sync-ready.sh" do
     end
 
     it "still fails the run when a check failed" do
-      last = workflow.dig("jobs", "publish", "steps").last
-      expect(last["name"]).to eq("Fail the run when a check failed")
-      expect(last["if"]).to eq("needs.sync.outputs.failed == 'true'")
-      expect(last["run"]).to include("exit 1")
+      expect(steps.last).to include(
+        "name" => "Fail the run when a check failed", "if" => "needs.sync.outputs.failed == 'true'"
+      )
+      expect(steps.last["run"]).to include("exit 1")
     end
   end
 end

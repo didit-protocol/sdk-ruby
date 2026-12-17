@@ -98,6 +98,7 @@ RSpec/DescribeClass:
     - "spec/invariants/**/*"
     - "spec/readme_spec.rb"
     - "spec/live/**/*"
+    - "codegen/spec/spec_sync_ready_spec.rb"
 
 RSpec/SpecFilePathFormat:
   Exclude:
