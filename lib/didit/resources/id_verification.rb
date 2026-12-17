@@ -19,6 +19,8 @@ module Didit
       # the MRZ. With `perform_document_liveness=true`, the images are additionally screened for screen replays,
       # printed copies, and portrait manipulation.
       #
+      # Read `id_verification.document_liveness_requested` to see whether the call requested the forgery check.
+      #
       # **Decision logic.** `status` is `Approved` unless at least one warning resolves to a decline. Fraud and
       # hard-failure risks always decline: `DOCUMENT_EXPIRED`, `MINIMUM_AGE_NOT_MET` (only when `minimum_age` is
       # sent), `SCREEN_CAPTURE_DETECTED`, `PRINTED_COPY_DETECTED`, `PORTRAIT_MANIPULATION_DETECTED`,

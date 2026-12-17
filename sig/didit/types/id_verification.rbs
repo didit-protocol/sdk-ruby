@@ -109,6 +109,7 @@ module Didit
       def parsed_address: () -> Didit::Types::IdVerificationVerifyResponseIdVerificationParsedAddress?
       def warnings: () -> Array[Didit::Types::IdVerificationVerifyResponseIdVerificationWarnings]?
       def barcodes: () -> Array[Didit::Types::IdVerificationVerifyResponseIdVerificationBarcodes]?
+      def document_liveness_requested: () -> bool?
     end
 
     class IdVerificationVerifyResponseIdVerificationBackImageQualityScore < Didit::Model

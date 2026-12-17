@@ -1704,7 +1704,8 @@ RSpec.describe Didit::Resources::Sessions do
                 "review_threshold": 70,
                 "bucket": "approve"
               }
-            }
+            },
+            "document_liveness_requested": true
           },
           {
             "node_id": "feature_ocr_2",

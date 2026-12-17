@@ -159,7 +159,8 @@ RSpec.describe Didit::Resources::IdVerification do
             "category": "Residential"
           },
           "warnings": [],
-          "barcodes": []
+          "barcodes": [],
+          "document_liveness_requested": true
         },
         "vendor_data": "user-123",
         "metadata": {

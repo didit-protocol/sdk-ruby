@@ -137,6 +137,7 @@ module Didit
       field :parsed_address, "parsed_address", "IdVerificationVerifyResponseIdVerificationParsedAddress"
       field :warnings, "warnings", [:array, "IdVerificationVerifyResponseIdVerificationWarnings"]
       field :barcodes, "barcodes", [:array, "IdVerificationVerifyResponseIdVerificationBarcodes"]
+      field :document_liveness_requested, "document_liveness_requested", :boolean
     end
 
     # Capture-quality diagnostics for the uploaded image (`null` when the side was not provided or scoring failed).
