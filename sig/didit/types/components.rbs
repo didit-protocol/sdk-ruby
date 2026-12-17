@@ -7184,6 +7184,7 @@ module Didit
       MESSAGE_STATUS_UPDATED: String
       MESSAGE_RECEIVED: String
       CONTACT_CONSENT_UPDATED: String
+      WALLET_ALERT_TRIGGERED: String
 
       VALUES: Array[String]
     end
@@ -12500,6 +12501,7 @@ module Didit
       def region: () -> String?
       def extracted_data: () -> Hash[String, untyped]?
       def barcodes: () -> Array[Hash[String, untyped]]?
+      def document_liveness_requested: () -> bool?
     end
 
     class SessionDecisionIdVerificationsBackImageQualityScore < Didit::Model

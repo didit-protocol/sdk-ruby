@@ -3347,8 +3347,8 @@ module Didit
         # carries the PAdES signature with its timestamp; a Simple PDF has no digital signature, seal or timestamp.
         # Didit checks the file against `sha256_signed` before returning it.
         #
-        # Works for User Verification (KYC) and Business Verification (KYB) sessions. Needs `read:sessions`; your API
-        # key works. See the [E-signature
+        # Works for User Verification (KYC) and Business Verification (KYB) sessions. Your custom-access API key needs
+        # **Sessions** read, **Media** read and **Decisions** read. See the [E-signature
         # report](/core-technology/electronic-signature/report-electronic-signature#download-the-signed-documents).
         #
         # +GET /v3/session/{sessionId}/signatures/{nodeId}/documents/{documentId}/file/+
@@ -3377,7 +3377,8 @@ module Didit
         # `evidence_file` path of the signer's item in `signatures[]`.
         #
         # Always pass `signature_id` when a Business Verification step has several signers: without it, the route
-        # picks one of the step's signers. Needs `read:sessions`; your API key works.
+        # picks one of the step's signers. Your custom-access API key needs **Sessions** read, **Media** read and
+        # **Decisions** read.
         #
         # +GET /v3/session/{sessionId}/signatures/{nodeId}/evidence/+
         #
@@ -3403,7 +3404,8 @@ module Didit
         # Download a signature image
         #
         # Download the signature or initials a signer applied to a field, as PNG. Use the `image_url` of the field in
-        # `signatures[].documents[].fields[]`. Needs `read:sessions`; your API key works.
+        # `signatures[].documents[].fields[]`. Your custom-access API key needs **Sessions** read, **Media** read and
+        # **Decisions** read.
         #
         # +GET /v3/session/{sessionId}/signatures/{nodeId}/fields/{fieldId}/image/+
         #
@@ -3432,7 +3434,8 @@ module Didit
         # `signature_id` to check one signer; without it, every signer of the step is checked, and the call fails if
         # any of them hasn't signed.
         #
-        # Needs `write:sessions`; your API key works. In the console it's the **Validate again** button.
+        # Your custom-access API key needs **Sessions** write and **Decisions** write to save the updated result. You
+        # can revalidate without **Media** access. In the console it's the **Validate again** button.
         #
         # +POST /v3/session/{sessionId}/signatures/{nodeId}/validate/+
         #
