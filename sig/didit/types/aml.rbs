@@ -154,6 +154,9 @@ module Didit
     end
 
     class AmlScreenResponseAmlHitsScoreBreakdown < Didit::Model
+      def compared_fields: () -> Array[String]?
+      def source_missing_fields: () -> Array[String]?
+      def match_basis: () -> String?
       def name_score: () -> Integer?
       def name_weight: () -> Integer?
       def name_weight_normalized: () -> Float?
