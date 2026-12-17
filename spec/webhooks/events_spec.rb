@@ -96,6 +96,25 @@ module WebhookSpecs
       end
     end
 
+    describe "connection_ids" do
+      let(:ids) { %w[cccccccc-0000-4000-8000-000000000001 cccccccc-0000-4000-8000-000000000002] }
+
+      def link_event(type, data)
+        Didit::Webhooks.parse_event(
+          "event_id" => "7c9e6679-7425-40de-944b-e07fc1f90ae7", "webhook_type" => type, "environment" => "live",
+          "data" => { "link_id" => "bbbbbbbb-0000-4000-8000-00000000000b" }.merge(data)
+        )
+      end
+
+      it "reads every connection in order, [] when the link did not complete, nil on older events" do
+        event = link_event("bank.link.completed", "connection_id" => ids[0], "connection_ids" => ids)
+        expect([event.connection_ids, event.data.connection_ids]).to eq([ids, ids])
+        ended = %w[cancelled expired failed].map { |t| link_event("bank.link.#{t}", "connection_ids" => []) }
+        expect(ended.map(&:connection_ids)).to all(eq([]))
+        expect(link_event("bank.link.completed", "connection_id" => ids[0]).connection_ids).to be_nil
+      end
+    end
+
     it "reads renews_connection_id as nil on a link event stored before the field existed" do
       event = bank_event("bank.link.cancelled") { |body| !body["data"].key?("renews_connection_id") }
       expect(event.data.renews_connection_id).to be_nil
