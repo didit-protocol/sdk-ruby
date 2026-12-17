@@ -3,9 +3,9 @@
 #
 #   spec-sync-ready.sh <pull request number>      (reads GITHUB_REPOSITORY)
 #
-# A sync that fails a check publishes its pull request as a draft (opens it with --draft, or
-# converts an open one with `gh pr ready --undo`, both with the workflow token). A later sync
-# whose checks pass clears that draft, and only that draft:
+# A sync that fails a check publishes its pull request as a draft: it opens it with --draft and
+# labels it, or converts the open one with `gh pr ready --undo`, the label and the conversion
+# with the workflow token. A later sync whose checks pass clears that draft, and only that draft:
 #
 # - converted to a draft: the actor of the latest conversion decides. The sync converts with the
 #   workflow token (github-actions[bot]); a conversion by anyone else is a maintainer's hold, and
