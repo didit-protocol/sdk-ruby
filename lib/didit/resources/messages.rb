@@ -964,6 +964,55 @@ module Didit
 
       # The +messages.templates+ resource.
       class Templates < Didit::Resource
+        # Create a message template
+        #
+        # One message, written once, with a text per channel (SMS, WhatsApp, email) and language. Name your own
+        # `{{variables}}` (letters, digits and `_`) and give an example of each in `variable_examples`: WhatsApp
+        # reviews each WhatsApp text with them, so a WhatsApp text cannot be sent until it is approved (see
+        # `whatsapp.status`). Send a message from the template with `template_id` and `variables` on `POST
+        # /v3/messages/`.
+        #
+        # Names do not have to be unique: each call creates a new template with its own `id`. To retry safely, send an
+        # `Idempotency-Key`.
+        #
+        # A scoped API key needs write access to messages.
+        #
+        # +POST /v3/messages/templates/+
+        #
+        # @param name [String] Your name for the template. It does not have to be unique.
+        # @param contents [Array<Hash>] Every text the template has: one per channel and language.
+        # @param description [String]
+        # @param variable_examples [Hash{String => String}] Examples are optional for variables used only in SMS or
+        #   email. WhatsApp requires an example for each variable in a WhatsApp text except `app_name`. Each example
+        #   must name a variable used by at least one text. A template can hold up to 500 examples. Each text can use up
+        #   to 50 distinct variables plus `app_name`. Didit fills `app_name` with your application's name by default. If
+        #   you supply it when s...
+        # @param idempotency_key [String] sent as the Idempotency-Key header
+        # @param request_options [Hash, nil] :timeout, :max_retries, :extra_headers, :extra_query, :extra_body
+        # @return [Didit::Types::MessageTemplate]
+        def create(
+          name:,
+          contents:,
+          description: OMIT,
+          variable_examples: OMIT,
+          idempotency_key: OMIT,
+          request_options: nil
+        )
+          @client.request(
+            :post,
+            "/v3/messages/templates/",
+            body: {
+              "name" => name,
+              "contents" => contents,
+              "description" => description,
+              "variable_examples" => variable_examples
+            },
+            headers: { "Idempotency-Key" => idempotency_key },
+            response: Types::MessageTemplate,
+            request_options: request_options
+          )
+        end
+
         # Delete a message template
         #
         # Delete the template. Messages already sent keep their history, with no template. A template that a scheduled
