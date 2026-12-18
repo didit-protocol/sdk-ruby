@@ -419,8 +419,18 @@ module Didit
       # **Side effects:** the hosted verification URL is generated and stored; if
       # `contact_details.send_notification_emails` is `true` and an email is provided, a verification invite email is
       # sent. The session expires after `session_expiration_time` seconds when the request sets it, otherwise after
-      # the workflow's configured session expiration time. For KYB workflows, `contact_details.phone` and
-      # `expected_details` are ignored.
+      # the workflow's configured session expiration time. For KYB workflows, `contact_details.phone` and the
+      # person-level `expected_details` fields are ignored.
+      #
+      # **KYB registry country check:** on a KYB workflow, the company's country must be offered by the first company
+      # registry step the applicant can reach: Didit follows each path from the start of the workflow to its first
+      # company registry step, and later registry steps on the same path do not count. When the workflow starts with a
+      # branch, the check runs again from the path the branch selects. The country checked is
+      # `expected_details.registry_country` when you send it (a state-level code such as `US-DE` is checked as `US`);
+      # otherwise it is the country of the business saved in your application under `vendor_data`. When the check
+      # fails, the request returns `400` before any session or link is created, with the message under
+      # `expected_details.registry_country` or `vendor_data` respectively. A KYB workflow without a company registry
+      # step skips the check.
       #
       # +POST /v3/session/+
       #
