@@ -55,6 +55,7 @@ module Didit
         def create: (to: String, ?expires_in: Integer, ?from: String, ?request_options: Didit::request_options?) -> Didit::Types::TelegramLink
       end
       class Templates < Didit::Resource
+        def create: (name: String, contents: Array[Didit::Types::message_template_content_input], ?description: String, ?variable_examples: Hash[String | Symbol, String], ?idempotency_key: String, ?request_options: Didit::request_options?) -> Didit::Types::MessageTemplate
         def delete: (String template_id, ?idempotency_key: String, ?request_options: Didit::request_options?) -> nil
         def list: (?status: String, ?channel: String, ?locale: String, ?limit: Integer, ?offset: Integer, ?request_options: Didit::request_options?) -> Didit::Page[Didit::Types::MessageTemplate]
         def retrieve: (String template_id, ?request_options: Didit::request_options?) -> Didit::Types::MessageTemplate
