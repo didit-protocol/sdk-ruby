@@ -126,6 +126,7 @@ module Didit
       def code: () -> String?
       def message: () -> String?
       def retryable: () -> bool?
+      def missing_required_fields: () -> Array[String]?
     end
 
     class DatabaseValidationValidateResponseDatabaseValidationValidationsVariant1 < Didit::Model

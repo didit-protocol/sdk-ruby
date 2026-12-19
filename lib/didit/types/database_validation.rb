@@ -190,6 +190,7 @@ module Didit
       field :code, "code", :string
       field :message, "message", :string
       field :retryable, "retryable", :boolean
+      field :missing_required_fields, "missing_required_fields", [:array, :string]
     end
 
     # Per-service validation result (returned when `save_api_request=true`, the default, and for any request that
