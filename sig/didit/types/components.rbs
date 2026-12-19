@@ -13838,6 +13838,7 @@ module Didit
     class SignatureResultValidation < Didit::Model
       def valid: () -> bool?
       def reason: () -> String?
+      def detail: () -> String?
       def checked_at: () -> Time?
       def documents: () -> Array[Didit::Types::SignatureResultValidationDocuments]?
       def profile: () -> String?

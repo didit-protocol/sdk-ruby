@@ -15742,6 +15742,7 @@ module Didit
     class SignatureResultValidation < Didit::Model
       field :valid, "valid", :boolean
       field :reason, "reason", :string
+      field :detail, "detail", :string
       field :checked_at, "checked_at", :datetime
       field :documents, "documents", [:array, "SignatureResultValidationDocuments"]
       field :profile, "profile", :string
