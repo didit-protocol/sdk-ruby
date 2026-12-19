@@ -5250,6 +5250,7 @@ RSpec.describe Didit::Resources::Sessions do
             "validation": {
               "valid": true,
               "reason": "reason-value",
+              "detail": "detail-value",
               "checked_at": "2026-01-02T03:04:05Z",
               "documents": [
                 "example"
