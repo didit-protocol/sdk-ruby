@@ -44,8 +44,9 @@ module Didit
       #
       # **Persistence.** `save_api_request` defaults to **true**: the result is stored as a session (`request_id`
       # works with `GET /v3/session/{sessionId}/decision/`), appears in the console, and fires a `status.updated`
-      # webhook. It also controls the `validations` shape - per-service objects when saved, a merged `{field: match}`
-      # map when not (a request that names `mex_sat_taxpayer_lists` gets the per-service objects either way).
+      # webhook. It also controls the `validations` shape of a live application's answer: per-service objects when
+      # saved, a merged `{field: match}` map when not. A sandbox application always gets the merged map. A request
+      # that names `mex_sat_taxpayer_lists` gets the per-service objects either way, live or sandbox.
       #
       # **Billing.** Per-service: each service that returns a billable result is charged its own catalog price. Failed
       # or skipped services are not billed, and requests rejected with `400` cost nothing. That includes a service
@@ -73,8 +74,10 @@ module Didit
       #
       # **Sandbox.** Keys from sandbox applications skip the registry calls and billing and return a static
       # `full_match` response - the sandbox payload always includes `services_used` and `match_score: 100` regardless
-      # of how `services` was sent, so don't validate the live extended-shape gating or the 0.0-1.0 `match_score`
-      # fraction against sandbox responses.
+      # of how `services` was sent, and its `validations` is the merged field map whatever `save_api_request` says (a
+      # request that names `mex_sat_taxpayer_lists` gets the per-service array, as live does), so don't validate the
+      # live extended-shape gating, the per-service `validations` array or the 0.0-1.0 `match_score` fraction against
+      # sandbox responses.
       #
       # Send the request as `application/json`, or as `multipart/form-data` when uploading a `selfie`.
       #
@@ -235,9 +238,9 @@ module Didit
       #   `NO_ACTION...
       # @param no_match_action [String] What a `no_match` does to `database_validation.status`. Defaults to `DECLINE`.
       # @param save_api_request [Boolean] Persist the validation as a session (console visibility, decision endpoint,
-      #   `status.updated` webhook). Also changes the `validations` response shape: per-service objects when `true`
-      #   (default), a merged field map when `false` (a request that names `mex_sat_taxpayer_lists` gets the per-service
-      #   objects either way).
+      #   `status.updated` webhook). Also changes the `validations` response shape of a live application: per-service
+      #   objects when `true` (default), a merged field map when `false`. A sandbox application always gets the merged
+      #   map. A request that names `mex_sat_taxpayer_lists` gets the per-service objects either way, live or sandbo...
       # @param vendor_data [String] Your identifier for the validated user; echoed back and stored with the session.
       # @param metadata [Hash, nil] Free-form JSON stored with the request and echoed back.
       # @param selfie [Pathname, IO, String, Didit::FilePart] Selfie image (`jpg`, `jpeg`, `png`, `webp`; max 2 MB -
