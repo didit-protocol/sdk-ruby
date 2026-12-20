@@ -14946,7 +14946,7 @@ module Didit
       field :similarity_percentage, "similarity_percentage", :float
     end
 
-    # One liveness report - the full report for a single liveness pass.
+    # Liveness result for the reported workflow node.
     class SessionDecisionLivenessChecks < Didit::Model
       field :node_id, "node_id", :string
       field :status, "status", :string
