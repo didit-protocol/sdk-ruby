@@ -4033,6 +4033,13 @@ module Didit
       VALUES: Array[String]
     end
 
+    module SessionDecisionDecisionTraceChecksNotPassedCheckStatus
+      DECLINED: String
+      IN_REVIEW: String
+
+      VALUES: Array[String]
+    end
+
     module SessionDecisionDecisionTraceDecidedBy
       MANUAL: String
       AUTOMATIC: String
@@ -12198,11 +12205,18 @@ module Didit
       def actor: () -> Didit::Types::SessionDecisionDecisionTraceActor?
       def warning_counts: () -> Hash[String, Integer]?
       def status_warnings: () -> Array[Didit::Types::SessionDecisionDecisionTraceStatusWarnings]?
+      def checks_not_passed: () -> Array[Didit::Types::SessionDecisionDecisionTraceChecksNotPassed]?
     end
 
     class SessionDecisionDecisionTraceActor < Didit::Model
       def user: () -> String?
       def actor_type: () -> String?
+    end
+
+    class SessionDecisionDecisionTraceChecksNotPassed < Didit::Model
+      def source: () -> String
+      def node_id: () -> String?
+      def check_status: () -> String
     end
 
     class SessionDecisionDecisionTraceStatusWarnings < Didit::Model
