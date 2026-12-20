@@ -9897,6 +9897,7 @@ module Didit
       field :data_read, "data_read", [:array, :string]
       field :balances_note, "balances_note", :string
       field :banks, "banks", [:array, "BankVerificationCoverageBank"]
+      field :search_in_provider, "search_in_provider", :boolean
     end
 
     # Where Didit covers bank data and what is open today. No prices: see the bank verification pricing feed.
@@ -9912,6 +9913,14 @@ module Didit
       field :bank_verification_in_workflows, "bank_verification_in_workflows", "BankVerificationWorkflowsAvailability"
       field :bank_data_api_one_time, "bank_data_api_one_time", "BankVerificationOneTimeAvailability"
       field :bank_data_api_ongoing, "bank_data_api_ongoing", "BankVerificationOngoingAvailability"
+      field :account_check, "account_check", "BankVerificationCoverageAvailabilityAccountCheck"
+    end
+
+    # Account checks verify ownership using account details. You can offer them in the listed countries even when
+    # there is no bank directory.
+    class BankVerificationCoverageAvailabilityAccountCheck < Didit::Model
+      field :live, "live", :boolean
+      field :countries, "countries", [:array, :string]
     end
 
     # One bank. Only what the catalogue has: a field nobody observed is left out. The id is a permanent public
@@ -9936,6 +9945,7 @@ module Didit
       field :banks_by_segment, "banks_by_segment", "BankVerificationCoverageCountriesValueBanksBySegment"
       field :open, "open", "BankVerificationCoverageOpen"
       field :banks_url, "banks_url", :string
+      field :search_in_provider, "search_in_provider", :boolean
     end
 
     class BankVerificationCoverageCountriesValueBanksBySegment < Didit::Model

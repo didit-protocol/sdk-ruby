@@ -287,6 +287,7 @@ module Didit
     autoload :BankVerificationCountryCoverage, "didit/types/components"
     autoload :BankVerificationCoverage, "didit/types/components"
     autoload :BankVerificationCoverageAvailability, "didit/types/components"
+    autoload :BankVerificationCoverageAvailabilityAccountCheck, "didit/types/components"
     autoload :BankVerificationCoverageBank, "didit/types/components"
     autoload :BankVerificationCoverageBankAccess, "didit/types/components"
     autoload :BankVerificationCoverageBankSegments, "didit/types/components"

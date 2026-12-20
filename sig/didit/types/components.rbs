@@ -8394,6 +8394,7 @@ module Didit
       def data_read: () -> Array[String]
       def balances_note: () -> String
       def banks: () -> Array[Didit::Types::BankVerificationCoverageBank]
+      def search_in_provider: () -> bool?
     end
 
     class BankVerificationCoverage < Didit::Model
@@ -8408,6 +8409,12 @@ module Didit
       def bank_verification_in_workflows: () -> Didit::Types::BankVerificationWorkflowsAvailability
       def bank_data_api_one_time: () -> Didit::Types::BankVerificationOneTimeAvailability
       def bank_data_api_ongoing: () -> Didit::Types::BankVerificationOngoingAvailability
+      def account_check: () -> Didit::Types::BankVerificationCoverageAvailabilityAccountCheck
+    end
+
+    class BankVerificationCoverageAvailabilityAccountCheck < Didit::Model
+      def live: () -> bool
+      def countries: () -> Array[String]
     end
 
     class BankVerificationCoverageBank < Didit::Model
@@ -8430,6 +8437,7 @@ module Didit
       def banks_by_segment: () -> Didit::Types::BankVerificationCoverageCountriesValueBanksBySegment
       def open: () -> Didit::Types::BankVerificationCoverageOpen
       def banks_url: () -> String
+      def search_in_provider: () -> bool?
     end
 
     class BankVerificationCoverageCountriesValueBanksBySegment < Didit::Model
