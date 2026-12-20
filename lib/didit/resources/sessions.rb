@@ -414,7 +414,12 @@ module Didit
       # `metadata` updated to the newly provided values. An unfinished session created on an older version of the
       # workflow (one that has since been republished) is **not** reused; a new session pinned to the latest published
       # version is created instead. Sessions in `Approved`, `Declined`, `In Review`, `Expired`, `Abandoned`, or `Kyc
-      # Expired` are never reused. A Business Verification workflow creates a new session on every call.
+      # Expired` are never reused. A session an end user started on the workflow's public link is never reused either:
+      # the call creates a new session. A session created before this rule shipped whose origin is unknown is returned
+      # only while it is pending, was never reopened by a resubmission, its window has not elapsed and it is at most
+      # 20 days old; one Didit created for a transaction's remediation or for a key person of a business verification
+      # is returned while it is pending, whatever its age. A Business Verification workflow creates a new session on
+      # every call.
       #
       # **Side effects:** the hosted verification URL is generated and stored; if
       # `contact_details.send_notification_emails` is `true` and an email is provided, a verification invite email is
