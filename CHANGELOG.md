@@ -1,5 +1,18 @@
 # Changelog
 
+## [2.83.0](https://github.com/didit-protocol/sdk-ruby/compare/v2.82.0...v2.83.0) (2026-12-20)
+
+
+### API changes that can break typed code
+
+* **spec:** `sessions.import_shared` (`POST /v3/session/import-shared/`): response `face_matches[].source_image`: can now be null ([436ace3](https://github.com/didit-protocol/sdk-ruby/commit/436ace35e99f13ceba88225ca96f774f712074eb))
+* **spec:** `sessions.retrieve_decision` (`GET /v3/session/{sessionId}/decision/`): response `face_matches[].source_image`: can now be null ([436ace3](https://github.com/didit-protocol/sdk-ruby/commit/436ace35e99f13ceba88225ca96f774f712074eb))
+
+
+### Features
+
+* **spec:** sync API spec 2026-12-20 ([436ace3](https://github.com/didit-protocol/sdk-ruby/commit/436ace35e99f13ceba88225ca96f774f712074eb))
+
 ## [2.82.0](https://github.com/didit-protocol/sdk-ruby/compare/v2.81.0...v2.82.0) (2026-12-20)
 
 
