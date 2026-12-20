@@ -17228,7 +17228,8 @@ module Didit
       field :txt, "txt", "TravelRuleWorkspaceTxtRecord"
     end
 
-    # Own-account outbound quote, or null when a flat Travel Rule quote is unavailable. Does not enable billing.
+    # Organization quote for one outbound exchange, or null if unavailable. Read the billing status separately.
+    # Requesting a quote leaves billing unchanged.
     class TravelRuleWorkspaceOutboundPrice < Didit::Model
       field :list_price, "list_price", :string
       field :effective_price, "effective_price", :string
