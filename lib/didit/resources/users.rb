@@ -100,7 +100,10 @@ module Didit
       #   `full_name` for UI display).
       # @param date_of_birth [Date, String, nil] Date of birth in `YYYY-MM-DD` format.
       # @param status [String] Initial lifecycle status. Defaults to `ACTIVE`.
-      # @param metadata [Hash, nil] Arbitrary JSON object you attach to the user. Defaults to `{}`.
+      # @param metadata [Hash, nil] Arbitrary JSON object you attach to the user. Defaults to `{}`. If
+      #   `metadata.contact` is an object and its `email` is non-empty, it must be a valid email address, otherwise the
+      #   request fails with a `400` keyed by `metadata`. An absent, `null` or empty email, a `contact` that is not an
+      #   object and every other key are not checked.
       # @param approved_emails [Array<String>] Pre-trusted email addresses for this user, e.g. `["john@example.com"]`.
       # @param approved_phones [Array<String>] Pre-trusted phone numbers for this user, e.g. `["+14155551234"]`.
       # @param issuing_states [Array<String>] Pre-recorded issuing countries (ISO 3166-1 alpha-3), e.g. `["USA"]`.
@@ -510,7 +513,9 @@ module Didit
       # @param status [String] User lifecycle status. A change is recorded as a `STATUS_CHANGED` activity, and
       #   `BLOCKED` adds the `vendor_data` to the system blocklist (moving away from `BLOCKED` removes that entry).
       # @param metadata [Hash, nil] Arbitrary JSON object you attach to the user. **Fully replaces** the existing
-      #   metadata on update - merge client-side if you only want to add keys.
+      #   metadata on update - merge client-side if you only want to add keys. If `metadata.contact` is an object and
+      #   its `email` is non-empty, it must be a valid email address, otherwise the request fails with a `400` keyed by
+      #   `metadata`. An absent, `null` or empty email, a `contact` that is not an object and every other key are...
       # @param approved_emails [Array<String>] Verified email addresses for this user, e.g. `["john@example.com"]`.
       #   Fully replaces the stored list.
       # @param approved_phones [Array<String>] Verified phone numbers for this user. Fully replaces the stored list.
