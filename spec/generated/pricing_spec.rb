@@ -536,6 +536,13 @@ RSpec.describe Didit::Resources::Pricing do
             "feature": "email",
             "unit": "message",
             "list_price_usd": "0.02"
+          },
+          {
+            "key": "event_ip_lookup",
+            "product": "transactions",
+            "feature": "device_ip",
+            "unit": "event",
+            "list_price_usd": "0.001"
           }
         ]
       }
