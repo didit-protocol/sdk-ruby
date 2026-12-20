@@ -193,8 +193,8 @@ module Didit
       field :missing_required_fields, "missing_required_fields", [:array, :string]
     end
 
-    # Per-service validation result (returned when `save_api_request=true`, the default, and for any request that
-    # names `mex_sat_taxpayer_lists`).
+    # Per-service validation result (returned when `save_api_request=true`, the default, from a live application, and
+    # for any request that names `mex_sat_taxpayer_lists`).
     class DatabaseValidationValidateResponseDatabaseValidationValidationsVariant1 < Didit::Model
       field :service_id, "service_id", :string
       field :service_name, "service_name", :string
