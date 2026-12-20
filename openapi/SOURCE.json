@@ -1,8 +1,8 @@
 {
  "verification.json": {
   "url": "https://docs.didit.me/openapi-25.json",
-  "sha256": "438cc5a6fcf9eac7c863f256ffec0aa78a7d3598223b99f6bc33ca050e5181b5",
-  "fetched_at": "2026-12-20T16:04:44Z"
+  "sha256": "4e6a60a2876470e8ba6ddd2b4535ad7b07d88bcd75d0b847ef4be86e8f194598",
+  "fetched_at": "2026-12-20T16:16:19Z"
  },
  "account.json": {
   "url": "https://docs.didit.me/openapi-auth.json",

@@ -91,7 +91,7 @@ RSpec.describe Didit::Resources::Pricing do
           "bank_verification_in_workflows": true,
           "bank_data_api_one_time": false,
           "bank_data_api_ongoing": false,
-          "account_check": false
+          "account_check": true
         },
         "data_read": [
           "accounts",
@@ -183,6 +183,13 @@ RSpec.describe Didit::Resources::Pricing do
           "bank_data_api_ongoing": {
             "live_applications": false,
             "countries": []
+          },
+          "account_check": {
+            "live": true,
+            "countries": [
+              "ESP",
+              "NGA"
+            ]
           }
         },
         "data_read": [
@@ -203,7 +210,7 @@ RSpec.describe Didit::Resources::Pricing do
               "bank_verification_in_workflows": true,
               "bank_data_api_one_time": false,
               "bank_data_api_ongoing": false,
-              "account_check": false
+              "account_check": true
             },
             "banks_url": "/v3/organization/bank-verification-coverage/ESP/"
           }
