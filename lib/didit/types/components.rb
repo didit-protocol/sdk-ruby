@@ -4836,6 +4836,14 @@ module Didit
       VALUES = [ID_VERIFICATION, NFC, LIVENESS, FACEMATCH, PROOF_OF_ADDRESS, PHONE, EMAIL, AML, LOCATION, DATABASE_VALIDATION, QUESTIONNAIRE, DOCUMENT_AI, KYB_REGISTRY, KYB_DOCUMENTS, KYB_KEY_PEOPLE, GEOLOCATION, SIGNATURE].freeze
     end
 
+    # The check's own status.
+    module SessionDecisionDecisionTraceChecksNotPassedCheckStatus
+      DECLINED = "Declined"
+      IN_REVIEW = "In Review"
+
+      VALUES = [DECLINED, IN_REVIEW].freeze
+    end
+
     # Who set the status. `null` while the session is not decided.
     module SessionDecisionDecisionTraceDecidedBy
       MANUAL = "manual"
@@ -13962,12 +13970,19 @@ module Didit
       field :actor, "actor", "SessionDecisionDecisionTraceActor"
       field :warning_counts, "warning_counts", [:map, :integer]
       field :status_warnings, "status_warnings", [:array, "SessionDecisionDecisionTraceStatusWarnings"]
+      field :checks_not_passed, "checks_not_passed", [:array, "SessionDecisionDecisionTraceChecksNotPassed"]
     end
 
     # The reviewer behind a manual decision.
     class SessionDecisionDecisionTraceActor < Didit::Model
       field :user, "user", :string
       field :actor_type, "actor_type", :string
+    end
+
+    class SessionDecisionDecisionTraceChecksNotPassed < Didit::Model
+      field :source, "source", :string
+      field :node_id, "node_id", :string
+      field :check_status, "check_status", :string
     end
 
     class SessionDecisionDecisionTraceStatusWarnings < Didit::Model

@@ -1496,6 +1496,8 @@ module Didit
     autoload :SessionDecisionDatabaseValidationsWarningsFeature, "didit/types/components"
     autoload :SessionDecisionDecisionTrace, "didit/types/components"
     autoload :SessionDecisionDecisionTraceActor, "didit/types/components"
+    autoload :SessionDecisionDecisionTraceChecksNotPassed, "didit/types/components"
+    autoload :SessionDecisionDecisionTraceChecksNotPassedCheckStatus, "didit/types/components"
     autoload :SessionDecisionDecisionTraceDecidedBy, "didit/types/components"
     autoload :SessionDecisionDecisionTraceStatusWarnings, "didit/types/components"
     autoload :SessionDecisionDocumentAiDocuments, "didit/types/components"
