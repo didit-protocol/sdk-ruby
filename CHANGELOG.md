@@ -1,5 +1,20 @@
 # Changelog
 
+## [2.82.0](https://github.com/didit-protocol/sdk-ruby/compare/v2.81.0...v2.82.0) (2026-12-20)
+
+
+### API changes that can break typed code
+
+* **spec:** `sessions.import_shared` (`POST /v3/session/import-shared/`): response `liveness_checks[].video_url`: can now be null ([6bd2c07](https://github.com/didit-protocol/sdk-ruby/commit/6bd2c07142e0136262779ae8dbb6693ae51d385d))
+* **spec:** `sessions.retrieve_decision` (`GET /v3/session/{sessionId}/decision/`): response `liveness_checks[].video_url`: can now be null ([6bd2c07](https://github.com/didit-protocol/sdk-ruby/commit/6bd2c07142e0136262779ae8dbb6693ae51d385d))
+
+
+### Features
+
+* **spec:** sync API spec 2026-12-20 ([9f895ed](https://github.com/didit-protocol/sdk-ruby/commit/9f895ed6a66bfda58a4074fc3c4cfd2ac832cbb6))
+* **spec:** sync API spec 2026-12-20 ([6bd2c07](https://github.com/didit-protocol/sdk-ruby/commit/6bd2c07142e0136262779ae8dbb6693ae51d385d))
+* **spec:** sync API spec 2026-12-20 ([2de0dae](https://github.com/didit-protocol/sdk-ruby/commit/2de0daeae5a1948e728886af7fb46b1bf44db458))
+
 ## [2.81.0](https://github.com/didit-protocol/sdk-ruby/compare/v2.80.0...v2.81.0) (2026-12-19)
 
 
