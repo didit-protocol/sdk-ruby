@@ -16853,11 +16853,11 @@ module Didit
       field :licence, "licence", :string
     end
 
-    # Whether the Didit network lists your VASP profile, so other Didit customers find it in the directory and reach
-    # it on the INTERNAL rail, and each condition it still misses. Listing needs: a live (not sandbox) application
-    # with Travel Rule on, Discoverable on, a legal name, a compliance email confirmed through the emailed link, an
-    # LEI that GLEIF lists as issued to an active entity, and a review by Didit that the company is a virtual asset
-    # service provider (the review is for that LEI: changing the LEI or the legal name needs a new review).
+    # Whether other Didit customers can find this VASP in the directory. Listing requires a live eligible application
+    # with Travel Rule enabled, a discoverable profile, the registered legal name and a confirmed compliance email. A
+    # registration verified by Didit in a public register, a GLEIF-confirmed LEI reviewed by Didit or a proved claim
+    # to a registered directory entry satisfies the evidence requirement. A change to the registered name, country or
+    # licence invalidates the earlier registration check. Changing the LEI or legal name requires a fresh LEI review.
     class TravelRuleSettingsDetailDiditNetwork < Didit::Model
       field :listed, "listed", :boolean
       field :missing, "missing", [:array, :string]
@@ -17279,13 +17279,13 @@ module Didit
       field :identifiers, "identifiers", [:array, :string]
     end
 
-    # A VASP of the directory or a member of the Didit network, with the routes your application has to it. A customer
-    # is a member of the Didit network only while its application is live, its Travel Rule is on, its profile is
-    # discoverable, has a legal name and a confirmed compliance email, has an LEI that GLEIF lists as issued to an
-    # active entity and has been reviewed by Didit as a virtual asset service provider, and Didit has not marked the
-    # application as a test, demo, internal or not-a-VASP one. Each row also carries the shared due-diligence
-    # assessment (dd_score, risk_level, responsiveness, essential_checks) and your application's own decision, entity
-    # screening and questionnaires, which no other customer sees.
+    # A VASP directory entry or a Didit network member, with the routes available to your application. Members use a
+    # live eligible application with Travel Rule enabled, a discoverable profile, a legal name and a confirmed
+    # compliance email. They have a public registration checked by Didit, an LEI confirmed by GLEIF and reviewed by
+    # Didit, or a proved claim to a registered directory entry. A registration result with reason
+    # registration_verified confirms the company in a regulator's public register. It cannot confirm an LEI, website
+    # or licence scope. Each row includes shared checks, risk and responsiveness. Your own decision, screening and
+    # questionnaires are private to your application.
     class VaspDirectoryEntry < Didit::Model
       field :id, "id", :string
       field :kind, "kind", :string
@@ -17349,13 +17349,14 @@ module Didit
     end
 
     # Checks of registration, licence, domain and LEI. For directory entries, this report stays empty until the weekly
-    # directory refresh first checks the entry. An entry can already have a score. Registration can come from the ESMA
-    # MiCA register, a reviewed Canadian FINTRAC MSB record for virtual currency, the public TRISA directory or an
-    # issued LEI. Each result describes the evidence at `checked_at`. Check `licence` for a current MiCA authorisation
-    # and `routes` for delivery. The domain check compares the entry's domain to its protocol endpoint or registered
-    # website. The LEI check compares the active, issued record with the legal name and country. Members can inherit
-    # the first three checks from their directory entry. The essentials component of `dd_score` uses the share of
-    # decided checks that pass.
+    # directory refresh first checks the entry. An entry can already have a score. For a Didit network member approved
+    # through a public registration, registration can pass with `registration_verified` while licence and domain are
+    # unknown and lei reports no_lei. Registration can come from the ESMA MiCA register, a reviewed Canadian FINTRAC
+    # MSB record for virtual currency, the public TRISA directory or an issued LEI. Each result describes the evidence
+    # at `checked_at`. Check `licence` for a current MiCA authorisation and `routes` for delivery. The domain check
+    # compares the entry's domain to its protocol endpoint or registered website. The LEI check compares the active,
+    # issued record with the legal name and country. Members can inherit the first three checks from their directory
+    # entry. The essentials component of `dd_score` uses the share of decided checks that pass.
     class VaspDirectoryEntryEssentialChecks < Didit::Model
       field :level, "level", :string
       field :checked_at, "checked_at", :datetime
