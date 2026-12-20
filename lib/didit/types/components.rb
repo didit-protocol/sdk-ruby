@@ -4611,6 +4611,15 @@ module Didit
       VALUES = [EQUALS, IN, CONTAINS].freeze
     end
 
+    # The file's name, used in the download path.
+    module SandboxFraudAttemptSampleFileName
+      PRINTED_COPY_JPG = "printed-copy.jpg"
+      SCREEN_REPLAY_JPG = "screen-replay.jpg"
+      SCREEN_REPLAY_MP4 = "screen-replay.mp4"
+
+      VALUES = [PRINTED_COPY_JPG, SCREEN_REPLAY_JPG, SCREEN_REPLAY_MP4].freeze
+    end
+
     # The session status the scenario settles on.
     module SandboxScenarioDefaultStatus
       APPROVED = "Approved"
@@ -13685,6 +13694,13 @@ module Didit
       field :example, "example", :string
     end
 
+    class SandboxFraudAttemptSample < Didit::Model
+      field :file_name, "file_name", :string
+      field :shows, "shows", :string
+      field :scenarios, "scenarios", [:array, :string]
+      field :download_path, "download_path", :string
+    end
+
     class SandboxMagicValue < Didit::Model
       field :risk, "risk", :string
       field :feature, "feature", :string
@@ -13741,6 +13757,7 @@ module Didit
       field :magic_values, "magic_values", [:array, "SandboxMagicValue"]
       field :risk_cases, "risk_cases", [:array, "SandboxRiskCase"]
       field :sample_identity, "sample_identity", "SandboxSampleIdentity"
+      field :fraud_attempt_samples, "fraud_attempt_samples", [:array, "SandboxFraudAttemptSample"]
       field :delivery_conventions, "delivery_conventions", "SandboxDeliveryConventions"
       field :travel_rule, "travel_rule", "SandboxTestVasp"
     end

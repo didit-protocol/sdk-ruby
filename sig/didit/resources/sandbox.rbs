@@ -3,6 +3,8 @@
 module Didit
   module Resources
     class Sandbox < Didit::Resource
+      def download_fraud_attempt: (String file_name, ?request_options: Didit::request_options?) -> String
+                                | (String file_name, ?request_options: Didit::request_options?) { (String chunk) -> void } -> nil
       def list_scenarios: (?request_options: Didit::request_options?) -> Didit::Types::SandboxScenarioCatalog
     end
   end
