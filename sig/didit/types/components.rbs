@@ -3843,6 +3843,14 @@ module Didit
       VALUES: Array[String]
     end
 
+    module SandboxFraudAttemptSampleFileName
+      PRINTED_COPY_JPG: String
+      SCREEN_REPLAY_JPG: String
+      SCREEN_REPLAY_MP4: String
+
+      VALUES: Array[String]
+    end
+
     module SandboxScenarioDefaultStatus
       APPROVED: String
       DECLINED: String
@@ -11938,6 +11946,13 @@ module Didit
       def example: () -> String
     end
 
+    class SandboxFraudAttemptSample < Didit::Model
+      def file_name: () -> String
+      def shows: () -> String
+      def scenarios: () -> Array[String]
+      def download_path: () -> String
+    end
+
     class SandboxMagicValue < Didit::Model
       def risk: () -> String
       def feature: () -> String
@@ -11994,6 +12009,7 @@ module Didit
       def magic_values: () -> Array[Didit::Types::SandboxMagicValue]
       def risk_cases: () -> Array[Didit::Types::SandboxRiskCase]
       def sample_identity: () -> Didit::Types::SandboxSampleIdentity
+      def fraud_attempt_samples: () -> Array[Didit::Types::SandboxFraudAttemptSample]
       def delivery_conventions: () -> Didit::Types::SandboxDeliveryConventions
       def travel_rule: () -> Didit::Types::SandboxTestVasp
     end

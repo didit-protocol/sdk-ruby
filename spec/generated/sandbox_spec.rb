@@ -6,6 +6,23 @@ RSpec.describe Didit::Resources::Sandbox do
 
   let(:client) { generated_test_client }
 
+  it "sandbox.download_fraud_attempt sends GET /v1/sandbox/fraud-attempts/{file_name}/" do
+    calls = stub_api(status: 200, body: "fake-binary-body", content_type: "image/jpeg")
+    result = client.sandbox.download_fraud_attempt(
+      "file-name-1"
+    )
+    request = expect_api_request(
+      calls,
+      method: :get,
+      url: "https://verification.didit.me/v1/sandbox/fraud-attempts/file-name-1/",
+      query: [],
+      auth: :api_key,
+      accept: "image/jpeg, application/json"
+    )
+    expect_no_body(request)
+    expect(result).to eq("fake-binary-body")
+  end
+
   it "sandbox.list_scenarios sends GET /v1/sandbox/scenarios/" do
     calls = stub_api(status: 200, body: <<~'JSON')
       {
@@ -68,6 +85,17 @@ RSpec.describe Didit::Resources::Sandbox do
             }
           ]
         },
+        "fraud_attempt_samples": [
+          {
+            "file_name": "printed-copy.jpg",
+            "shows": "Printed copy: a photo of the sample identity card printed on office paper, lying on a desk",
+            "scenarios": [
+              "decline_document_printed_copy",
+              "review_document_printed_copy"
+            ],
+            "download_path": "/v1/sandbox/fraud-attempts/printed-copy.jpg/"
+          }
+        ],
         "delivery_conventions": {
           "email_optin": {
             "description": "By default sandbox sessions do not send emails. Use one of these patterns on the recipient address to deliver them.",

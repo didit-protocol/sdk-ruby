@@ -1454,6 +1454,8 @@ module Didit
     autoload :SandboxDeliveryConventions, "didit/types/components"
     autoload :SandboxDeliveryConventionsEmailOptin, "didit/types/components"
     autoload :SandboxDeliveryConventionsEmailOptinPatterns, "didit/types/components"
+    autoload :SandboxFraudAttemptSample, "didit/types/components"
+    autoload :SandboxFraudAttemptSampleFileName, "didit/types/components"
     autoload :SandboxMagicValue, "didit/types/components"
     autoload :SandboxOtpConvention, "didit/types/components"
     autoload :SandboxRiskCase, "didit/types/components"
