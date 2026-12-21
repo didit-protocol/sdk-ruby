@@ -9261,6 +9261,8 @@ module Didit
       def reference_object_uuid: () -> String?
       def metadata: () -> Didit::Types::ComplianceListEntryMetadata?
       def created_at: () -> Time
+      def expires_at: () -> Time?
+      def jurisdiction: () -> String
     end
 
     class ComplianceListEntryMetadata < Didit::Model

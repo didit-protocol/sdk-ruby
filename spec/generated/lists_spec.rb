@@ -191,7 +191,9 @@ RSpec.describe Didit::Resources::Lists do
         "reference_session_type": null,
         "reference_object_uuid": null,
         "metadata": null,
-        "created_at": "2026-10-12T10:04:51.220391Z"
+        "created_at": "2026-10-12T10:04:51.220391Z",
+        "expires_at": null,
+        "jurisdiction": ""
       }
     JSON
     result = client.lists.entries.create(
@@ -262,7 +264,9 @@ RSpec.describe Didit::Resources::Lists do
               "region": "",
               "document_number": "X1234567"
             },
-            "created_at": "2026-10-12T10:06:12.774915Z"
+            "created_at": "2026-10-12T10:06:12.774915Z",
+            "expires_at": null,
+            "jurisdiction": ""
           },
           {
             "uuid": "eeeeeeee-ffff-0000-1111-222222222222",
@@ -275,7 +279,9 @@ RSpec.describe Didit::Resources::Lists do
             "reference_session_type": null,
             "reference_object_uuid": null,
             "metadata": null,
-            "created_at": "2026-10-03T07:48:30.552810Z"
+            "created_at": "2026-10-03T07:48:30.552810Z",
+            "expires_at": null,
+            "jurisdiction": ""
           }
         ]
       }
@@ -313,7 +319,9 @@ RSpec.describe Didit::Resources::Lists do
         "metadata": {
           "reference_image_url": "https://media.example.com/faces/reference.jpg?expires=1760263938&signature=3f9a1c"
         },
-        "created_at": "2026-10-12T10:12:18.904467Z"
+        "created_at": "2026-10-12T10:12:18.904467Z",
+        "expires_at": "2027-10-12T10:12:18.904467Z",
+        "jurisdiction": ""
       }
     JSON
     result = client.lists.entries.upload_face(
