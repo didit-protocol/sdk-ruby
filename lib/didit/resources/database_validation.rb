@@ -32,15 +32,15 @@ module Didit
       # definitive mismatch, `INCONCLUSIVE` means the registry could not confirm either way (review, not decline), and
       # `BIOMETRIC_IMAGE_UNUSABLE` is a technical selfie problem (retake), unlike the definitive `BIOMETRIC_NO_MATCH`.
       # The overall `match_type` aggregates the services that compared fields (any full → `full_match`, else any
-      # partial → `partial_match`, else `no_match`), except that a rejected fingerprint, a fraud-list hit and a
-      # deceased flag without compared fields override it whatever another service returned; a rejected selfie makes
-      # only its own service `no_match`. `status` is the decision: the results raise warnings, and
-      # `no_match_action`/`partial_match_action` decide what each warning does (see `match_type` and `status` in the
-      # response). `validation_type` is derived: `two_by_two` when two or more distinct services produced a full match
-      # (on the identification number, on full name + date of birth together, or on the address without
-      # contradictions), else `one_by_one`. A screening is not identity evidence: `match_type`, `validation_type`
-      # (which can also be `not_enabled`) and `match_score` count `mex_sat_taxpayer_lists` only when it is the only
-      # service named, as those response fields describe.
+      # partial → `partial_match`, else `no_match`), except that a rejected fingerprint, a fraud-list hit, a
+      # `DECEASED` answer from Brazil's CPF and name check and a deceased flag without compared fields override it
+      # whatever another service returned; a rejected selfie makes only its own service `no_match`. `status` is the
+      # decision: the results raise warnings, and `no_match_action`/`partial_match_action` decide what each warning
+      # does (see `match_type` and `status` in the response). `validation_type` is derived: `two_by_two` when two or
+      # more distinct services produced a full match (on the identification number, on full name + date of birth
+      # together, or on the address without contradictions), else `one_by_one`. A screening is not identity evidence:
+      # `match_type`, `validation_type` (which can also be `not_enabled`) and `match_score` count
+      # `mex_sat_taxpayer_lists` only when it is the only service named, as those response fields describe.
       #
       # **Persistence.** `save_api_request` defaults to **true**: the result is stored as a session (`request_id`
       # works with `GET /v3/session/{sessionId}/decision/`), appears in the console, and fires a `status.updated`
