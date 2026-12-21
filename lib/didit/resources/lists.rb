@@ -207,6 +207,21 @@ module Didit
         #   `reference_id` so the console links back to the source. `reference_image_url` and `front_image_url` are set
         #   by Didit only and are dropped if you send them. For an entry read from a session, Didit's keys are merged
         #   with yours.
+        # @param expires_in_days [Integer, nil] Only with a document-capture `face_image_source`
+        #   (`front_image_camera_front` or `back_image_camera_front`); sent with any other entry, including one taken
+        #   from a session's liveness face, it is refused with a `400` (liveness-face entries stay decoupled on
+        #   operational session deletion and are purged on entry removal, User deletion, or covered US state caps,
+        #   rather than using these fields). How many...
+        # @param expires_at [Time, String, nil] Only with a document-capture `face_image_source`
+        #   (`front_image_camera_front` or `back_image_camera_front`); sent with any other entry, including one taken
+        #   from a session's liveness face, it is refused with a `400` (liveness-face entries stay decoupled on
+        #   operational session deletion and are purged on entry removal, User deletion, or covered US state caps,
+        #   rather than using these fields). When Did...
+        # @param jurisdiction [String] Only with a document-capture `face_image_source` (`front_image_camera_front` or
+        #   `back_image_camera_front`); sent with any other entry, including one taken from a session's liveness face,
+        #   it is refused with a `400` (liveness-face entries stay decoupled on operational session deletion and are
+        #   purged on entry removal, User deletion, or covered US state caps, rather than using these fields). ISO
+        #   3166...
         # @param idempotency_key [String] sent as the Idempotency-Key header
         # @param request_options [Hash, nil] :timeout, :max_retries, :extra_headers, :extra_query, :extra_body
         # @return [Didit::Types::ComplianceListEntry]
@@ -220,6 +235,9 @@ module Didit
           display_label: OMIT,
           comment: OMIT,
           metadata: OMIT,
+          expires_in_days: OMIT,
+          expires_at: OMIT,
+          jurisdiction: OMIT,
           idempotency_key: OMIT,
           request_options: nil
         )
@@ -235,7 +253,10 @@ module Didit
               "reference_node_id" => reference_node_id,
               "display_label" => display_label,
               "comment" => comment,
-              "metadata" => metadata
+              "metadata" => metadata,
+              "expires_in_days" => expires_in_days,
+              "expires_at" => expires_at,
+              "jurisdiction" => jurisdiction
             },
             headers: { "Idempotency-Key" => idempotency_key },
             response: Types::ComplianceListEntry,
@@ -312,9 +333,13 @@ module Didit
         # no verification session to reference. Didit detects the faces in the image, uses the largest one, and
         # creates an entry whose `value` and `reference_object_uuid` are the UUID of the new face. A blocklisted face
         # declines new sessions whose face matches; an allowlisted face skips the duplicated-face action and never
-        # overrides a blocklist match. In a sandbox application the image is not analyzed and the entry matches
-        # nothing. A scoped API key needs `workflows: write`. To list a face from an existing session, use [Create a
-        # list entry](https://docs.didit.me/management-api/lists/create-entry) with `reference_session_id` instead.
+        # overrides a blocklist match. A face entry is finite: it expires after `expires_in_days` (365 by default) or
+        # at `expires_at` (at most 3650 days from now), whichever you send, and Didit then removes the entry with its
+        # face, vectors and images. The application's biometric retention and a US state's statutory cap
+        # (`jurisdiction`) can shorten it; the response's `expires_at` is the date that applies. In a sandbox
+        # application the image is not analyzed and the entry matches nothing. A scoped API key needs `workflows:
+        # write`. To list a face from an existing session, use [Create a list
+        # entry](https://docs.didit.me/management-api/lists/create-entry) with `reference_session_id` instead.
         #
         # +POST /v3/lists/{list_uuid}/entries/face-upload/+
         #
@@ -322,17 +347,39 @@ module Didit
         # @param image [String] Base64-encoded JPEG or PNG, at most 2 MB once decoded, showing a clearly visible face.
         #   Send the bare base64 string, without a `data:image/...;base64,` prefix.
         # @param comment [String] Optional free-text note, such as the reason for listing.
+        # @param expires_in_days [Integer, nil] How many days the face is kept before Didit removes it from the list.
+        #   Defaults to 365. Send either `expires_in_days` or `expires_at`, not both. The application's biometric
+        #   retention and the statutory cap of the person's state can shorten it: the entry's `expires_at` in the
+        #   response is the date that applies.
+        # @param expires_at [Time, String, nil] When Didit removes the face from the list (ISO 8601, in the future and
+        #   at most 3650 days from now), instead of `expires_in_days`. Shortened the same way.
+        # @param jurisdiction [String] ISO 3166-2 subdivision of the person (for example `US-IL`; a US state may also
+        #   be sent as `IL`). A US state with a statutory retention cap shortens the entry's `expires_at`. Subdivisions
+        #   of other countries are stored and never shorten it. A value that is not a subdivision is refused with a
+        #   `400`.
         # @param idempotency_key [String] sent as the Idempotency-Key header
         # @param request_options [Hash, nil] :timeout, :max_retries, :extra_headers, :extra_query, :extra_body
         # @return [Didit::Types::ComplianceListEntry]
-        def upload_face(list_uuid, image:, comment: OMIT, idempotency_key: OMIT, request_options: nil)
+        def upload_face(
+          list_uuid,
+          image:,
+          comment: OMIT,
+          expires_in_days: OMIT,
+          expires_at: OMIT,
+          jurisdiction: OMIT,
+          idempotency_key: OMIT,
+          request_options: nil
+        )
           @client.request(
             :post,
             "/v3/lists/{list_uuid}/entries/face-upload/",
             path_params: { "list_uuid" => list_uuid },
             body: {
               "image" => image,
-              "comment" => comment
+              "comment" => comment,
+              "expires_in_days" => expires_in_days,
+              "expires_at" => expires_at,
+              "jurisdiction" => jurisdiction
             },
             headers: { "Idempotency-Key" => idempotency_key },
             response: Types::ComplianceListEntry,

@@ -95,11 +95,11 @@ module Didit
 
     type lists_create_params = { name: String, ?description: String, list_type: String, entry_type: String }
 
-    type lists_entries_create_params = { ?value: String, ?reference_session_id: String, ?reference_object_uuid: String, ?face_image_source: String, ?reference_node_id: String?, ?display_label: String, ?comment: String, ?metadata: Didit::Types::lists_entries_create_params_metadata }
+    type lists_entries_create_params = { ?value: String, ?reference_session_id: String, ?reference_object_uuid: String, ?face_image_source: String, ?reference_node_id: String?, ?display_label: String, ?comment: String, ?metadata: Didit::Types::lists_entries_create_params_metadata, ?expires_in_days: Integer?, ?expires_at: (Time | String)?, ?jurisdiction: String }
 
     type lists_entries_create_params_metadata = { ?reference_type: String, ?reference_id: String }
 
-    type lists_entries_upload_face_params = { image: String, ?comment: String }
+    type lists_entries_upload_face_params = { image: String, ?comment: String, ?expires_in_days: Integer?, ?expires_at: (Time | String)?, ?jurisdiction: String }
 
     type lists_update_params = { ?name: String, ?description: String }
   end

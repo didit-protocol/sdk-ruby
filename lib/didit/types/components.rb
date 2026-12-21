@@ -10818,6 +10818,8 @@ module Didit
       field :reference_object_uuid, "reference_object_uuid", :string
       field :metadata, "metadata", "ComplianceListEntryMetadata"
       field :created_at, "created_at", :datetime
+      field :expires_at, "expires_at", :datetime
+      field :jurisdiction, "jurisdiction", :string
     end
 
     # Extra context. Holds the keys Didit sets (listed here) merged with any `metadata` you sent when creating the
