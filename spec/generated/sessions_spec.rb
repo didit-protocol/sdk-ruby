@@ -4002,7 +4002,10 @@ RSpec.describe Didit::Resources::Sessions do
         "can_undo": true,
         "undone_count": 1,
         "undone_at": "2026-01-02T03:04:05Z",
-        "undone_by": "undone_by-value"
+        "undone_by": "undone_by-value",
+        "biometric_attestation_version": "biometric_attestation_version-value",
+        "biometric_attestation_covers_selfies": true,
+        "biometric_skip_selfies": true
       }
     JSON
     result = client.sessions.imports.cancel(
@@ -4454,7 +4457,10 @@ RSpec.describe Didit::Resources::Sessions do
         "can_undo": true,
         "undone_count": 1,
         "undone_at": "2026-01-02T03:04:05Z",
-        "undone_by": "undone_by-value"
+        "undone_by": "undone_by-value",
+        "biometric_attestation_version": "biometric_attestation_version-value",
+        "biometric_attestation_covers_selfies": true,
+        "biometric_skip_selfies": true
       }
     JSON
     result = client.sessions.imports.pause(
@@ -4584,7 +4590,10 @@ RSpec.describe Didit::Resources::Sessions do
         "can_undo": true,
         "undone_count": 1,
         "undone_at": "2026-01-02T03:04:05Z",
-        "undone_by": "undone_by-value"
+        "undone_by": "undone_by-value",
+        "biometric_attestation_version": "biometric_attestation_version-value",
+        "biometric_attestation_covers_selfies": true,
+        "biometric_skip_selfies": true
       }
     JSON
     result = client.sessions.imports.resume(
@@ -4672,7 +4681,10 @@ RSpec.describe Didit::Resources::Sessions do
         "can_undo": true,
         "undone_count": 1,
         "undone_at": "2026-01-02T03:04:05Z",
-        "undone_by": "undone_by-value"
+        "undone_by": "undone_by-value",
+        "biometric_attestation_version": "biometric_attestation_version-value",
+        "biometric_attestation_covers_selfies": true,
+        "biometric_skip_selfies": true
       }
     JSON
     result = client.sessions.imports.retrieve(
@@ -4814,7 +4826,10 @@ RSpec.describe Didit::Resources::Sessions do
         "can_undo": true,
         "undone_count": 1,
         "undone_at": "2026-01-02T03:04:05Z",
-        "undone_by": "undone_by-value"
+        "undone_by": "undone_by-value",
+        "biometric_attestation_version": "biometric_attestation_version-value",
+        "biometric_attestation_covers_selfies": true,
+        "biometric_skip_selfies": true
       }
     JSON
     result = client.sessions.imports.retry(
@@ -4919,7 +4934,10 @@ RSpec.describe Didit::Resources::Sessions do
         "can_undo": true,
         "undone_count": 1,
         "undone_at": "2026-01-02T03:04:05Z",
-        "undone_by": "undone_by-value"
+        "undone_by": "undone_by-value",
+        "biometric_attestation_version": "biometric_attestation_version-value",
+        "biometric_attestation_covers_selfies": true,
+        "biometric_skip_selfies": true
       }
     JSON
     result = client.sessions.imports.start(

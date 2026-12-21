@@ -2870,8 +2870,16 @@ module Didit
         #   /v3/session/imports/{importId}/start/`.
         # @param face_templates [Boolean] Build face templates from the imported selfies and search them against the
         #   application's faces and blocklist. Matches are flagged for review only. Requires `lawful_basis_confirmed`.
-        # @param lawful_basis_confirmed [Boolean] Confirms you have a lawful basis to share these selfies with Didit
-        #   as processor.
+        # @param lawful_basis_confirmed [Boolean] Attest that you have a lawful basis to share the selfies and
+        #   liveness videos of this import with Didit as processor. Without it, the import keeps every KYC record and
+        #   leaves the face media out, unless a record carries its own `biometric_consent_at`. A record of a person in a
+        #   US state whose law covers biometrics (Illinois, Texas, Colorado) needs its own `biometric_consent_at`
+        #   whatever you attest....
+        # @param skip_selfies [Boolean] Import the KYC records only: no selfie or liveness video is ingested, not even
+        #   for a record that carries its own `biometric_consent_at`, and no face template is built. Cannot be combined
+        #   with `face_templates`.
+        # @param biometric_attestation_version [String] Version of the attestation wording you confirmed. Defaults to
+        #   the current version. Recorded on the job with who confirmed it and from where.
         # @param file [Pathname, IO, String, Didit::FilePart] Canonical CSV or NDJSON file. Use NDJSON for large
         #   imports. Maximum upload size 25 MB (use `source_file_url` for bigger files). Mutually exclusive with
         #   `source_file_url`.
@@ -2891,6 +2899,8 @@ module Didit
           dry_run: OMIT,
           face_templates: OMIT,
           lawful_basis_confirmed: OMIT,
+          skip_selfies: OMIT,
+          biometric_attestation_version: OMIT,
           file: OMIT,
           idempotency_key: OMIT,
           request_options: nil
@@ -2911,6 +2921,8 @@ module Didit
               "dry_run" => dry_run,
               "face_templates" => face_templates,
               "lawful_basis_confirmed" => lawful_basis_confirmed,
+              "skip_selfies" => skip_selfies,
+              "biometric_attestation_version" => biometric_attestation_version,
               "file" => file
             },
             encoding: :auto,
@@ -3167,17 +3179,37 @@ module Didit
         #   JSON string in multipart.
         # @param file [Pathname, IO, String, Didit::FilePart] The record IDs or export file again, for `api_ids` and
         #   `export_file` providers.
+        # @param lawful_basis_confirmed [Boolean] Attest lawful basis for ingesting selfies and liveness videos on the
+        #   retry. File and API retries create a new job and require re-attesting; in-place Sumsub provider resumes
+        #   preserve the original job's recorded attestation unless you override it.
+        # @param skip_selfies [Boolean] Import the KYC records only: no selfie or liveness video is ingested, not even
+        #   for a record that carries its own `biometric_consent_at`, and no face template is built. Cannot be combined
+        #   with `face_templates`.
+        # @param biometric_attestation_version [String] Version of the attestation wording you confirmed. Defaults to
+        #   the current version. Recorded on the job with who confirmed it and from where.
         # @param idempotency_key [String] sent as the Idempotency-Key header
         # @param request_options [Hash, nil] :timeout, :max_retries, :extra_headers, :extra_query, :extra_body
         # @return [Didit::Types::SessionImportJob]
-        def retry(import_id, credentials: OMIT, file: OMIT, idempotency_key: OMIT, request_options: nil)
+        def retry(
+          import_id,
+          credentials: OMIT,
+          file: OMIT,
+          lawful_basis_confirmed: OMIT,
+          skip_selfies: OMIT,
+          biometric_attestation_version: OMIT,
+          idempotency_key: OMIT,
+          request_options: nil
+        )
           @client.request(
             :post,
             "/v3/session/imports/{importId}/retry/",
             path_params: { "importId" => import_id },
             body: {
               "credentials" => credentials,
-              "file" => file
+              "file" => file,
+              "lawful_basis_confirmed" => lawful_basis_confirmed,
+              "skip_selfies" => skip_selfies,
+              "biometric_attestation_version" => biometric_attestation_version
             },
             encoding: :multipart,
             file_fields: %w[file],
@@ -3199,8 +3231,15 @@ module Didit
         #   to Didit status. `Not Finished` and `Abandoned` are skipped and counted, never imported.
         # @param face_templates [Boolean] Build face templates from the imported selfies and search them against the
         #   application's faces and blocklist. Matches are flagged for review only. Requires `lawful_basis_confirmed`.
-        # @param lawful_basis_confirmed [Boolean] Confirms you have a lawful basis to share these selfies with Didit
-        #   as processor.
+        # @param lawful_basis_confirmed [Boolean] Sent on its own, it replaces the attestation saved on the job:
+        #   `true` records a new attestation, `false` withdraws it (and turns `face_templates` off). Left out, the saved
+        #   attestation is kept, so a request that only changes `face_templates` never wipes it.
+        # @param skip_selfies [Boolean] Import the KYC records only: no selfie or liveness video is ingested, not even
+        #   for a record that carries its own `biometric_consent_at`, and no face template is built. Cannot be combined
+        #   with `face_templates`. Sending `false` lifts a skip chosen on the dry run. Sending `true` clears the
+        #   attestation and `face_templates`.
+        # @param biometric_attestation_version [String] Version of the attestation wording you confirmed. Defaults to
+        #   the current version. Recorded on the job with who confirmed it and from where.
         # @param idempotency_key [String] sent as the Idempotency-Key header
         # @param request_options [Hash, nil] :timeout, :max_retries, :extra_headers, :extra_query, :extra_body
         # @return [Didit::Types::SessionImportJob]
@@ -3209,6 +3248,8 @@ module Didit
           status_mapping: OMIT,
           face_templates: OMIT,
           lawful_basis_confirmed: OMIT,
+          skip_selfies: OMIT,
+          biometric_attestation_version: OMIT,
           idempotency_key: OMIT,
           request_options: nil
         )
@@ -3219,7 +3260,9 @@ module Didit
             body: {
               "status_mapping" => status_mapping,
               "face_templates" => face_templates,
-              "lawful_basis_confirmed" => lawful_basis_confirmed
+              "lawful_basis_confirmed" => lawful_basis_confirmed,
+              "skip_selfies" => skip_selfies,
+              "biometric_attestation_version" => biometric_attestation_version
             },
             headers: { "Idempotency-Key" => idempotency_key },
             response: Types::SessionImportJob,

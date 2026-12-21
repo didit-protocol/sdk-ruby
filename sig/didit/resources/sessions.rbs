@@ -51,7 +51,7 @@ module Didit
       class Imports < Didit::Resource
         def cancel: (String import_id, ?idempotency_key: String, ?request_options: Didit::request_options?) -> Didit::Types::SessionImportJob
         def check_provider: (provider: String, credentials: Hash[String | Symbol, String], ?options: Didit::Types::sessions_imports_check_provider_params_options, ?record_ids: Array[String], ?idempotency_key: String, ?request_options: Didit::request_options?) -> Didit::Types::SessionsImportsCheckProviderResponse
-        def create: (?import_type: String, ?workflow_id: String, ?source_format: String, ?source_file_url: String, ?source: String, ?provider: String, ?credentials: Hash[String | Symbol, String], ?options: Didit::Types::sessions_imports_create_params_options, ?status_mapping: Hash[String | Symbol, String], ?dry_run: bool, ?face_templates: bool, ?lawful_basis_confirmed: bool, ?file: Didit::upload, ?idempotency_key: String, ?request_options: Didit::request_options?) -> Didit::Types::SessionImportJob
+        def create: (?import_type: String, ?workflow_id: String, ?source_format: String, ?source_file_url: String, ?source: String, ?provider: String, ?credentials: Hash[String | Symbol, String], ?options: Didit::Types::sessions_imports_create_params_options, ?status_mapping: Hash[String | Symbol, String], ?dry_run: bool, ?face_templates: bool, ?lawful_basis_confirmed: bool, ?skip_selfies: bool, ?biometric_attestation_version: String, ?file: Didit::upload, ?idempotency_key: String, ?request_options: Didit::request_options?) -> Didit::Types::SessionImportJob
         def list_active_jobs: (?request_options: Didit::request_options?) -> Didit::Types::SessionsImportsListActiveJobsResponse
         def list_errors: (String import_id, ?limit: Integer, ?offset: Integer, ?request_options: Didit::request_options?) -> Didit::Page[Didit::Types::SessionImportError]
         def list_jobs: (?scope: String, ?limit: Integer, ?request_options: Didit::request_options?) -> Didit::Types::SessionsImportsListJobsResponse
@@ -63,8 +63,8 @@ module Didit
         def retrieve_limits: (?request_options: Didit::request_options?) -> Didit::Types::ImportLimits
         def retrieve_template: (?import_type: String, ?request_options: Didit::request_options?) -> String
                              | (?import_type: String, ?request_options: Didit::request_options?) { (String chunk) -> void } -> nil
-        def `retry`: (String import_id, ?credentials: Hash[String | Symbol, String], ?file: Didit::upload, ?idempotency_key: String, ?request_options: Didit::request_options?) -> Didit::Types::SessionImportJob
-        def start: (String import_id, ?status_mapping: Hash[String | Symbol, String], ?face_templates: bool, ?lawful_basis_confirmed: bool, ?idempotency_key: String, ?request_options: Didit::request_options?) -> Didit::Types::SessionImportJob
+        def `retry`: (String import_id, ?credentials: Hash[String | Symbol, String], ?file: Didit::upload, ?lawful_basis_confirmed: bool, ?skip_selfies: bool, ?biometric_attestation_version: String, ?idempotency_key: String, ?request_options: Didit::request_options?) -> Didit::Types::SessionImportJob
+        def start: (String import_id, ?status_mapping: Hash[String | Symbol, String], ?face_templates: bool, ?lawful_basis_confirmed: bool, ?skip_selfies: bool, ?biometric_attestation_version: String, ?idempotency_key: String, ?request_options: Didit::request_options?) -> Didit::Types::SessionImportJob
         def undo: (String import_id, ?idempotency_key: String, ?request_options: Didit::request_options?) -> Didit::Types::SessionImportJob
       end
       class Reviews < Didit::Resource

@@ -15624,6 +15624,9 @@ module Didit
       field :undone_count, "undone_count", :integer
       field :undone_at, "undone_at", :datetime
       field :undone_by, "undone_by", :string
+      field :biometric_attestation_version, "biometric_attestation_version", :string
+      field :biometric_attestation_covers_selfies, "biometric_attestation_covers_selfies", :boolean
+      field :biometric_skip_selfies, "biometric_skip_selfies", :boolean
     end
 
     # One webhook delivery attempt recorded for a verification session, with the request headers and body recorded for

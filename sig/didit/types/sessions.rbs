@@ -1783,15 +1783,15 @@ module Didit
 
     type sessions_imports_check_provider_params_options = { ?region: String }
 
-    type sessions_imports_create_params = { ?import_type: String, ?workflow_id: String, ?source_format: String, ?source_file_url: String, ?source: String, ?provider: String, ?credentials: Hash[String | Symbol, String], ?options: Didit::Types::sessions_imports_create_params_options, ?status_mapping: Hash[String | Symbol, String], ?dry_run: bool, ?face_templates: bool, ?lawful_basis_confirmed: bool, ?file: Didit::upload }
+    type sessions_imports_create_params = { ?import_type: String, ?workflow_id: String, ?source_format: String, ?source_file_url: String, ?source: String, ?provider: String, ?credentials: Hash[String | Symbol, String], ?options: Didit::Types::sessions_imports_create_params_options, ?status_mapping: Hash[String | Symbol, String], ?dry_run: bool, ?face_templates: bool, ?lawful_basis_confirmed: bool, ?skip_selfies: bool, ?biometric_attestation_version: String, ?file: Didit::upload }
 
     type sessions_imports_create_params_options = { ?region: String }
 
     type sessions_imports_request_limit_params = { ?note: String }
 
-    type sessions_imports_retry_params = { ?credentials: Hash[String | Symbol, String], ?file: Didit::upload }
+    type sessions_imports_retry_params = { ?credentials: Hash[String | Symbol, String], ?file: Didit::upload, ?lawful_basis_confirmed: bool, ?skip_selfies: bool, ?biometric_attestation_version: String }
 
-    type sessions_imports_start_params = { ?status_mapping: Hash[String | Symbol, String], ?face_templates: bool, ?lawful_basis_confirmed: bool }
+    type sessions_imports_start_params = { ?status_mapping: Hash[String | Symbol, String], ?face_templates: bool, ?lawful_basis_confirmed: bool, ?skip_selfies: bool, ?biometric_attestation_version: String }
 
     type sessions_preview_decision_email_params = { new_status: String, ?email_language: String }
 
