@@ -78,7 +78,9 @@ module Didit
                              | (String session_id, String node_id, ?signature_id: String, ?request_options: Didit::request_options?) { (String chunk) -> void } -> nil
         def download_field_image: (String session_id, String node_id, String field_id, ?request_options: Didit::request_options?) -> String
                                 | (String session_id, String node_id, String field_id, ?request_options: Didit::request_options?) { (String chunk) -> void } -> nil
+        def resend: (String session_id, String node_id, String signer_id, ?idempotency_key: String, ?request_options: Didit::request_options?) -> Didit::Types::SessionsSignaturesResendResponse
         def validate: (String session_id, String node_id, ?signature_id: String, ?idempotency_key: String, ?request_options: Didit::request_options?) -> Didit::Types::SessionsSignaturesValidateResponse
+        def `void`: (String session_id, String node_id, ?idempotency_key: String, ?request_options: Didit::request_options?) -> Didit::Types::SessionsSignaturesVoidResponse
       end
       class Webhooks < Didit::Resource
         def list: (String session_id, ?request_options: Didit::request_options?) -> Array[Didit::Types::SessionWebhookDelivery]

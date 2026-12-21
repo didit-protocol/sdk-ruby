@@ -3483,6 +3483,35 @@ module Didit
           )
         end
 
+        # Resend a signer's invitation
+        #
+        # Email a pending co-signer their signing link again. Allowed once every 60 seconds per signer.
+        #
+        # Your custom-access API key needs **Sessions** write. Errors: `404` `signature_signer_not_found`; `409`
+        # `signature_already_signed`, `signature_waiting_previous_signer`, `signature_declined_by_signer`,
+        # `signature_signer_email_missing` or `signature_state_conflict`; `410` `signature_voided` or
+        # `signature_link_expired`; `429` `signature_resend_too_soon` with `resend_after`; `503`
+        # `signature_email_delivery_failed`.
+        #
+        # +POST /v3/session/{sessionId}/signatures/{nodeId}/signers/{signerId}/resend/+
+        #
+        # @param session_id [String] The User Verification (KYC) or Business Verification (KYB) session.
+        # @param node_id [String] The E-signature step: `node_id` of the item in `signatures[]`.
+        # @param signer_id [String] The signer: `id` of the item in `signers[]` or `signatures[]`.
+        # @param idempotency_key [String] sent as the Idempotency-Key header
+        # @param request_options [Hash, nil] :timeout, :max_retries, :extra_headers, :extra_query, :extra_body
+        # @return [Didit::Types::SessionsSignaturesResendResponse]
+        def resend(session_id, node_id, signer_id, idempotency_key: OMIT, request_options: nil)
+          @client.request(
+            :post,
+            "/v3/session/{sessionId}/signatures/{nodeId}/signers/{signerId}/resend/",
+            path_params: { "sessionId" => session_id, "nodeId" => node_id, "signerId" => signer_id },
+            headers: { "Idempotency-Key" => idempotency_key },
+            response: Types::SessionsSignaturesResendResponse,
+            request_options: request_options
+          )
+        end
+
         # Validate signatures again
         #
         # Re-check the signed documents of an E-signature step. Didit re-reads every signed PDF, checks its SHA-256
@@ -3513,6 +3542,35 @@ module Didit
             },
             headers: { "Idempotency-Key" => idempotency_key },
             response: Types::SessionsSignaturesValidateResponse,
+            request_options: request_options
+          )
+        end
+
+        # Void a signing request
+        #
+        # Cancel a co-signing request before every signer has signed. Every signer of the step who has not signed
+        # becomes `voided` with the verdict `Declined`, Didit records the `SIGNATURE_VOIDED` warning, and a session
+        # that is still undecided is declined. A signer's link then answers `410` with `signature_voided`. Repeating
+        # the call returns the voided step again.
+        #
+        # Your custom-access API key needs **Sessions** write (and **Decisions** write). Returns `409` with
+        # `signature_already_completed` once every signer has signed, and `409` with `signature_state_conflict` while
+        # a signer is signing.
+        #
+        # +POST /v3/session/{sessionId}/signatures/{nodeId}/void/+
+        #
+        # @param session_id [String] The User Verification (KYC) or Business Verification (KYB) session.
+        # @param node_id [String] The E-signature step: `node_id` of the item in `signatures[]`.
+        # @param idempotency_key [String] sent as the Idempotency-Key header
+        # @param request_options [Hash, nil] :timeout, :max_retries, :extra_headers, :extra_query, :extra_body
+        # @return [Didit::Types::SessionsSignaturesVoidResponse]
+        def void(session_id, node_id, idempotency_key: OMIT, request_options: nil)
+          @client.request(
+            :post,
+            "/v3/session/{sessionId}/signatures/{nodeId}/void/",
+            path_params: { "sessionId" => session_id, "nodeId" => node_id },
+            headers: { "Idempotency-Key" => idempotency_key },
+            response: Types::SessionsSignaturesVoidResponse,
             request_options: request_options
           )
         end

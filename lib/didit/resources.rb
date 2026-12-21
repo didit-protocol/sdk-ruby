@@ -44,6 +44,7 @@ module Didit
     autoload :Reports, "didit/resources/reports"
     autoload :Sandbox, "didit/resources/sandbox"
     autoload :Sessions, "didit/resources/sessions"
+    autoload :Signatures, "didit/resources/signatures"
     autoload :Transactions, "didit/resources/transactions"
     autoload :TravelRule, "didit/resources/travel_rule"
     autoload :Users, "didit/resources/users"
@@ -251,6 +252,11 @@ module Didit
       # @return [Didit::Resources::Sessions]
       def sessions
         @sessions ||= Resources::Sessions.new(self)
+      end
+
+      # @return [Didit::Resources::Signatures]
+      def signatures
+        @signatures ||= Resources::Signatures.new(self)
       end
 
       # @return [Didit::Resources::Transactions]

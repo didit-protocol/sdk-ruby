@@ -5126,14 +5126,6 @@ module Didit
       VALUES: Array[String]
     end
 
-    module SignatureFieldResultRole
-      VERIFIED_PERSON: String
-      LEGAL_REPRESENTATIVE: String
-      KEY_PEOPLE: String
-
-      VALUES: Array[String]
-    end
-
     module SignatureFieldResultType
       SIGNATURE: String
       INITIALS: String
@@ -5143,6 +5135,7 @@ module Didit
       CHECKBOX: String
       EMAIL: String
       DATA: String
+      DATE: String
 
       VALUES: Array[String]
     end
@@ -5166,23 +5159,24 @@ module Didit
       VALUES: Array[String]
     end
 
-    module SignatureFieldRole
-      VERIFIED_PERSON: String
-      LEGAL_REPRESENTATIVE: String
-      KEY_PEOPLE: String
-
-      VALUES: Array[String]
-    end
-
     module SignatureFieldType
       SIGNATURE: String
       INITIALS: String
       FULL_NAME: String
       DATE_SIGNED: String
       TEXT: String
+      DATE: String
       CHECKBOX: String
       EMAIL: String
       DATA: String
+
+      VALUES: Array[String]
+    end
+
+    module SignatureFieldValidationDateFormat
+      YYYY_MM_DD: String
+      DD_MM_YYYY: String
+      MM_DD_YYYY: String
 
       VALUES: Array[String]
     end
@@ -5283,6 +5277,40 @@ module Didit
       VALUES: Array[String]
     end
 
+    module SignatureResultSignerMode
+      SINGLE: String
+      MULTIPLE: String
+
+      VALUES: Array[String]
+    end
+
+    module SignatureResultSignerNameSource
+      VERIFIED_ID: String
+      DECLARED: String
+      SENDER: String
+
+      VALUES: Array[String]
+    end
+
+    module SignatureResultSignerOrderMode
+      SEQUENTIAL: String
+      PARALLEL: String
+
+      VALUES: Array[String]
+    end
+
+    module SignatureResultSignersStatus
+      INTRO: String
+      REVIEW: String
+      CODE: String
+      SIGNING: String
+      SIGNED: String
+      DECLINED: String
+      VOIDED: String
+
+      VALUES: Array[String]
+    end
+
     module SignatureResultStatus
       INTRO: String
       REVIEW: String
@@ -5290,6 +5318,7 @@ module Didit
       SIGNING: String
       SIGNED: String
       DECLINED: String
+      VOIDED: String
 
       VALUES: Array[String]
     end
@@ -5324,6 +5353,29 @@ module Didit
       SIGNATURE_IDENTITY_NOT_VERIFIED: String
       SIGNATURE_DOCUMENT_CHANGED: String
       SIGNATURE_FIELD_DATA_MISSING: String
+      SIGNATURE_VOIDED: String
+
+      VALUES: Array[String]
+    end
+
+    module SignatureTemplateSignatureLevel
+      SIMPLE: String
+      AES: String
+      QES: String
+
+      VALUES: Array[String]
+    end
+
+    module SignatureTemplateSignerMode
+      SINGLE: String
+      MULTIPLE: String
+
+      VALUES: Array[String]
+    end
+
+    module SignatureTemplateSignerOrder
+      SEQUENTIAL: String
+      PARALLEL: String
 
       VALUES: Array[String]
     end
@@ -13769,6 +13821,7 @@ module Didit
       def filled_at: () -> Time?
       def image_url: () -> String?
       def value_unavailable_reason: () -> String?
+      def prefilled_value: () -> String?
     end
 
     class SignatureResult < Didit::Model
@@ -13799,6 +13852,16 @@ module Didit
       def ip_address: () -> String?
       def place: () -> String?
       def place_unavailable_reason: () -> String?
+      def signer_role: () -> String?
+      def signer_order: () -> Integer?
+      def signer_mode: () -> String?
+      def signer_order_mode: () -> String?
+      def signers: () -> Array[Didit::Types::SignatureResultSigners]?
+      def is_final_signer: () -> bool?
+      def all_signers_completed: () -> bool?
+      def final_signature_id: () -> String?
+      def voided_at: () -> Time?
+      def voided_by: () -> String?
     end
 
     class SignatureResultAdoptedSignature < Didit::Model
@@ -13870,6 +13933,22 @@ module Didit
       def role: () -> String?
       def roles: () -> Array[String]?
       def identity_session_id: () -> String?
+      def name_source: () -> String?
+    end
+
+    class SignatureResultSigners < Didit::Model
+      def id: () -> String?
+      def role: () -> String?
+      def label: () -> String?
+      def order: () -> Integer?
+      def name: () -> String?
+      def email: () -> String?
+      def status: () -> String?
+      def signing_url: () -> String?
+      def signed_at: () -> Time?
+      def declined_at: () -> Time?
+      def voided_at: () -> Time?
+      def invite_sent_at: () -> Time?
     end
 
     class SignatureResultTimestamp < Didit::Model
@@ -13931,6 +14010,66 @@ module Didit
     class SignatureResultWarnings < Didit::Model
       def code: () -> String?
       def node_id: () -> String?
+    end
+
+    class SignatureSigner < Didit::Model
+      def id: () -> String?
+      def node_id: () -> String?
+      def role: () -> String?
+      def label: () -> String?
+      def name: () -> String?
+      def email: () -> String?
+      def order: () -> Integer?
+      def status: () -> String?
+      def signed_at: () -> Time?
+      def declined_at: () -> Time?
+      def voided_at: () -> Time?
+      def invite_sent_at: () -> Time?
+      def signing_url: () -> String?
+    end
+
+    class SignatureTemplate < Didit::Model
+      def workflow_id: () -> String?
+      def workflow_version_id: () -> String?
+      def workflow_label: () -> String?
+      def status: () -> String?
+      def node_id: () -> String?
+      def signature_level: () -> String?
+      def documents_source: () -> String?
+      def signer_mode: () -> String?
+      def signer_order: () -> String?
+      def signer_roles: () -> Array[Didit::Types::SignatureTemplateSignerRoles]?
+      def send_invite_email: () -> bool?
+      def documents: () -> Array[Didit::Types::SignatureTemplateDocument]?
+    end
+
+    class SignatureTemplateDocument < Didit::Model
+      def document_id: () -> String?
+      def library_document_id: () -> String?
+      def title: () -> String?
+      def file_name: () -> String?
+      def pages: () -> Integer?
+      def languages: () -> Array[String]?
+      def fields: () -> Array[Didit::Types::SignatureTemplateField]?
+    end
+
+    class SignatureTemplateField < Didit::Model
+      def key: () -> String?
+      def `type`: () -> String?
+      def label: () -> String?
+      def role: () -> String?
+      def required: () -> bool?
+      def prefill: () -> String?
+      def default_value: () -> String?
+      def editable_when_prefilled: () -> bool?
+    end
+
+    class SignatureTemplateSignerRoles < Didit::Model
+      def key: () -> String
+      def label: () -> String
+      def order: () -> Integer?
+      def default_name: () -> String?
+      def default_email: () -> String?
     end
 
     class SocialFootprintCategorySummary < Didit::Model
@@ -15757,11 +15896,13 @@ module Didit
 
     type session_sign_document = { ?title: String, file_name: String, content_base64: String, ?fields: Array[Didit::Types::signature_field] }
 
-    type signature_field = { key: String, type: String, ?role: String, ?page: Integer, ?x: Float | Integer, ?y: Float | Integer, ?width: Float | Integer, ?height: Float | Integer, ?anchor: Didit::Types::signature_field_anchor, ?required: bool, ?label: String, ?placeholder: String?, ?validation: Didit::Types::signature_field_validation?, ?prefill: String?, ?editable_when_prefilled: bool, ?checked_by_default: bool, ?date_format: String }
+    type session_sign_signer = { role: String, name: String, email: String, ?order: Integer }
+
+    type signature_field = { key: String, type: String, ?role: String?, ?page: Integer, ?x: Float | Integer, ?y: Float | Integer, ?width: Float | Integer, ?height: Float | Integer, ?anchor: Didit::Types::signature_field_anchor, ?required: bool, ?label: String, ?placeholder: String?, ?validation: Didit::Types::signature_field_validation?, ?prefill: String?, ?editable_when_prefilled: bool, ?checked_by_default: bool, ?date_format: String, ?default_value: String? }
 
     type signature_field_anchor = { text: String, ?occurrence: String, ?offset_x: Float | Integer, ?offset_y: Float | Integer, ?width: Float | Integer, ?height: Float | Integer }
 
-    type signature_field_validation = { ?kind: String, ?min_length: Integer, ?max_length: Integer, ?pattern: String?, ?message: String? }
+    type signature_field_validation = { ?kind: String, ?min_length: Integer, ?max_length: Integer, ?pattern: String?, ?message: String?, ?date_format: String?, ?min: String?, ?max: String? }
 
     type simple_questionnaire_element = { ?id: String, element_type: String, label: Hash[String | Symbol, String], ?description: (Hash[String | Symbol, String])?, ?placeholder: (Hash[String | Symbol, String])?, ?is_required: bool, ?options: Array[Didit::Types::simple_questionnaire_element_options], ?max_files: Integer, ?validation: Didit::Types::simple_questionnaire_element_validation? }
 
