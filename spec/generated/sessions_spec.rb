@@ -5179,7 +5179,7 @@ RSpec.describe Didit::Resources::Sessions do
     expect(result).to eq("fake-binary-body")
   end
 
-  it "sessions.signatures.validate sends POST /v3/session/{sessionId}/signatures/{nodeId}/validate/" do
+  it "sessions.signatures.resend sends POST /v3/session/{sessionId}/signatures/{nodeId}/signers/{signerId}/resend/" do
     calls = stub_api(status: 200, body: <<~'JSON')
       {
         "signatures": [
@@ -5199,7 +5199,8 @@ RSpec.describe Didit::Resources::Sessions do
               "roles": [
                 "example"
               ],
-              "identity_session_id": "3f1c2a9e-5b7d-4e2f-9a1b-6c8d0e4f2a7b"
+              "identity_session_id": "3f1c2a9e-5b7d-4e2f-9a1b-6c8d0e4f2a7b",
+              "name_source": "verified_id"
             },
             "identity_used": {
               "session_id": "3f1c2a9e-5b7d-4e2f-9a1b-6c8d0e4f2a7b",
@@ -5283,7 +5284,188 @@ RSpec.describe Didit::Resources::Sessions do
             "email_unavailable_reason": "email_unavailable_reason-value",
             "ip_address": "ip_address-value",
             "place": "place-value",
-            "place_unavailable_reason": "not_collected"
+            "place_unavailable_reason": "not_collected",
+            "signer_role": "signer_role-value",
+            "signer_order": 1,
+            "signer_mode": "single",
+            "signer_order_mode": "sequential",
+            "signers": [
+              {
+                "id": "example",
+                "role": "example",
+                "label": "example",
+                "order": "example",
+                "name": "example",
+                "email": "example",
+                "status": "example",
+                "signing_url": "example",
+                "signed_at": "example",
+                "declined_at": "example",
+                "voided_at": "example",
+                "invite_sent_at": "example"
+              }
+            ],
+            "is_final_signer": true,
+            "all_signers_completed": true,
+            "final_signature_id": "3f1c2a9e-5b7d-4e2f-9a1b-6c8d0e4f2a7b",
+            "voided_at": "2026-01-02T03:04:05Z",
+            "voided_by": "voided_by-value"
+          }
+        ]
+      }
+    JSON
+    result = client.sessions.signatures.resend(
+      "11111111-2222-3333-4444-555555555555",
+      "feature_signature",
+      "0e6c2a8e-6c2f-4b8e-9a51-3f2f6a7d9b10",
+      idempotency_key: "idem-key-1"
+    )
+    request = expect_api_request(
+      calls,
+      method: :post,
+      url: "https://verification.didit.me/v3/session/11111111-2222-3333-4444-555555555555/signatures/feature_signature/signers/0e6c2a8e-6c2f-4b8e-9a51-3f2f6a7d9b10/resend/",
+      query: [],
+      auth: :api_key,
+      accept: "application/json"
+    )
+    expect_no_body(request)
+    expect(request.headers["Idempotency-Key"]).to eq("idem-key-1")
+    expect(result).to be_a(Didit::Types::SessionsSignaturesResendResponse)
+    expect(result.to_h).to eq(JSON.parse(calls.body, symbolize_names: true))
+    exercise_readers(result)
+  end
+
+  it "sessions.signatures.validate sends POST /v3/session/{sessionId}/signatures/{nodeId}/validate/" do
+    calls = stub_api(status: 200, body: <<~'JSON')
+      {
+        "signatures": [
+          {
+            "id": "3f1c2a9e-5b7d-4e2f-9a1b-6c8d0e4f2a7b",
+            "node_id": "node_id-value",
+            "status": "intro",
+            "verdict": "Not Finished",
+            "level": "simple",
+            "format": "pdf",
+            "profile": "profile-value",
+            "signer": {
+              "name": "name-value",
+              "capacity": "self",
+              "company": "company-value",
+              "role": "role-value",
+              "roles": [
+                "example"
+              ],
+              "identity_session_id": "3f1c2a9e-5b7d-4e2f-9a1b-6c8d0e4f2a7b",
+              "name_source": "verified_id"
+            },
+            "identity_used": {
+              "session_id": "3f1c2a9e-5b7d-4e2f-9a1b-6c8d0e4f2a7b",
+              "kyc_id": "3f1c2a9e-5b7d-4e2f-9a1b-6c8d0e4f2a7b",
+              "verified": true,
+              "expected_name": "expected_name-value"
+            },
+            "certificate": {
+              "issuer": "issuer-value",
+              "issued_to": "issued_to-value",
+              "serial": "serial-value",
+              "valid_from": "2026-01-02T03:04:05Z",
+              "valid_until": "2026-01-02T03:04:05Z"
+            },
+            "confirmation": {
+              "sent_by": "didit",
+              "channel": "email",
+              "destination": "destination-value",
+              "confirmed_at": "2026-01-02T03:04:05Z",
+              "attempts": 1
+            },
+            "timestamp": {
+              "time": "2026-01-02T03:04:05Z",
+              "qualified": true,
+              "valid": true
+            },
+            "documents": [
+              {
+                "id": "example",
+                "uuid": "example",
+                "title": "example",
+                "language": "example",
+                "source_revision": "example",
+                "translation_id": "example",
+                "file_name": "example",
+                "pages": "example",
+                "size_bytes": "example",
+                "sha256_original": "example",
+                "sha256_signed": "example",
+                "status": "example",
+                "opened_at": "example",
+                "read_at": "example",
+                "read_to_end": "example",
+                "consented_at": "example",
+                "consent": "example",
+                "signed_file": "example",
+                "mode": "example",
+                "source_format": "example",
+                "conversion": "example",
+                "fields": "example"
+              }
+            ],
+            "adopted_signature": {
+              "method": "typed",
+              "font": "font-value",
+              "adopted_at": "2026-01-02T03:04:05Z"
+            },
+            "electronic_signature_consent_at": "2026-01-02T03:04:05Z",
+            "evidence_file": "evidence_file-value",
+            "warnings": [
+              {
+                "code": "example",
+                "node_id": "example"
+              }
+            ],
+            "validation": {
+              "valid": true,
+              "reason": "reason-value",
+              "detail": "detail-value",
+              "checked_at": "2026-01-02T03:04:05Z",
+              "documents": [
+                "example"
+              ],
+              "profile": "profile-value"
+            },
+            "declined_at": "2026-01-02T03:04:05Z",
+            "declined_action": "DECLINE",
+            "signed_at": "2026-01-02T03:04:05Z",
+            "expires_at": "2026-01-02T03:04:05Z",
+            "email_sent_at": "2026-01-02T03:04:05Z",
+            "email_unavailable_reason": "email_unavailable_reason-value",
+            "ip_address": "ip_address-value",
+            "place": "place-value",
+            "place_unavailable_reason": "not_collected",
+            "signer_role": "signer_role-value",
+            "signer_order": 1,
+            "signer_mode": "single",
+            "signer_order_mode": "sequential",
+            "signers": [
+              {
+                "id": "example",
+                "role": "example",
+                "label": "example",
+                "order": "example",
+                "name": "example",
+                "email": "example",
+                "status": "example",
+                "signing_url": "example",
+                "signed_at": "example",
+                "declined_at": "example",
+                "voided_at": "example",
+                "invite_sent_at": "example"
+              }
+            ],
+            "is_final_signer": true,
+            "all_signers_completed": true,
+            "final_signature_id": "3f1c2a9e-5b7d-4e2f-9a1b-6c8d0e4f2a7b",
+            "voided_at": "2026-01-02T03:04:05Z",
+            "voided_by": "voided_by-value"
           }
         ]
       }
@@ -5307,6 +5489,161 @@ RSpec.describe Didit::Resources::Sessions do
     })
     expect(request.headers["Idempotency-Key"]).to eq("idem-key-1")
     expect(result).to be_a(Didit::Types::SessionsSignaturesValidateResponse)
+    expect(result.to_h).to eq(JSON.parse(calls.body, symbolize_names: true))
+    exercise_readers(result)
+  end
+
+  it "sessions.signatures.void sends POST /v3/session/{sessionId}/signatures/{nodeId}/void/" do
+    calls = stub_api(status: 200, body: <<~'JSON')
+      {
+        "signatures": [
+          {
+            "id": "3f1c2a9e-5b7d-4e2f-9a1b-6c8d0e4f2a7b",
+            "node_id": "node_id-value",
+            "status": "intro",
+            "verdict": "Not Finished",
+            "level": "simple",
+            "format": "pdf",
+            "profile": "profile-value",
+            "signer": {
+              "name": "name-value",
+              "capacity": "self",
+              "company": "company-value",
+              "role": "role-value",
+              "roles": [
+                "example"
+              ],
+              "identity_session_id": "3f1c2a9e-5b7d-4e2f-9a1b-6c8d0e4f2a7b",
+              "name_source": "verified_id"
+            },
+            "identity_used": {
+              "session_id": "3f1c2a9e-5b7d-4e2f-9a1b-6c8d0e4f2a7b",
+              "kyc_id": "3f1c2a9e-5b7d-4e2f-9a1b-6c8d0e4f2a7b",
+              "verified": true,
+              "expected_name": "expected_name-value"
+            },
+            "certificate": {
+              "issuer": "issuer-value",
+              "issued_to": "issued_to-value",
+              "serial": "serial-value",
+              "valid_from": "2026-01-02T03:04:05Z",
+              "valid_until": "2026-01-02T03:04:05Z"
+            },
+            "confirmation": {
+              "sent_by": "didit",
+              "channel": "email",
+              "destination": "destination-value",
+              "confirmed_at": "2026-01-02T03:04:05Z",
+              "attempts": 1
+            },
+            "timestamp": {
+              "time": "2026-01-02T03:04:05Z",
+              "qualified": true,
+              "valid": true
+            },
+            "documents": [
+              {
+                "id": "example",
+                "uuid": "example",
+                "title": "example",
+                "language": "example",
+                "source_revision": "example",
+                "translation_id": "example",
+                "file_name": "example",
+                "pages": "example",
+                "size_bytes": "example",
+                "sha256_original": "example",
+                "sha256_signed": "example",
+                "status": "example",
+                "opened_at": "example",
+                "read_at": "example",
+                "read_to_end": "example",
+                "consented_at": "example",
+                "consent": "example",
+                "signed_file": "example",
+                "mode": "example",
+                "source_format": "example",
+                "conversion": "example",
+                "fields": "example"
+              }
+            ],
+            "adopted_signature": {
+              "method": "typed",
+              "font": "font-value",
+              "adopted_at": "2026-01-02T03:04:05Z"
+            },
+            "electronic_signature_consent_at": "2026-01-02T03:04:05Z",
+            "evidence_file": "evidence_file-value",
+            "warnings": [
+              {
+                "code": "example",
+                "node_id": "example"
+              }
+            ],
+            "validation": {
+              "valid": true,
+              "reason": "reason-value",
+              "detail": "detail-value",
+              "checked_at": "2026-01-02T03:04:05Z",
+              "documents": [
+                "example"
+              ],
+              "profile": "profile-value"
+            },
+            "declined_at": "2026-01-02T03:04:05Z",
+            "declined_action": "DECLINE",
+            "signed_at": "2026-01-02T03:04:05Z",
+            "expires_at": "2026-01-02T03:04:05Z",
+            "email_sent_at": "2026-01-02T03:04:05Z",
+            "email_unavailable_reason": "email_unavailable_reason-value",
+            "ip_address": "ip_address-value",
+            "place": "place-value",
+            "place_unavailable_reason": "not_collected",
+            "signer_role": "signer_role-value",
+            "signer_order": 1,
+            "signer_mode": "single",
+            "signer_order_mode": "sequential",
+            "signers": [
+              {
+                "id": "example",
+                "role": "example",
+                "label": "example",
+                "order": "example",
+                "name": "example",
+                "email": "example",
+                "status": "example",
+                "signing_url": "example",
+                "signed_at": "example",
+                "declined_at": "example",
+                "voided_at": "example",
+                "invite_sent_at": "example"
+              }
+            ],
+            "is_final_signer": true,
+            "all_signers_completed": true,
+            "final_signature_id": "3f1c2a9e-5b7d-4e2f-9a1b-6c8d0e4f2a7b",
+            "voided_at": "2026-01-02T03:04:05Z",
+            "voided_by": "voided_by-value"
+          }
+        ]
+      }
+    JSON
+    result = client.sessions.signatures.void(
+      "11111111-2222-3333-4444-555555555555",
+      "feature_signature",
+      idempotency_key: "idem-key-1"
+    )
+    request = expect_api_request(
+      calls,
+      method: :post,
+      url: "https://verification.didit.me/v3/session/11111111-2222-3333-4444-555555555555/signatures/feature_signature/void/",
+      query: [],
+      auth: :api_key,
+      accept: "application/json"
+    )
+    expect_no_body(request)
+    expect(request.headers["Idempotency-Key"]).to eq("idem-key-1")
+    expect(result).to be_a(Didit::Types::SessionsSignaturesVoidResponse)
     expect(result.to_h).to eq(JSON.parse(calls.body, symbolize_names: true))
     exercise_readers(result)
   end

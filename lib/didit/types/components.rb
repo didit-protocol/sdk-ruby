@@ -6142,15 +6142,6 @@ module Didit
     end
 
     # Known values of an open enum: the API may send others.
-    module SignatureFieldResultRole
-      VERIFIED_PERSON = "verified_person"
-      LEGAL_REPRESENTATIVE = "legal_representative"
-      KEY_PEOPLE = "key_people"
-
-      VALUES = [VERIFIED_PERSON, LEGAL_REPRESENTATIVE, KEY_PEOPLE].freeze
-    end
-
-    # Known values of an open enum: the API may send others.
     module SignatureFieldResultType
       SIGNATURE = "signature"
       INITIALS = "initials"
@@ -6160,8 +6151,9 @@ module Didit
       CHECKBOX = "checkbox"
       EMAIL = "email"
       DATA = "data"
+      DATE = "date"
 
-      VALUES = [SIGNATURE, INITIALS, FULL_NAME, DATE_SIGNED, TEXT, CHECKBOX, EMAIL, DATA].freeze
+      VALUES = [SIGNATURE, INITIALS, FULL_NAME, DATE_SIGNED, TEXT, CHECKBOX, EMAIL, DATA, DATE].freeze
     end
 
     # Where the value came from: `signer` (typed, ticked or applied by the signer), `identity` (the verified ID),
@@ -6188,33 +6180,33 @@ module Didit
       VALUES = [SOURCE_EMPTY].freeze
     end
 
-    # Who fills the field, with the `signature_signer` values. A step fills and stamps only the fields of its own
-    # signer. Defaults to the step's signer.
-    module SignatureFieldRole
-      VERIFIED_PERSON = "verified_person"
-      LEGAL_REPRESENTATIVE = "legal_representative"
-      KEY_PEOPLE = "key_people"
-
-      VALUES = [VERIFIED_PERSON, LEGAL_REPRESENTATIVE, KEY_PEOPLE].freeze
-    end
-
-    # What the field holds. The signer applies their adopted `signature` and `initials`, types `text`, ticks a
-    # `checkbox`, and types an `email` when the session has no verified email. Didit fills `full_name` (the verified
-    # name), `date_signed` (the date of signing, in the signer's time zone), `data` (from `prefill`) and a verified
-    # `email`, and shows them read-only. There is no date picker type: use `text`. After an Advanced (AES) signing
-    # fails and goes back to review, the `date_signed` fields are cleared (`value` and `filled_at` are `null`) and
-    # Didit fills them again when the signer confirms the new code.
+    # What the field holds. The signer applies their adopted `signature` and `initials`, types `text`, picks a `date`,
+    # ticks a `checkbox`, and types an `email` when the session has no verified email. Didit fills `full_name` (the
+    # verified name), `date_signed` (the date of signing, in the signer's time zone), `data` (from `prefill`) and a
+    # verified `email`, and shows them read-only. After an Advanced (AES) signing fails and goes back to review, the
+    # `date_signed` fields are cleared (`value` and `filled_at` are `null`) and Didit fills them again when the signer
+    # confirms the new code.
     module SignatureFieldType
       SIGNATURE = "signature"
       INITIALS = "initials"
       FULL_NAME = "full_name"
       DATE_SIGNED = "date_signed"
       TEXT = "text"
+      DATE = "date"
       CHECKBOX = "checkbox"
       EMAIL = "email"
       DATA = "data"
 
-      VALUES = [SIGNATURE, INITIALS, FULL_NAME, DATE_SIGNED, TEXT, CHECKBOX, EMAIL, DATA].freeze
+      VALUES = [SIGNATURE, INITIALS, FULL_NAME, DATE_SIGNED, TEXT, DATE, CHECKBOX, EMAIL, DATA].freeze
+    end
+
+    # For `date` fields, the display and entry format.
+    module SignatureFieldValidationDateFormat
+      YYYY_MM_DD = "YYYY-MM-DD"
+      DD_MM_YYYY = "DD/MM/YYYY"
+      MM_DD_YYYY = "MM/DD/YYYY"
+
+      VALUES = [YYYY_MM_DD, DD_MM_YYYY, MM_DD_YYYY].freeze
     end
 
     # `letters`: letters in any script, spaces, hyphens and apostrophes. `number`: digits with an optional decimal
@@ -6330,6 +6322,45 @@ module Didit
       VALUES = [SELF, COMPANY].freeze
     end
 
+    # `multiple` when several people co-sign.
+    module SignatureResultSignerMode
+      SINGLE = "single"
+      MULTIPLE = "multiple"
+
+      VALUES = [SINGLE, MULTIPLE].freeze
+    end
+
+    # How the signer's name was supplied: `verified_id`, `declared` (typed by the signer), or `sender` (given by the
+    # sender on a co-signing request).
+    module SignatureResultSignerNameSource
+      VERIFIED_ID = "verified_id"
+      DECLARED = "declared"
+      SENDER = "sender"
+
+      VALUES = [VERIFIED_ID, DECLARED, SENDER].freeze
+    end
+
+    # Co-signing order (`sequential` or `parallel`) when `signer_mode` is `multiple`, otherwise `null`.
+    module SignatureResultSignerOrderMode
+      SEQUENTIAL = "sequential"
+      PARALLEL = "parallel"
+
+      VALUES = [SEQUENTIAL, PARALLEL].freeze
+    end
+
+    # Known values of an open enum: the API may send others.
+    module SignatureResultSignersStatus
+      INTRO = "intro"
+      REVIEW = "review"
+      CODE = "code"
+      SIGNING = "signing"
+      SIGNED = "signed"
+      DECLINED = "declined"
+      VOIDED = "voided"
+
+      VALUES = [INTRO, REVIEW, CODE, SIGNING, SIGNED, DECLINED, VOIDED].freeze
+    end
+
     # Where the signer is in the step. Only `signed` means the documents are signed.
     module SignatureResultStatus
       INTRO = "intro"
@@ -6338,8 +6369,9 @@ module Didit
       SIGNING = "signing"
       SIGNED = "signed"
       DECLINED = "declined"
+      VOIDED = "voided"
 
-      VALUES = [INTRO, REVIEW, CODE, SIGNING, SIGNED, DECLINED].freeze
+      VALUES = [INTRO, REVIEW, CODE, SIGNING, SIGNED, DECLINED, VOIDED].freeze
     end
 
     # Known values of an open enum: the API may send others.
@@ -6380,8 +6412,34 @@ module Didit
       SIGNATURE_IDENTITY_NOT_VERIFIED = "SIGNATURE_IDENTITY_NOT_VERIFIED"
       SIGNATURE_DOCUMENT_CHANGED = "SIGNATURE_DOCUMENT_CHANGED"
       SIGNATURE_FIELD_DATA_MISSING = "SIGNATURE_FIELD_DATA_MISSING"
+      SIGNATURE_VOIDED = "SIGNATURE_VOIDED"
 
-      VALUES = [SIGNATURE_DECLINED, SIGNATURE_OTP_FAILED, SIGNATURE_OTP_NOT_CONFIRMED, SIGNATURE_NAME_MISMATCH, SIGNATURE_IDENTITY_NOT_VERIFIED, SIGNATURE_DOCUMENT_CHANGED, SIGNATURE_FIELD_DATA_MISSING].freeze
+      VALUES = [SIGNATURE_DECLINED, SIGNATURE_OTP_FAILED, SIGNATURE_OTP_NOT_CONFIRMED, SIGNATURE_NAME_MISMATCH, SIGNATURE_IDENTITY_NOT_VERIFIED, SIGNATURE_DOCUMENT_CHANGED, SIGNATURE_FIELD_DATA_MISSING, SIGNATURE_VOIDED].freeze
+    end
+
+    # Known values of an open enum: the API may send others.
+    module SignatureTemplateSignatureLevel
+      SIMPLE = "simple"
+      AES = "aes"
+      QES = "qes"
+
+      VALUES = [SIMPLE, AES, QES].freeze
+    end
+
+    # Known values of an open enum: the API may send others.
+    module SignatureTemplateSignerMode
+      SINGLE = "single"
+      MULTIPLE = "multiple"
+
+      VALUES = [SINGLE, MULTIPLE].freeze
+    end
+
+    # Known values of an open enum: the API may send others.
+    module SignatureTemplateSignerOrder
+      SEQUENTIAL = "sequential"
+      PARALLEL = "parallel"
+
+      VALUES = [SEQUENTIAL, PARALLEL].freeze
     end
 
     # Question type. The API accepts these lowercase values and their uppercase equivalents.
@@ -15669,6 +15727,7 @@ module Didit
       field :filled_at, "filled_at", :datetime
       field :image_url, "image_url", :string
       field :value_unavailable_reason, "value_unavailable_reason", :string
+      field :prefilled_value, "prefilled_value", :string
     end
 
     # One signer's result for one E-signature step. See the [E-signature
@@ -15701,6 +15760,16 @@ module Didit
       field :ip_address, "ip_address", :string
       field :place, "place", :string
       field :place_unavailable_reason, "place_unavailable_reason", :string
+      field :signer_role, "signer_role", :string
+      field :signer_order, "signer_order", :integer
+      field :signer_mode, "signer_mode", :string
+      field :signer_order_mode, "signer_order_mode", :string
+      field :signers, "signers", [:array, "SignatureResultSigners"]
+      field :is_final_signer, "is_final_signer", :boolean
+      field :all_signers_completed, "all_signers_completed", :boolean
+      field :final_signature_id, "final_signature_id", :string
+      field :voided_at, "voided_at", :datetime
+      field :voided_by, "voided_by", :string
     end
 
     # The signature and initials the signer adopted for signature and initials fields. `null` until the signer adopts
@@ -15777,6 +15846,22 @@ module Didit
       field :role, "role", :string
       field :roles, "roles", [:array, :string]
       field :identity_session_id, "identity_session_id", :string
+      field :name_source, "name_source", :string
+    end
+
+    class SignatureResultSigners < Didit::Model
+      field :id, "id", :string
+      field :role, "role", :string
+      field :label, "label", :string
+      field :order, "order", :integer
+      field :name, "name", :string
+      field :email, "email", :string
+      field :status, "status", :string
+      field :signing_url, "signing_url", :string
+      field :signed_at, "signed_at", :datetime
+      field :declined_at, "declined_at", :datetime
+      field :voided_at, "voided_at", :datetime
+      field :invite_sent_at, "invite_sent_at", :datetime
     end
 
     # The RFC 3161 timestamp in the signature, issued by Didit. `null` until signed, and always `null` for a Simple
@@ -15851,6 +15936,68 @@ module Didit
     class SignatureResultWarnings < Didit::Model
       field :code, "code", :string
       field :node_id, "node_id", :string
+    end
+
+    # One co-signer of an E-signature step, as `POST /v3/session/` returns it.
+    class SignatureSigner < Didit::Model
+      field :id, "id", :string
+      field :node_id, "node_id", :string
+      field :role, "role", :string
+      field :label, "label", :string
+      field :name, "name", :string
+      field :email, "email", :string
+      field :order, "order", :integer
+      field :status, "status", :string
+      field :signed_at, "signed_at", :datetime
+      field :declined_at, "declined_at", :datetime
+      field :voided_at, "voided_at", :datetime
+      field :invite_sent_at, "invite_sent_at", :datetime
+      field :signing_url, "signing_url", :string
+    end
+
+    # One E-signature step of a live workflow.
+    class SignatureTemplate < Didit::Model
+      field :workflow_id, "workflow_id", :string
+      field :workflow_version_id, "workflow_version_id", :string
+      field :workflow_label, "workflow_label", :string
+      field :status, "status", :string
+      field :node_id, "node_id", :string
+      field :signature_level, "signature_level", :string
+      field :documents_source, "documents_source", :string
+      field :signer_mode, "signer_mode", :string
+      field :signer_order, "signer_order", :string
+      field :signer_roles, "signer_roles", [:array, "SignatureTemplateSignerRoles"]
+      field :send_invite_email, "send_invite_email", :boolean
+      field :documents, "documents", [:array, "SignatureTemplateDocument"]
+    end
+
+    class SignatureTemplateDocument < Didit::Model
+      field :document_id, "document_id", :string
+      field :library_document_id, "library_document_id", :string
+      field :title, "title", :string
+      field :file_name, "file_name", :string
+      field :pages, "pages", :integer
+      field :languages, "languages", [:array, :string]
+      field :fields, "fields", [:array, "SignatureTemplateField"]
+    end
+
+    class SignatureTemplateField < Didit::Model
+      field :key, "key", :string
+      field :type, "type", :string
+      field :label, "label", :string
+      field :role, "role", :string
+      field :required, "required", :boolean
+      field :prefill, "prefill", :string
+      field :default_value, "default_value", :string
+      field :editable_when_prefilled, "editable_when_prefilled", :boolean
+    end
+
+    class SignatureTemplateSignerRoles < Didit::Model
+      field :key, "key", :string
+      field :label, "label", :string
+      field :order, "order", :integer
+      field :default_name, "default_name", :string
+      field :default_email, "default_email", :string
     end
 
     class SocialFootprintCategorySummary < Didit::Model

@@ -43,6 +43,7 @@ module Didit
       def reports: () -> Didit::Resources::Reports
       def sandbox: () -> Didit::Resources::Sandbox
       def sessions: () -> Didit::Resources::Sessions
+      def signatures: () -> Didit::Resources::Signatures
       def transactions: () -> Didit::Resources::Transactions
       def travel_rule: () -> Didit::Resources::TravelRule
       def users: () -> Didit::Resources::Users

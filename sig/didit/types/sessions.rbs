@@ -1242,6 +1242,7 @@ module Didit
       def callback: () -> String?
       def workflow_id: () -> String
       def workflow_version: () -> Integer
+      def signers: () -> Array[Didit::Types::SignatureSigner]?
     end
 
     class SessionsDeleteResponse < Didit::Model
@@ -1560,7 +1561,15 @@ module Didit
       def session_kind: () -> String?
     end
 
+    class SessionsSignaturesResendResponse < Didit::Model
+      def signatures: () -> Array[Didit::Types::SignatureResult]?
+    end
+
     class SessionsSignaturesValidateResponse < Didit::Model
+      def signatures: () -> Array[Didit::Types::SignatureResult]?
+    end
+
+    class SessionsSignaturesVoidResponse < Didit::Model
       def signatures: () -> Array[Didit::Types::SignatureResult]?
     end
 
@@ -1773,7 +1782,9 @@ module Didit
 
     type sessions_create_params_expected_details = { ?first_name: String, ?last_name: String, ?date_of_birth: Date | String, ?gender: String?, ?nationality: String, ?country: String, ?id_country: String, ?poa_country: String, ?address: String, ?identification_number: String, ?identification_number_type: String?, ?ip_address: String, ?expected_document_types: Array[String], ?company_name: String, ?registry_country: String, ?registration_number: String }
 
-    type sessions_create_params_sign = { ?documents: Array[Didit::Types::session_sign_document], ?field_values: Hash[String | Symbol, (String | bool)] }
+    type sessions_create_params_sign = { ?documents: Array[Didit::Types::session_sign_document], ?field_values: Hash[String | Symbol, (String | bool)], ?signers: Array[Didit::Types::session_sign_signer], ?send_email: bool, ?bcc_completed: Array[String], ?message: Didit::Types::sessions_create_params_sign_message }
+
+    type sessions_create_params_sign_message = { ?subject: String, ?body: String }
 
     type sessions_delete_params = { ?retain_face_embeddings: bool?, ?face_retention_days: Integer, ?face_retention_deadline: Time | String, ?deletion_instruction: String, ?instruction_id: String }
 

@@ -1415,6 +1415,7 @@ module Didit
       field :callback, "callback", :string
       field :workflow_id, "workflow_id", :string
       field :workflow_version, "workflow_version", :integer
+      field :signers, "signers", [:array, "SignatureSigner"]
     end
 
     class SessionsDeleteResponse < Didit::Model
@@ -1748,7 +1749,15 @@ module Didit
       field :session_kind, "session_kind", :string
     end
 
+    class SessionsSignaturesResendResponse < Didit::Model
+      field :signatures, "signatures", [:array, "SignatureResult"]
+    end
+
     class SessionsSignaturesValidateResponse < Didit::Model
+      field :signatures, "signatures", [:array, "SignatureResult"]
+    end
+
+    class SessionsSignaturesVoidResponse < Didit::Model
       field :signatures, "signatures", [:array, "SignatureResult"]
     end
 
