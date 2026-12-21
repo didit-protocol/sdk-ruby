@@ -13732,6 +13732,9 @@ module Didit
       def undone_count: () -> Integer?
       def undone_at: () -> Time?
       def undone_by: () -> String?
+      def biometric_attestation_version: () -> String?
+      def biometric_attestation_covers_selfies: () -> bool?
+      def biometric_skip_selfies: () -> bool?
     end
 
     class SessionWebhookDelivery < Didit::Model
