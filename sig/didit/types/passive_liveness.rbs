@@ -82,6 +82,10 @@ module Didit
       def long_description: () -> String?
     end
 
-    type passive_liveness_check_params = { user_image: Didit::upload, ?face_liveness_score_decline_threshold: Float | Integer, ?rotate_image: bool, ?save_api_request: bool, ?vendor_data: String, ?metadata: Hash[String | Symbol, untyped] }
+    type passive_liveness_check_params = { user_image: Didit::upload, ?face_liveness_score_decline_threshold: Float | Integer, ?rotate_image: bool, ?save_api_request: bool, ?vendor_data: String, ?metadata: Hash[String | Symbol, untyped], ?processing: Didit::Types::passive_liveness_check_params_processing, ?biometric_consent: Didit::Types::passive_liveness_check_params_biometric_consent }
+
+    type passive_liveness_check_params_biometric_consent = { given_at: Time | String, text_version: String }
+
+    type passive_liveness_check_params_processing = { ?purposes: Array[String], ?jurisdictions: Array[String] }
   end
 end

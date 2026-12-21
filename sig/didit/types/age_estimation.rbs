@@ -75,6 +75,10 @@ module Didit
       def long_description: () -> String?
     end
 
-    type age_estimation_estimate_params = { user_image: Didit::upload, ?face_liveness_score_decline_threshold: Float | Integer, ?age_estimation_decline_threshold: Integer, ?rotate_image: bool, ?save_api_request: bool, ?vendor_data: String, ?metadata: Hash[String | Symbol, untyped] }
+    type age_estimation_estimate_params = { user_image: Didit::upload, ?face_liveness_score_decline_threshold: Float | Integer, ?age_estimation_decline_threshold: Integer, ?rotate_image: bool, ?save_api_request: bool, ?vendor_data: String, ?metadata: Hash[String | Symbol, untyped], ?processing: Didit::Types::age_estimation_estimate_params_processing, ?biometric_consent: Didit::Types::age_estimation_estimate_params_biometric_consent }
+
+    type age_estimation_estimate_params_biometric_consent = { given_at: Time | String, text_version: String }
+
+    type age_estimation_estimate_params_processing = { ?purposes: Array[String], ?jurisdictions: Array[String] }
   end
 end

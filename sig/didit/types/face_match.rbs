@@ -81,6 +81,10 @@ module Didit
       def long_description: () -> String?
     end
 
-    type face_match_compare_params = { user_image: Didit::upload, ref_image: Didit::upload, ?face_match_score_decline_threshold: Float | Integer, ?rotate_image: bool, ?save_api_request: bool, ?vendor_data: String, ?metadata: Hash[String | Symbol, untyped] }
+    type face_match_compare_params = { user_image: Didit::upload, ref_image: Didit::upload, ?face_match_score_decline_threshold: Float | Integer, ?rotate_image: bool, ?save_api_request: bool, ?vendor_data: String, ?metadata: Hash[String | Symbol, untyped], ?processing: Didit::Types::face_match_compare_params_processing, ?biometric_consent: Didit::Types::face_match_compare_params_biometric_consent }
+
+    type face_match_compare_params_biometric_consent = { given_at: Time | String, text_version: String }
+
+    type face_match_compare_params_processing = { ?purposes: Array[String], ?jurisdictions: Array[String] }
   end
 end
