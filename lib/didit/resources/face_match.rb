@@ -69,6 +69,15 @@ module Didit
       # @param metadata [Hash] Optional JSON object stored with the session (when `save_api_request=true`) and echoed
       #   back in the response. In multipart requests, send it as a JSON-encoded string field (e.g.
       #   `metadata={"flow":"login"}`) - it is parsed into an object.
+      # @param processing [Hash] Optional. The processing basis of this request, recorded on the saved session.
+      #   Unknown keys return `400`. How long the biometric data is kept is set by the application's retention settings
+      #   and by the statutory limit of a covered state, never by the request. Recorded only when
+      #   `save_api_request=true`, because that is when the request is saved as a session. In multipart requests, send
+      #   it as a JSON-...
+      # @param biometric_consent [Hash] Optional. Explicit biometric consent you already collected from the person,
+      #   recorded on the saved session as `status: "given"` with trigger `customer_collected`. See [Biometric
+      #   consent](/getting-started/biometric-consent). Recorded only when `save_api_request=true`, because that is when
+      #   the request is saved as a session. In multipart requests, send it as a JSON-encoded string field.
       # @param idempotency_key [String] sent as the Idempotency-Key header
       # @param request_options [Hash, nil] :timeout, :max_retries, :extra_headers, :extra_query, :extra_body
       # @return [Didit::Types::FaceMatchCompareResponse]
@@ -80,6 +89,8 @@ module Didit
         save_api_request: OMIT,
         vendor_data: OMIT,
         metadata: OMIT,
+        processing: OMIT,
+        biometric_consent: OMIT,
         idempotency_key: OMIT,
         request_options: nil
       )
@@ -93,7 +104,9 @@ module Didit
             "rotate_image" => rotate_image,
             "save_api_request" => save_api_request,
             "vendor_data" => vendor_data,
-            "metadata" => metadata
+            "metadata" => metadata,
+            "processing" => processing,
+            "biometric_consent" => biometric_consent
           },
           encoding: :multipart,
           file_fields: %w[ref_image user_image],
