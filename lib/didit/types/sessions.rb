@@ -13,8 +13,9 @@ module Didit
 
     # The class of instruction you are giving. `operational_session_delete` deletes the session and retains a template
     # only when the policy or `retain_face_embeddings` says so. `privacy_erasure` purges every retained biometric
-    # template anchored to the session's User before deleting the session, cannot be overridden by the application
-    # policy, and cannot be combined with `retain_face_embeddings: true` (`400`).
+    # template anchored to the session's User and the face list entries made from the deleted session before deleting
+    # it, cannot be overridden by the application policy, and cannot be combined with `retain_face_embeddings: true`
+    # (`400`).
     module SessionsBatchDeleteParamsDeletionInstruction
       OPERATIONAL_SESSION_DELETE = "operational_session_delete"
       PRIVACY_ERASURE = "privacy_erasure"
@@ -353,8 +354,9 @@ module Didit
 
     # The class of instruction you are giving. `operational_session_delete` deletes the session and retains a template
     # only when the policy or `retain_face_embeddings` says so. `privacy_erasure` purges every retained biometric
-    # template anchored to the session's User before deleting the session, cannot be overridden by the application
-    # policy, and cannot be combined with `retain_face_embeddings: true` (`400`).
+    # template anchored to the session's User and the face list entries made from the deleted session before deleting
+    # it, cannot be overridden by the application policy, and cannot be combined with `retain_face_embeddings: true`
+    # (`400`).
     module SessionsDeleteParamsDeletionInstruction
       OPERATIONAL_SESSION_DELETE = "operational_session_delete"
       PRIVACY_ERASURE = "privacy_erasure"
