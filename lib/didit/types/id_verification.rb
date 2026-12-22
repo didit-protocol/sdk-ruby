@@ -65,9 +65,10 @@ module Didit
       VALUES = [LATIN, NON_LATIN].freeze
     end
 
-    # `Approved` when no warning resolves to a decline and the requested document-liveness check produced a usable
-    # result; `In Review` when that requested check produced no usable result (`DOCUMENT_LIVENESS_NOT_COMPUTED`);
-    # `Declined` when a warning resolves to a decline - the `warnings` list explains why.
+    # `Declined` when a warning resolves to a decline, whatever else was found. Otherwise `In Review` when the
+    # requested document-liveness check produced no usable result (`DOCUMENT_LIVENESS_NOT_COMPUTED`), or when the
+    # `back_image` repeats the front of the document (`DOCUMENT_SIDES_MISMATCH` with `log_type: "warning"`). Otherwise
+    # `Approved`. The `warnings` list explains why.
     module IdVerificationVerifyResponseIdVerificationStatus
       APPROVED = "Approved"
       DECLINED = "Declined"
@@ -83,9 +84,10 @@ module Didit
       VALUES = [ID_VERIFICATION].freeze
     end
 
-    # Severity. `error` warnings drive `status` to `Declined`; `warning` (only `DOCUMENT_LIVENESS_NOT_COMPUTED`, when
-    # the requested forgery check produced no usable score) drives `status` to `In Review`; `information` entries are
-    # advisory and never change the status.
+    # Severity. `error` warnings drive `status` to `Declined`; without one, `warning` drives `status` to `In Review`
+    # (`DOCUMENT_LIVENESS_NOT_COMPUTED`, when the requested forgery check produced no usable score, and
+    # `DOCUMENT_SIDES_MISMATCH`, when the `back_image` repeats the front); `information` entries are advisory and
+    # never change the status.
     module IdVerificationVerifyResponseIdVerificationWarningsLogType
       ERROR = "error"
       WARNING = "warning"
