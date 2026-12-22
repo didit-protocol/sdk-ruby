@@ -210,18 +210,18 @@ module Didit
         # @param expires_in_days [Integer, nil] Only with a document-capture `face_image_source`
         #   (`front_image_camera_front` or `back_image_camera_front`); sent with any other entry, including one taken
         #   from a session's liveness face, it is refused with a `400` (liveness-face entries stay decoupled on
-        #   operational session deletion and are purged on entry removal, User deletion, or covered US state caps,
-        #   rather than using these fields). How many...
+        #   operational session deletion and are purged on entry removal, a `privacy_erasure` deletion of their session,
+        #   User deletion, or covered US state...
         # @param expires_at [Time, String, nil] Only with a document-capture `face_image_source`
         #   (`front_image_camera_front` or `back_image_camera_front`); sent with any other entry, including one taken
         #   from a session's liveness face, it is refused with a `400` (liveness-face entries stay decoupled on
-        #   operational session deletion and are purged on entry removal, User deletion, or covered US state caps,
-        #   rather than using these fields). When Did...
+        #   operational session deletion and are purged on entry removal, a `privacy_erasure` deletion of their session,
+        #   User deletion, or covered US state...
         # @param jurisdiction [String] Only with a document-capture `face_image_source` (`front_image_camera_front` or
         #   `back_image_camera_front`); sent with any other entry, including one taken from a session's liveness face,
         #   it is refused with a `400` (liveness-face entries stay decoupled on operational session deletion and are
-        #   purged on entry removal, User deletion, or covered US state caps, rather than using these fields). ISO
-        #   3166...
+        #   purged on entry removal, a `privacy_erasure` deletion of their session, User deletion, or covered US
+        #   state...
         # @param idempotency_key [String] sent as the Idempotency-Key header
         # @param request_options [Hash, nil] :timeout, :max_retries, :extra_headers, :extra_query, :extra_body
         # @return [Didit::Types::ComplianceListEntry]
