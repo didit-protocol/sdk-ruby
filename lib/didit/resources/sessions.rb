@@ -498,9 +498,9 @@ module Didit
       #   to 20 documents and 50 MB in total. `field_values` fills the fields whose `prefill` is `api.<key>`, on
       #   workflow and session documents alike. Creating a session again for the same `workflow_id` and `...
       # @param user_state [String] Where the person lives, when you know it: an ISO 3166-2 subdivision code (`US-IL`,
-      #   `ES-M`) or a US state code or name (`IL`, `Illinois`). A state whose law requires explicit biometric consent
-      #   (Illinois, Texas, Colorado) makes the verification flow ask for it before capturing a face, with trigger
-      #   `declared_state`. An unrecognized value returns `400`. See [Biometric consent](/getting-started/biomet...
+      #   `CA-QC`, `ES-M`) or a US state code or name (`IL`, `Illinois`). A place whose law requires explicit biometric
+      #   consent (Illinois, Texas, Colorado, Quebec) makes the verification flow ask for it before capturing a face,
+      #   with trigger `declared_state`. An unrecognized value returns `400`. See [Biometric consent](/getti...
       # @param biometric_consent [Hash] Explicit biometric consent you already collected from the person. It satisfies
       #   the requirement, so the verification flow does not ask again, and the decision records it as `status: "given"`
       #   with trigger `customer_collected`. An answer the person already gave in the flow is never replaced. See

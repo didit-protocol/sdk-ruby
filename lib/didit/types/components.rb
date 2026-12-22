@@ -4768,23 +4768,28 @@ module Didit
     end
 
     # `not_required`; `pending` (required and not given: the person has not answered yet, or `reason` says why it was
-    # not collected); `given`; `declined` (a decline was recorded and the session ended as `Declined`; no Didit screen
-    # offers a decline today).
+    # not collected); `given`; `declined` (the person declined and the session ended as `Declined`);
+    # `alternative_selected` (Quebec only: the person chose the verification that uses no biometrics,
+    # `verification_mode` is `non_biometric_alternative`, and the session's face data was deleted. The session goes to
+    # `In Review` for a person to decide; this value stays after they do, so read the session's own `status` for the
+    # outcome).
     module SessionDecisionBiometricConsentStatus
       NOT_REQUIRED = "not_required"
       PENDING = "pending"
       GIVEN = "given"
       DECLINED = "declined"
+      ALTERNATIVE_SELECTED = "alternative_selected"
 
-      VALUES = [NOT_REQUIRED, PENDING, GIVEN, DECLINED].freeze
+      VALUES = [NOT_REQUIRED, PENDING, GIVEN, DECLINED, ALTERNATIVE_SELECTED].freeze
     end
 
-    # Why consent is required, or how it was satisfied. `declared_state`: you declared a covered state (`user_state`,
-    # or a US address in `expected_details`). `ip_state`: the person's IP is in a covered state (Illinois, Texas,
-    # Colorado). `ip_unknown`: the evidence places the person in the US but the state cannot be told (the IP is in the
-    # US with no state, or cannot be located while your details or the document place the person in the US).
-    # `document_issuer`: the identity document was issued by a covered state. `forced`: the application's mode is
-    # Always. `customer_collected`: you sent `biometric_consent` when creating the session. `null` while not required.
+    # Why consent is required, or how it was satisfied. `declared_state`: you declared a covered state or Quebec
+    # (`user_state`, or a US address in `expected_details`). `ip_state`: the person's IP is in Illinois, Texas,
+    # Colorado or Quebec. `ip_unknown`: the evidence places the person in the US but the state cannot be told (the IP
+    # is in the US with no state, or cannot be located while your details or the document place the person in the US).
+    # `document_issuer`: the identity document was issued by a covered state or Quebec. `forced`: the application's
+    # mode is Always. `customer_collected`: you sent `biometric_consent` when creating the session. `null` while not
+    # required.
     module SessionDecisionBiometricConsentTrigger
       DECLARED_STATE = "declared_state"
       IP_STATE = "ip_state"
@@ -4794,6 +4799,14 @@ module Didit
       CUSTOMER_COLLECTED = "customer_collected"
 
       VALUES = [DECLARED_STATE, IP_STATE, IP_UNKNOWN, DOCUMENT_ISSUER, FORCED, CUSTOMER_COLLECTED].freeze
+    end
+
+    # `non_biometric_alternative` when the person chose the verification that uses no biometrics (`status:
+    # "alternative_selected"`, Quebec only), otherwise `null`.
+    module SessionDecisionBiometricConsentVerificationMode
+      NON_BIOMETRIC_ALTERNATIVE = "non_biometric_alternative"
+
+      VALUES = [NON_BIOMETRIC_ALTERNATIVE].freeze
     end
 
     # The aggregate match outcome across the queried services. `null` until the validation has been evaluated.
@@ -8574,9 +8587,9 @@ module Didit
 
     # When the hosted flow and the native SDKs ask the person for explicit biometric consent before a face capture.
     # `auto` (default) asks only where a trigger applies: a declared state, the person's IP, or the identity
-    # document's issuer is in Illinois, Texas or Colorado, or the person looks to be in the US without a known state.
-    # `always` asks every person whose workflow captures a face. `never` never shows the step, and you collect consent
-    # yourself before the selfie. Each change is recorded in the audit log. See [Biometric
+    # document's issuer is in Illinois, Texas, Colorado or Quebec, or the person looks to be in the US without a known
+    # state. `always` asks every person whose workflow captures a face. `never` never shows the step, and you collect
+    # consent yourself before the selfie. Each change is recorded in the audit log. See [Biometric
     # consent](https://docs.didit.me/getting-started/biometric-consent).
     module WebhookConfigBiometricConsentMode
       AUTO = "auto"
@@ -13989,6 +14002,8 @@ module Didit
       field :reason, "reason", :string
       field :decline_reason, "decline_reason", :string
       field :face_data_deleted_at, "face_data_deleted_at", :datetime
+      field :receipt_id, "receipt_id", :string
+      field :verification_mode, "verification_mode", :string
     end
 
     # Contact details supplied when the session was created (used for notification emails, prefilled phone/email

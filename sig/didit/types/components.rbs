@@ -3984,6 +3984,7 @@ module Didit
       PENDING: String
       GIVEN: String
       DECLINED: String
+      ALTERNATIVE_SELECTED: String
 
       VALUES: Array[String]
     end
@@ -3995,6 +3996,12 @@ module Didit
       DOCUMENT_ISSUER: String
       FORCED: String
       CUSTOMER_COLLECTED: String
+
+      VALUES: Array[String]
+    end
+
+    module SessionDecisionBiometricConsentVerificationMode
+      NON_BIOMETRIC_ALTERNATIVE: String
 
       VALUES: Array[String]
     end
@@ -12216,6 +12223,8 @@ module Didit
       def reason: () -> String?
       def decline_reason: () -> String?
       def face_data_deleted_at: () -> Time?
+      def receipt_id: () -> String?
+      def verification_mode: () -> String?
     end
 
     class SessionDecisionContactDetails < Didit::Model
