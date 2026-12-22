@@ -478,8 +478,10 @@ module Didit
       # `code` sets your own 4 to 10 letter-and-digit code and `code_length` the length of a Didit-made numeric code;
       # `code` wins over `code_length`, and `code_length` wins over `options.code_size`.
       #
-      # **Delivery channels.** `options.preferred_channel` selects the channel (`whatsapp` by default; `sms`,
-      # `telegram`, `voice`, `rcs`, `viber`, and `zalo` are also supported). When the preferred channel is unavailable
+      # **Delivery channels.** `options.preferred_channel` selects the channel: `whatsapp`, `sms`, `telegram`,
+      # `voice`, `rcs`, `viber` or `zalo`. Leave it out to follow your
+      # [`channel_order`](/standalone-apis/phone-settings-update): until you save one, the code goes by WhatsApp
+      # first, and to most numbers in Uzbekistan (+998) by Telegram first. When the preferred channel is unavailable
       # for the destination country or number, delivery automatically falls back to SMS - the send still reports
       # `Success`, and the channel actually used is reported by the check response (`phone.verification_method` and
       # the `lifecycle` events).
@@ -2521,10 +2523,18 @@ module Didit
         # Move to the next channel now, without waiting for the current step's timeout, or jump to `channel`. A
         # successful send keeps the same verification ID and expiry, but the new channel may deliver a different code
         # than the earlier sends; only [a same-window retry](/standalone-apis/phone-verifications-retry) promises the
-        # same code. When every channel in the order was tried, the endpoint returns `409 no_next_channel`; a
-        # verification that already ended returns `409 already_final`. Only verifications your application started
-        # with `POST /v3/phone/send/` can be changed here: a Phone step of a hosted verification session is read-only
-        # and returns `404 not_found`.
+        # same code. The next channel is the one after the current channel in your application's `channel_order`, then
+        # Telegram and voice when the order leaves them out. Until you save an order, that is the default order of the
+        # number's country: in Uzbekistan (+998), where most sends start on Telegram ([the
+        # exceptions](/standalone-apis/phone-settings-update)), a verification on Telegram moves to WhatsApp, then
+        # SMS, then voice; elsewhere WhatsApp moves to SMS, then Telegram, then voice. In both default orders, a
+        # verification that starts on WhatsApp moves to SMS next. A verification started with your own `code` does not
+        # move: the endpoint returns `409 custom_code_not_resendable`. That is the order of the candidates, not a
+        # sequence every verification completes: each move is a send, and a verification has three sends, so the move
+        # after the third returns `429 max_sends_reached`. When every channel in the order was tried, the endpoint
+        # returns `409 no_next_channel`; a verification that already ended returns `409 already_final`. Only
+        # verifications your application started with `POST /v3/phone/send/` can be changed here: a Phone step of a
+        # hosted verification session is read-only and returns `404 not_found`.
         #
         # +POST /v3/phone/verifications/{verification_id}/next/+
         #
