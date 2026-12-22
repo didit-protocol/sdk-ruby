@@ -474,11 +474,13 @@ module Didit
       VALUES = [REPLACE, REUSE, RETRY, REJECT].freeze
     end
 
-    # Preferred delivery channel. If the channel is unavailable for the destination country or number, the message
-    # automatically falls back to SMS - the send still reports `Success`. A new `sms` send to a fixed line is read out
-    # in a call instead only under the conditions in **Fixed lines** in the operation description: it never applies to
-    # a send that repeats or reuses the pending code, to a destination without voice delivery, when your routing
-    # settings do not allow voice, or in a sandbox application.
+    # Preferred delivery channel. Leave it out to follow your
+    # [`channel_order`](/standalone-apis/phone-settings-update): until you save one, the code goes by WhatsApp first,
+    # and to most numbers in Uzbekistan (+998) by Telegram first. If the channel is unavailable for the destination
+    # country or number, the message automatically falls back to SMS, and the send still reports `Success`. A new
+    # `sms` send to a fixed line is read out in a call instead only under the conditions in **Fixed lines** in the
+    # operation description: it never applies to a send that repeats or reuses the pending code, to a destination
+    # without voice delivery, when your routing settings do not allow voice, or in a sandbox application.
     module PhoneSendCodeParamsOptionsPreferredChannel
       WHATSAPP = "whatsapp"
       SMS = "sms"
@@ -528,7 +530,10 @@ module Didit
       VALUES = [SILENT, SMS, WHATSAPP, TELEGRAM, VOICE, RCS, VIBER, ZALO, EMAIL, PUSH, TOTP, PASSKEY].freeze
     end
 
-    # conversion picks the route and channel with the best conversion per country over 7 days; fixed keeps your order.
+    # How the SMS route of a code is picked. `conversion` (the default): Didit picks the route in every country and
+    # rests one whose codes are not being entered. `fixed`: the `route` you set for a country in [the country
+    # settings](/standalone-apis/phone-countries) goes first, and the other route is used when that one cannot take
+    # the code. It never changes the channel, which `channel_order` decides.
     module PhoneSettingsUpdateParamsVerificationRouting
       CONVERSION = "conversion"
       FIXED = "fixed"

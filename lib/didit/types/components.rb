@@ -4161,7 +4161,10 @@ module Didit
       VALUES = [SILENT, SMS, WHATSAPP, TELEGRAM, VOICE, RCS, VIBER, ZALO, EMAIL, PUSH, TOTP, PASSKEY].freeze
     end
 
-    # fixed or conversion.
+    # How the SMS route of a code is picked. `conversion` (the default): Didit picks the route in every country and
+    # rests one whose codes are not being entered. `fixed`: the `route` you set for a country in [the country
+    # settings](/standalone-apis/phone-countries) goes first, and the other route is used when that one cannot take
+    # the code. It never changes the channel, which `channel_order` decides.
     module PhoneSettingsVerificationRouting
       FIXED = "fixed"
       CONVERSION = "conversion"
