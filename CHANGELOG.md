@@ -1,5 +1,23 @@
 # Changelog
 
+## [2.89.0](https://github.com/didit-protocol/sdk-ruby/compare/v2.88.0...v2.89.0) (2026-12-22)
+
+
+### API changes that can break typed code
+
+* **spec:** `sessions.create` (`POST /v3/session/`): response `signers[].name`: can now be null ([a10a4d4](https://github.com/didit-protocol/sdk-ruby/commit/a10a4d42ed87c11892d5abffbd9372fd276d589c))
+* **spec:** `sessions.import_shared` (`POST /v3/session/import-shared/`): response `signatures[].signer.name_source`: enum value "verified_id" removed ([a10a4d4](https://github.com/didit-protocol/sdk-ruby/commit/a10a4d42ed87c11892d5abffbd9372fd276d589c))
+* **spec:** `sessions.retrieve_decision` (`GET /v3/session/{sessionId}/decision/`): response `signatures[].signer.name_source`: enum value "verified_id" removed ([a10a4d4](https://github.com/didit-protocol/sdk-ruby/commit/a10a4d42ed87c11892d5abffbd9372fd276d589c))
+* **spec:** `sessions.signatures.resend` (`POST /v3/session/{sessionId}/signatures/{nodeId}/signers/{signerId}/resend/`): response `signatures[].signer.name_source`: enum value "verified_id" removed ([a10a4d4](https://github.com/didit-protocol/sdk-ruby/commit/a10a4d42ed87c11892d5abffbd9372fd276d589c))
+* **spec:** `sessions.signatures.validate` (`POST /v3/session/{sessionId}/signatures/{nodeId}/validate/`): response `signatures[].signer.name_source`: enum value "verified_id" removed ([a10a4d4](https://github.com/didit-protocol/sdk-ruby/commit/a10a4d42ed87c11892d5abffbd9372fd276d589c))
+* **spec:** `sessions.signatures.void` (`POST /v3/session/{sessionId}/signatures/{nodeId}/void/`): response `signatures[].signer.name_source`: enum value "verified_id" removed ([a10a4d4](https://github.com/didit-protocol/sdk-ruby/commit/a10a4d42ed87c11892d5abffbd9372fd276d589c))
+
+
+### Features
+
+* **spec:** sync API spec 2026-12-22 ([dc86406](https://github.com/didit-protocol/sdk-ruby/commit/dc864069b40493ae3f710aefea9abd5ce9031552))
+* **spec:** sync API spec 2026-12-22 ([a10a4d4](https://github.com/didit-protocol/sdk-ruby/commit/a10a4d42ed87c11892d5abffbd9372fd276d589c))
+
 ## [2.88.0](https://github.com/didit-protocol/sdk-ruby/compare/v2.87.0...v2.88.0) (2026-12-22)
 
 
