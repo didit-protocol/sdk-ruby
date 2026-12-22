@@ -21,9 +21,11 @@ module Didit
       #
       # Read `id_verification.document_liveness_requested` to see whether the call requested the forgery check.
       #
-      # **Decision logic.** `status` is `Approved` unless at least one warning resolves to a decline. Fraud and
-      # hard-failure risks always decline: `DOCUMENT_EXPIRED`, `MINIMUM_AGE_NOT_MET` (only when `minimum_age` is
-      # sent), `SCREEN_CAPTURE_DETECTED`, `PRINTED_COPY_DETECTED`, `PORTRAIT_MANIPULATION_DETECTED`,
+      # **Decision logic.** `status` is `Declined` when at least one warning resolves to a decline. Otherwise it is
+      # `In Review` in the two cases described below: a requested forgery check without a usable score, or a
+      # `back_image` that repeats the front. In every other case it is `Approved`. Fraud and hard-failure risks always
+      # decline: `DOCUMENT_EXPIRED`, `MINIMUM_AGE_NOT_MET` (only when `minimum_age` is sent),
+      # `SCREEN_CAPTURE_DETECTED`, `PRINTED_COPY_DETECTED`, `PORTRAIT_MANIPULATION_DETECTED`,
       # `PUBLIC_DOCUMENT_IMAGE_DETECTED`, `SPECIMEN_DOCUMENT_DETECTED`, plus extraction failures (`NAME_NOT_DETECTED`,
       # `DATE_OF_BIRTH_NOT_DETECTED`, `DOCUMENT_NUMBER_NOT_DETECTED`). (`PORTRAIT_IMAGE_NOT_DETECTED`, `INVALID_DATE`,
       # and `MRZ_NOT_DETECTED` exist in workflow sessions but are never produced by this standalone endpoint.
@@ -36,10 +38,14 @@ module Didit
       # returns `200` with `status: "In Review"` and a `DOCUMENT_LIVENESS_NOT_COMPUTED` warning (`log_type:
       # "warning"`) instead of `Approved`: a check that did not run is not evidence that the document is genuine. This
       # escalation is not configurable and never overrides a `Declined`; with `perform_document_liveness=false` the
-      # check is skipped and the status follows the remaining warnings as before. A document that cannot be processed
-      # at all returns `400` with `{"error": "COULD_NOT_RECOGNIZE_DOCUMENT"}`; a readable but problematic document
-      # returns `200` with `status: "Declined"` - always inspect `id_verification.status` and
-      # `id_verification.warnings`, not just the HTTP code.
+      # check is skipped and the status follows the remaining warnings as before. When the `back_image` is a second
+      # photograph of the front of the same document (the back side was never captured), the call returns `200` with
+      # `status: "In Review"` and a `DOCUMENT_SIDES_MISMATCH` warning whose `log_type` is `"warning"` and whose
+      # `additional_data` is `{"back_side_repeats_front_capture": true}`, instead of `Approved`. This escalation is
+      # not configurable and never overrides a `Declined`. A document that cannot be processed at all returns `400`
+      # with `{"error": "COULD_NOT_RECOGNIZE_DOCUMENT"}`; a readable but problematic document returns `200` with
+      # `status: "Declined"` - always inspect `id_verification.status` and `id_verification.warnings`, not just the
+      # HTTP code.
       #
       # **Billing.** Each `200` response consumes one ID Verification API credit (covered by eligible credit or
       # available [AWS Marketplace funding](/console/billing#pay-through-aws-marketplace)). When neither eligible
