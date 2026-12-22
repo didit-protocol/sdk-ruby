@@ -322,8 +322,9 @@ module Didit
       # hit is changed. A successful call fires a single `data.updated` webhook and records one activity entry
       # covering all changes. For graph workflows with multiple AML checks, pass `node_id` to target a specific check.
       #
-      # Authenticate with your API key (`x-api-key`) or a user authorization header - either must carry the
-      # `write:sessions` privilege.
+      # Authenticate with your API key (`x-api-key`) or a user authorization header. Both methods require the
+      # `write:sessions` privilege. Scoped API keys also need **Decisions write**. **Sessions write** alone or with
+      # **Decisions read** returns `403`.
       #
       # +PATCH /v3/session/{sessionId}/bulk-update-aml-hit-status/+
       #
@@ -1809,8 +1810,9 @@ module Didit
       # session's review trail. For graph workflows with multiple AML checks, pass `node_id` to target a specific
       # check.
       #
-      # Authenticate with your API key (`x-api-key`) or a user authorization header - either must carry the
-      # `write:sessions` privilege.
+      # Authenticate with your API key (`x-api-key`) or a user authorization header. Both methods require the
+      # `write:sessions` privilege. Scoped API keys also need **Decisions write**. **Sessions write** alone or with
+      # **Decisions read** returns `403`.
       #
       # +PATCH /v3/session/{sessionId}/update-aml-hit-status/+
       #
