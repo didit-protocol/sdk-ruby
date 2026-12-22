@@ -5291,7 +5291,7 @@ module Didit
     end
 
     module SignatureResultSignerNameSource
-      VERIFIED_ID: String
+      VERIFIED: String
       DECLARED: String
       SENDER: String
 
@@ -15904,7 +15904,7 @@ module Didit
 
     type session_sign_document = { ?title: String, file_name: String, content_base64: String, ?fields: Array[Didit::Types::signature_field] }
 
-    type session_sign_signer = { role: String, name: String, email: String, ?order: Integer }
+    type session_sign_signer = { role: String, ?name: String?, email: String, ?order: Integer }
 
     type signature_field = { key: String, type: String, ?role: String?, ?page: Integer, ?x: Float | Integer, ?y: Float | Integer, ?width: Float | Integer, ?height: Float | Integer, ?anchor: Didit::Types::signature_field_anchor, ?required: bool, ?label: String, ?placeholder: String?, ?validation: Didit::Types::signature_field_validation?, ?prefill: String?, ?editable_when_prefilled: bool, ?checked_by_default: bool, ?date_format: String, ?default_value: String? }
 

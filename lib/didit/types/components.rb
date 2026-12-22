@@ -6337,14 +6337,14 @@ module Didit
       VALUES = [SINGLE, MULTIPLE].freeze
     end
 
-    # How the signer's name was supplied: `verified_id`, `declared` (typed by the signer), or `sender` (given by the
-    # sender on a co-signing request).
+    # How the signer's name was supplied: `verified` (from the ID checked in the session), `declared` (typed by the
+    # signer), or `sender` (given by the sender on a co-signing request).
     module SignatureResultSignerNameSource
-      VERIFIED_ID = "verified_id"
+      VERIFIED = "verified"
       DECLARED = "declared"
       SENDER = "sender"
 
-      VALUES = [VERIFIED_ID, DECLARED, SENDER].freeze
+      VALUES = [VERIFIED, DECLARED, SENDER].freeze
     end
 
     # Co-signing order (`sequential` or `parallel`) when `signer_mode` is `multiple`, otherwise `null`.
