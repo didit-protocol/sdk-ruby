@@ -1487,6 +1487,7 @@ module Didit
     autoload :SessionDecisionBiometricConsentReason, "didit/types/components"
     autoload :SessionDecisionBiometricConsentStatus, "didit/types/components"
     autoload :SessionDecisionBiometricConsentTrigger, "didit/types/components"
+    autoload :SessionDecisionBiometricConsentVerificationMode, "didit/types/components"
     autoload :SessionDecisionContactDetails, "didit/types/components"
     autoload :SessionDecisionDatabaseValidationNotPerformedReason, "didit/types/components"
     autoload :SessionDecisionDatabaseValidations, "didit/types/components"

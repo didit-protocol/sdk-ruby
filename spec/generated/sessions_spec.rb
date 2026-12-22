@@ -3164,7 +3164,9 @@ RSpec.describe Didit::Resources::Sessions do
           "retention_months": null,
           "reason": null,
           "decline_reason": null,
-          "face_data_deleted_at": null
+          "face_data_deleted_at": null,
+          "receipt_id": null,
+          "verification_mode": null
         }
       }
     JSON
