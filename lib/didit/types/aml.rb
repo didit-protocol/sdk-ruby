@@ -69,6 +69,13 @@ module Didit
       VALUES = [MATCH, NEUTRAL, HARD_MISMATCH].freeze
     end
 
+    # Why `score_floor` was applied. Present only together with `score_floor`.
+    module AmlScreenResponseAmlHitsScoreBreakdownScoreFloorReason
+      EXACT_COMPANY_ALIAS = "exact_company_alias"
+
+      VALUES = [EXACT_COMPANY_ALIAS].freeze
+    end
+
     # `Declined` when `score` > `aml_score_review_threshold`; `In Review` when `score` >
     # `aml_score_approve_threshold`; `Approved` otherwise (including when no score is available).
     module AmlScreenResponseAmlStatus
@@ -191,6 +198,8 @@ module Didit
       field :country_contribution, "country_contribution", :float
       field :document_number_match_type, "document_number_match_type", :string
       field :document_number_effect, "document_number_effect", :string
+      field :score_floor, "score_floor", :integer
+      field :score_floor_reason, "score_floor_reason", :string
       field :total_score, "total_score", :integer
     end
 
