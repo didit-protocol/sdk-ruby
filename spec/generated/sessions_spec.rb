@@ -5200,7 +5200,7 @@ RSpec.describe Didit::Resources::Sessions do
                 "example"
               ],
               "identity_session_id": "3f1c2a9e-5b7d-4e2f-9a1b-6c8d0e4f2a7b",
-              "name_source": "verified_id"
+              "name_source": "verified"
             },
             "identity_used": {
               "session_id": "3f1c2a9e-5b7d-4e2f-9a1b-6c8d0e4f2a7b",
@@ -5356,7 +5356,7 @@ RSpec.describe Didit::Resources::Sessions do
                 "example"
               ],
               "identity_session_id": "3f1c2a9e-5b7d-4e2f-9a1b-6c8d0e4f2a7b",
-              "name_source": "verified_id"
+              "name_source": "verified"
             },
             "identity_used": {
               "session_id": "3f1c2a9e-5b7d-4e2f-9a1b-6c8d0e4f2a7b",
@@ -5514,7 +5514,7 @@ RSpec.describe Didit::Resources::Sessions do
                 "example"
               ],
               "identity_session_id": "3f1c2a9e-5b7d-4e2f-9a1b-6c8d0e4f2a7b",
-              "name_source": "verified_id"
+              "name_source": "verified"
             },
             "identity_used": {
               "session_id": "3f1c2a9e-5b7d-4e2f-9a1b-6c8d0e4f2a7b",
