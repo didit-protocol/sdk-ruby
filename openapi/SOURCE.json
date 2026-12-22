@@ -6,8 +6,8 @@
  },
  "account.json": {
   "url": "https://docs.didit.me/openapi-auth.json",
-  "sha256": "cbe9c28c81ff735b31c38ffafdd18f08dabbd587b64645d0d1eb16dcf4280409",
-  "fetched_at": "2026-12-20T13:04:16Z"
+  "sha256": "12d5facd5ed707b67b1486345659f6160247e5c9304bb2cf6241f5e90634ca64",
+  "fetched_at": "2026-12-22T21:35:47Z"
  },
  "webhook-vectors.json": {
   "generator": "product-automations scripts/server-sdks/make_vectors.py (seeded 2026-10-17)",
