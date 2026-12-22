@@ -1,5 +1,19 @@
 # Changelog
 
+## [2.87.0](https://github.com/didit-protocol/sdk-ruby/compare/v2.86.0...v2.87.0) (2026-12-22)
+
+
+### API changes that can break typed code
+
+* **spec:** `sessions.import_shared` (`POST /v3/session/import-shared/`): response `signatures[].documents[].fields[].role`: can now be null ([010fb10](https://github.com/didit-protocol/sdk-ruby/commit/010fb10eed0ec1221390d8fabd46bd957f001c72))
+* **spec:** `sessions.retrieve_decision` (`GET /v3/session/{sessionId}/decision/`): response `signatures[].documents[].fields[].role`: can now be null ([010fb10](https://github.com/didit-protocol/sdk-ruby/commit/010fb10eed0ec1221390d8fabd46bd957f001c72))
+* **spec:** `sessions.signatures.validate` (`POST /v3/session/{sessionId}/signatures/{nodeId}/validate/`): response `signatures[].documents[].fields[].role`: can now be null ([010fb10](https://github.com/didit-protocol/sdk-ruby/commit/010fb10eed0ec1221390d8fabd46bd957f001c72))
+
+
+### Features
+
+* **spec:** sync API spec 2026-12-21 ([010fb10](https://github.com/didit-protocol/sdk-ruby/commit/010fb10eed0ec1221390d8fabd46bd957f001c72))
+
 ## [2.86.0](https://github.com/didit-protocol/sdk-ruby/compare/v2.85.0...v2.86.0) (2026-12-21)
 
 
