@@ -13955,8 +13955,12 @@ module Didit
     # answer. User Verification (KYC) sessions only; the same object is in the `decision` of session webhooks. `null`
     # when the session was never evaluated, for example a workflow without a face capture. Fields with no recorded
     # value are `null`. A native SDK below 4.10.0, or one that does not report its version, cannot show the consent
-    # step: its face captures run as before, and a session that required consent then reports `status: "pending"` with
-    # `reason: "BIOMETRIC_CONSENT_UNSUPPORTED_SDK"`. See [Biometric consent](/getting-started/biometric-consent).
+    # step: until February 19, 2027 its face captures run as before, and a session that required consent then reports
+    # `status: "pending"` with `reason: "BIOMETRIC_CONSENT_UNSUPPORTED_SDK"`. From February 19, 2027, the face
+    # captures of a native SDK below 4.10.0 answer `409` with `reason: "BIOMETRIC_CONSENT_UNSUPPORTED_SDK"` for a
+    # person in Illinois, Texas or Colorado while the consent the session requires is still missing. A refused capture
+    # collects no face, so this object keeps `status: "pending"` with `reason: null` unless an older SDK captured a
+    # face earlier in the session. See [Biometric consent](/getting-started/biometric-consent#from-february-19-2027).
     class SessionDecisionBiometricConsent < Didit::Model
       field :required, "required", :boolean
       field :trigger, "trigger", :string
