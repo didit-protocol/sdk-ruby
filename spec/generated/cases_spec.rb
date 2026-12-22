@@ -1306,6 +1306,8 @@ RSpec.describe Didit::Resources::Cases do
                 "country_contribution": "example",
                 "document_number_match_type": "example",
                 "document_number_effect": "example",
+                "score_floor": "example",
+                "score_floor_reason": "example",
                 "total_score": "example"
               },
               "pep_matches": [

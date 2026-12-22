@@ -59,6 +59,12 @@ module Didit
       VALUES: Array[String]
     end
 
+    module AmlScreenResponseAmlHitsScoreBreakdownScoreFloorReason
+      EXACT_COMPANY_ALIAS: String
+
+      VALUES: Array[String]
+    end
+
     module AmlScreenResponseAmlStatus
       APPROVED: String
       IN_REVIEW: String
@@ -171,6 +177,8 @@ module Didit
       def country_contribution: () -> Float?
       def document_number_match_type: () -> String?
       def document_number_effect: () -> String?
+      def score_floor: () -> Integer?
+      def score_floor_reason: () -> String?
       def total_score: () -> Integer?
     end
 

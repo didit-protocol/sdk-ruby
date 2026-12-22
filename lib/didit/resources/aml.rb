@@ -99,7 +99,10 @@ module Didit
       # @param aml_dob_weight [Integer] Weight of date of birth in the per-hit match score.
       # @param aml_country_weight [Integer] Weight of country/nationality in the per-hit match score.
       # @param aml_match_score_threshold [Integer] Per-hit cutoff: hits with `match_score` below this are `False
-      #   Positive` (excluded from risk assessment); at or above are `Unreviewed` possible matches.
+      #   Positive` (excluded from risk assessment); at or above are `Unreviewed` possible matches. For a company hit,
+      #   when the screened name exactly equals one of the record's aliases in any script, `match_score` and
+      #   `score_breakdown.total_score` are at least the higher of 75 and this threshold, rounded up, so the hit starts
+      #   as `Unreviewed`. Ra...
       # @param include_adverse_media [Boolean] Also search news media for negative coverage. Adds up to ~30 s of
       #   latency while results are gathered - use a ≥60 s client timeout.
       # @param include_ongoing_monitoring [Boolean] Keep this profile under provider-driven ongoing monitoring and
