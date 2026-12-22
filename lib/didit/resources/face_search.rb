@@ -41,9 +41,11 @@ module Didit
       # each other. When `false`, the call is one-shot: nothing is stored, the face is not enrolled, and
       # `match_image_url` values are internal storage paths rather than downloadable URLs.
       #
-      # **Sandbox.** Sandbox API keys skip all processing and billing: after request validation (malformed input still
-      # returns `400`), the endpoint returns a static `Approved` mock payload, no session is persisted, and no credits
-      # are consumed.
+      # **Sandbox.** With `save_api_request` set to `true` (default), use `request_id` in `GET
+      # /v3/session/{request_id}/decision/`. Didit sends `status.updated` to configured sandbox endpoints. With
+      # `false`, there is no session, decision lookup or webhook. Sandbox API keys skip all processing and billing:
+      # after request validation (malformed input still returns `400`), the endpoint returns a static `Approved` mock
+      # payload and no credits are consumed.
       #
       # **Authentication.** Send your application's API key in the `x-api-key` header. Missing or invalid credentials
       # return `403` (`{"detail": "You do not have permission to perform this action."}`) - this API never returns
