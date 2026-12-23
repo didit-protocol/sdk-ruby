@@ -10263,7 +10263,7 @@ module Didit
       field :currency, "currency", :string
     end
 
-    # When the live biometric data of this session is deleted.
+    # When the live biometric data of this session is scheduled to be deleted.
     class BiometricRetention < Didit::Model
       field :jurisdictions, "jurisdictions", [:array, :string]
       field :deletes_at, "deletes_at", :datetime
