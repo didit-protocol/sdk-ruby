@@ -106,7 +106,9 @@ module Didit
       #   carry an MRZ. `REVIEW` is not supported on this endpoint and returns `400`.
       # @param inconsistent_data_action [String] What to do when extracted data is internally inconsistent:
       #   `DATA_INCONSISTENT`, `MRZ_AND_DATA_EXTRACTED_FROM_OCR_NOT_SAME` (visual zone disagrees with the MRZ), or
-      #   `DOCUMENT_NAME_DIFFERENT_FROM_OTHER_APPROVED_DOCUMENTS`.
+      #   `DOCUMENT_NAME_DIFFERENT_FROM_OTHER_APPROVED_DOCUMENTS`. It also governs `DOCUMENT_SIDES_MISMATCH` when its
+      #   `additional_data` is `{"front_back_holder_names_differ": true}`, raised when the name printed on the front
+      #   shares no word with...
       # @param critical_field_occlusion_action [String] What to do when a critical printed field was physically
       #   covered on the capture (`CRITICAL_FIELD_OCCLUSION_DETECTED`) - an identity number, a name, the date of birth,
       #   or the expiry date. Declines by default, like this endpoint's other document-integrity risks: covering the

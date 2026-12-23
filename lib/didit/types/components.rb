@@ -714,7 +714,9 @@ module Didit
     # link. The same code therefore has two meanings, and the link's `status` tells them apart: `opened` means the
     # person can try again, `failed` means the link ended. Branch on `status`, not on the code alone. A link ended by
     # the simulate operation fails at once. A renew link whose connection changed meanwhile reads `renewal_not_needed`
-    # or `renewal_window_expired`.
+    # or `renewal_window_expired`. On routes where balances are fetched only on explicit on-demand refresh,
+    # withholding `transactions` on an ongoing connect or renewal link always ends `failed` with `reduced_grant`, even
+    # if `accept_reduced_grant: true`.
     module BankLinkErrorCode
       DUPLICATE_CONFLICT = "duplicate_conflict"
       RENEWAL_LOGIN_MISMATCH = "renewal_login_mismatch"
@@ -9883,6 +9885,12 @@ module Didit
     end
 
     # Why the run failed as a whole. `null` when it did not. Errors of single accounts and resources are in `results`.
+    # For paid on-demand refreshes (`trigger: "requested"`), asynchronous pre-provider admission failures after
+    # queueing report `refresh_insufficient_balance`, `refresh_rate_missing`, or `refresh_billing_channel_unsupported`
+    # (distinct from synchronous `402 insufficient_credits`, `403 contract_rate_missing`, and `403
+    # refresh_billing_channel_unsupported` refusals) and never pause the active connection. If credits expire or the
+    # billing channel changes only after the bank has already accepted the refresh, Didit releases the hold without
+    # charging and completes delivery.
     class BankSyncRunError < Didit::Model
       field :code, "code", :string
       field :message, "message", :string
