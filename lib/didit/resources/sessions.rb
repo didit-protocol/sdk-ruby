@@ -2729,7 +2729,8 @@ module Didit
       #   PDF or ZIP archives of them. PDFs up to 50 MB, photos up to 6 MB before compression.
       # @param document_passwords [Array<String>] One entry per file in `documents`, in the same order: the password
       #   of a protected PDF, empty for any other file.
-      # @param document_group [String] Required document group this upload answers.
+      # @param document_group [String] Required document group this upload answers. For Australian companies (AU)
+      #   only, set document_group=COMPANY_DETAILS while that group is pending to file a REGISTRY_EXCERPT there.
       # @param locale [String] Locale used to translate the response of the next step.
       # @param node_id [String] Workflow node of the KYB step. Only needed when the workflow has more than one KYB
       #   node; by default Didit uses the session's own node.
