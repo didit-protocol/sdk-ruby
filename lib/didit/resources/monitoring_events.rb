@@ -14,11 +14,11 @@ module Didit
       # a sandbox application no rules run. `event_id` is the idempotency key: the same `event_id` with the same
       # `event_category`, `action_type`, `occurred_at`, `subject.vendor_data` and `payload` returns `200` with
       # `idempotent_replay: true` and the stored outcome (other envelope fields are not compared), while different
-      # values return `409`. Event ingestion is opt-in per application: until it is switched on this endpoint returns
-      # `403` with `code: event_monitoring_disabled` and stores nothing. A scoped API key needs `transactions: write`.
-      # See [Event ingestion](https://docs.didit.me/transaction-monitoring/events) and [Rules on
-      # events](https://docs.didit.me/transaction-monitoring/event-rules); to send events from a browser or app, use
-      # [SDK event submission](https://docs.didit.me/transaction-monitoring/sdk-event-submission).
+      # values return `409`. Event ingestion is on by default for every application. While it is switched off, this
+      # endpoint returns `403` with `code: event_monitoring_disabled` and stores nothing. A scoped API key needs
+      # `transactions: write`. See [Event ingestion](https://docs.didit.me/transaction-monitoring/events) and [Rules
+      # on events](https://docs.didit.me/transaction-monitoring/event-rules); to send events from a browser or app,
+      # use [SDK event submission](https://docs.didit.me/transaction-monitoring/sdk-event-submission).
       #
       # +POST /v3/events/+
       #
