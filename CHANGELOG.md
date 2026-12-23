@@ -1,5 +1,17 @@
 # Changelog
 
+## [2.92.0](https://github.com/didit-protocol/sdk-ruby/compare/v2.91.0...v2.92.0) (2026-12-23)
+
+
+### API changes that can break typed code
+
+* **spec:** `id_verification.verify` (`POST /v3/id-verification/`): response `id_verification.barcodes[].data_raw`: removed ([923c2fb](https://github.com/didit-protocol/sdk-ruby/commit/923c2fb94df3a4ac59df8888c0fb963c9c45d322))
+
+
+### Features
+
+* **spec:** sync API spec 2026-12-23 ([923c2fb](https://github.com/didit-protocol/sdk-ruby/commit/923c2fb94df3a4ac59df8888c0fb963c9c45d322))
+
 ## [2.91.0](https://github.com/didit-protocol/sdk-ruby/compare/v2.90.0...v2.91.0) (2026-12-23)
 
 
