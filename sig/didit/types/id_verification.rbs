@@ -125,7 +125,6 @@ module Didit
       def `type`: () -> String?
       def position: () -> Hash[String, untyped]?
       def data: () -> String?
-      def data_raw: () -> String?
       def side: () -> String?
     end
 

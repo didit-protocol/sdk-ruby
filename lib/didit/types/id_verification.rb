@@ -157,7 +157,6 @@ module Didit
       field :type, "type", :string
       field :position, "position", :any
       field :data, "data", :string
-      field :data_raw, "data_raw", :string
       field :side, "side", :string
     end
 
