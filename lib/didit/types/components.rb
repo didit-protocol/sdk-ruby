@@ -6685,8 +6685,8 @@ module Didit
       VALUES = [UNKNOWN, LOW, MEDIUM, HIGH, CRITICAL].freeze
     end
 
-    # How the record originated: `LIVE` for transactions submitted through the API or SDK, `IMPORTED` for transactions
-    # loaded through the console import.
+    # How the record originated: `LIVE` for transactions submitted directly through the API or SDK, `IMPORTED` for
+    # transactions loaded by an import job, from the console or the import API.
     module TransactionDetailSource
       LIVE = "LIVE"
       IMPORTED = "IMPORTED"

@@ -96,10 +96,10 @@ module Didit
       #   Rule record. While Travel Rule is on, an outbound transfer at or above your threshold must carry what its...
       # @param network_snapshot [Hash] Pre-computed network graph snapshot.
       # @param include_crypto_screening [Boolean, nil] Per-transaction override for crypto blockchain analytics
-      #   screening. When `true`, crypto screening is performed regardless of the application default. When `false`,
-      #   crypto screening is skipped even if enabled in the application settings. When omitted or `null`, the
-      #   application-level default configured in the Console is used. Crypto screening requires
-      #   `transaction_details.direction`, `currency_kind...
+      #   screening. When `true`, the transaction is screened even if transaction monitoring is off for the application.
+      #   When `false`, the regular crypto screening is skipped. When omitted or `null`, the transaction is screened
+      #   when transaction monitoring is on. Sandbox applications never screen wallets. Travel Rule VASP attribution has
+      #   its own setti...
       # @param idempotency_key [String] sent as the Idempotency-Key header
       # @param request_options [Hash, nil] :timeout, :max_retries, :extra_headers, :extra_query, :extra_body
       # @return [Didit::Types::TransactionDetail]
