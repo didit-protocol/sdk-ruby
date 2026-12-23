@@ -38,7 +38,14 @@ module Didit
 
     # What to do when extracted data is internally inconsistent: `DATA_INCONSISTENT`,
     # `MRZ_AND_DATA_EXTRACTED_FROM_OCR_NOT_SAME` (visual zone disagrees with the MRZ), or
-    # `DOCUMENT_NAME_DIFFERENT_FROM_OTHER_APPROVED_DOCUMENTS`.
+    # `DOCUMENT_NAME_DIFFERENT_FROM_OTHER_APPROVED_DOCUMENTS`. It also governs `DOCUMENT_SIDES_MISMATCH` when its
+    # `additional_data` is `{"front_back_holder_names_differ": true}`, raised when the name printed on the front
+    # shares no word with the name printed on the back, so the two sides appear to belong to two different people (the
+    # check applies to a front and back sent separately and to one file holding both sides). With the default
+    # `DECLINE` the request is `Declined`; with `NO_ACTION` the warning stays informational. A `back_image` that is a
+    # second photograph of the front (`additional_data` `{"back_side_repeats_front_capture": true}`) sets `status` to
+    # `In Review`, which this setting does not change and which never overrides a `Declined`. Any other
+    # `DOCUMENT_SIDES_MISMATCH` without the holder-name evidence is informational on this endpoint.
     module IdVerificationVerifyParamsInconsistentDataAction
       NO_ACTION = "NO_ACTION"
       DECLINE = "DECLINE"
