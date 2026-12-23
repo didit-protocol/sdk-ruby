@@ -7504,8 +7504,8 @@ module Didit
       VALUES = [MESSAGE, DOCUMENT_REQUEST].freeze
     end
 
-    # wallet_holder: the holder recorded for the wallet. counterparty_vasp: the name the counterparty answered on the
-    # email response page, or the Didit Test VASP's answer in sandbox.
+    # `wallet_holder` identifies a comparison with the holder in your records. `counterparty_vasp` can appear in
+    # sandbox for an answer from the Didit Test VASP.
     module TravelRuleNameMatchComparedWith
       WALLET_HOLDER = "wallet_holder"
       COUNTERPARTY_VASP = "counterparty_vasp"
@@ -16920,10 +16920,9 @@ module Didit
       field :file_size, "file_size", :integer
     end
 
-    # The name comparison that decided the transfer, or null until one ran. While the parties are masked, and on the
-    # other customer's copy of an INTERNAL exchange, `transfer_name`, `compared_name`, `matched_names` and
-    # `mismatched_names` are hidden. `score` and `matched` can disagree: `matched` follows the strictness, `score` is
-    # the similarity of the two full names.
+    # `matched` tells you whether the names matched. When another organization supplies the name for comparison, you
+    # receive only `matched`. Comparisons against your own records can include `score` and other details. `name_match`
+    # is null until a comparison runs.
     class TravelRuleNameMatch < Didit::Model
       field :score, "score", :integer
       field :matched, "matched", :boolean
