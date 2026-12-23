@@ -62,16 +62,16 @@ module Didit
       # `secondary_check_requires_input` and HTTP `502` when any other error is among them. After a `400`, correct the
       # input before trying again. `secondary_check_requires_input` means a source searched without confirming the
       # person and the service's secondary check needs fields the request did not include, listed in the error's
-      # `missing_required_fields`: for `idn_residential_identity_card`, which itself needs no address, the street
-      # address (`address_element_1`) and the postal code (`address_element_5`). Send them and try again; such a check
-      # is not billed. When every attempt was refused and at least one source answered but rejected the values it was
-      # sent (`provider_invalid_input`, `provider_validation_error`), correct the input: retrying the same values
-      # cannot succeed. When a source did not answer (`empty_provider_response`, `retryable: true`), try again later.
-      # Nothing is billed (a session is still recorded with status `In Review` when `save_api_request=true`). When
-      # only some services fail, the `200` response leaves them out of `services_used`, and
-      # `database_validation.errors` carries reasons for some of them (a source that returned nothing, refused to run
-      # the query, or rejected the values it was sent) but is not a complete list: compare the services you requested
-      # with `services_used` to find every one that returned no result.
+      # `missing_required_fields`. Send them and try again; such a check is not billed. No service returns it at
+      # present: a service that needs an address asks for it before the lookup. When every attempt was refused and at
+      # least one source answered but rejected the values it was sent (`provider_invalid_input`,
+      # `provider_validation_error`), correct the input: retrying the same values cannot succeed. When a source did
+      # not answer (`empty_provider_response`, `retryable: true`), try again later. Nothing is billed (a session is
+      # still recorded with status `In Review` when `save_api_request=true`). When only some services fail, the `200`
+      # response leaves them out of `services_used`, and `database_validation.errors` carries reasons for some of them
+      # (a source that returned nothing, refused to run the query, or rejected the values it was sent) but is not a
+      # complete list: compare the services you requested with `services_used` to find every one that returned no
+      # result.
       #
       # **Sandbox.** With `save_api_request` set to `true` (default), use `request_id` in `GET
       # /v3/session/{request_id}/decision/`. Didit sends `status.updated` to configured sandbox endpoints. With
@@ -139,8 +139,9 @@ module Didit
       #   (`arg_renaper`).
       # @param address [Hash, String] Residential address. Prefer the structured object `{"street_1":"123 Main
       #   St","street_2":"Apt 4B","city":"Springfield","region":"IL","postal_code":"62701","country":"US"}`; a complete
-      #   single-line string is still accepted. Required by address-verification services, except where a service says
-      #   otherwise (for example `idn_residential_identity_card` needs no address up front); when a service defines a...
+      #   single-line string is still accepted. Required by address-verification services (for example,
+      #   `idn_residential_identity_card` needs the street address and the postal code). A request without an address
+      #   returns `400`...
       # @param address_element_1 [String] Street address including street number and type. If omitted, derived from
       #   `address`.
       # @param address_element_2 [String] Apartment, unit, building, floor, or extra address line. Only send when you
