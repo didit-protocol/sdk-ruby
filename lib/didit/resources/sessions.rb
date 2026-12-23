@@ -2605,6 +2605,9 @@ module Didit
       # list run immediately without user interaction; if every resubmitted step is backend-only, the session
       # re-finalizes within the same request. `KYB_REGISTRY` and `KYB_KEY_PEOPLE` cannot be resubmitted directly:
       # resubmit the relevant child KYC sessions instead and the parent business session recomputes automatically.
+      # When the person chose to verify without biometrics (Quebec, `biometric_consent.status:
+      # "alternative_selected"`), only steps that take no face can be resubmitted: naming a face step, or an ID step
+      # that accepts no document, returns `400`.
       #
       # Every call that changes the status fires the `status.updated` [webhook](/integration/webhooks) once the change
       # commits and appends an activity entry (with actor attribution and your `comment`) to the session's `reviews`,
