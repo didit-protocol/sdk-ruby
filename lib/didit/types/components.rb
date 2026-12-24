@@ -6181,9 +6181,7 @@ module Didit
       VALUES = [SIGNATURE, INITIALS, FULL_NAME, DATE_SIGNED, TEXT, CHECKBOX, EMAIL, DATA, DATE].freeze
     end
 
-    # Where the value came from: `signer` (typed, ticked or applied by the signer), `identity` (the verified ID),
-    # `contact` (the verified email or phone), `company` (the verified company), `session` (`vendor_data`),
-    # `metadata`, `api` (`sign.field_values`) or `signing_time` (the date signed).
+    # Never returned.
     module SignatureFieldResultValueSource
       SIGNER = "signer"
       IDENTITY = "identity"
@@ -6197,12 +6195,16 @@ module Didit
       VALUES = [SIGNER, IDENTITY, CONTACT, COMPANY, SESSION, METADATA, API, SIGNING_TIME].freeze
     end
 
-    # `source_empty` when a pre-filled field had no value in the session and `signature_field_data_missing_action` let
-    # the signer sign anyway.
+    # Why a field filled by Didit has no value: `not_verified` (the identity or contact was not verified),
+    # `not_applicable` (a company field on a person's own signature), `not_provided` (the source has no value) or
+    # `set_at_confirmation` (a signing date before the signer confirms). Otherwise `null`.
     module SignatureFieldResultValueUnavailableReason
-      SOURCE_EMPTY = "source_empty"
+      NOT_VERIFIED = "not_verified"
+      NOT_APPLICABLE = "not_applicable"
+      NOT_PROVIDED = "not_provided"
+      SET_AT_CONFIRMATION = "set_at_confirmation"
 
-      VALUES = [SOURCE_EMPTY].freeze
+      VALUES = [NOT_VERIFIED, NOT_APPLICABLE, NOT_PROVIDED, SET_AT_CONFIRMATION].freeze
     end
 
     # What the field holds. The signer applies their adopted `signature` and `initials`, types `text`, picks a `date`,
@@ -6246,7 +6248,7 @@ module Didit
       VALUES = [ANY, LETTERS, NUMBER, EMAIL, PATTERN].freeze
     end
 
-    # `typed`: the verified name in a handwriting style. `drawn`: drawn with a finger or a mouse.
+    # `typed` or `drawn`.
     module SignatureResultAdoptedSignatureMethod
       TYPED = "typed"
       DRAWN = "drawn"
@@ -6288,7 +6290,7 @@ module Didit
       VALUES = [DOCX].freeze
     end
 
-    # `fields` for a document with fields, `read_and_agree` for a document without.
+    # Never returned. `fields` is empty for a document without fields.
     module SignatureResultDocumentsMode
       FIELDS = "fields"
       READ_AND_AGREE = "read_and_agree"
@@ -6355,8 +6357,9 @@ module Didit
       VALUES = [SINGLE, MULTIPLE].freeze
     end
 
-    # How the signer's name was supplied: `verified` (from the ID checked in the session), `declared` (typed by the
-    # signer), or `sender` (given by the sender on a co-signing request).
+    # Simple level only: how the signer's name was supplied. `verified` (from the ID checked in the session),
+    # `declared` (typed by the signer), or `sender` (given by the sender on a co-signing request). Advanced and
+    # Qualified signatures always use the verified name and don't return this field.
     module SignatureResultSignerNameSource
       VERIFIED = "verified"
       DECLARED = "declared"
@@ -15771,6 +15774,7 @@ module Didit
       field :value_source, "value_source", :string
       field :filled_at, "filled_at", :datetime
       field :image_url, "image_url", :string
+      field :image_file, "image_file", :string
       field :value_unavailable_reason, "value_unavailable_reason", :string
       field :prefilled_value, "prefilled_value", :string
     end
@@ -15817,8 +15821,7 @@ module Didit
       field :voided_by, "voided_by", :string
     end
 
-    # The signature and initials the signer adopted for signature and initials fields. `null` until the signer adopts
-    # one.
+    # Never returned. Read each signature or initials in `documents[].fields[].value`.
     class SignatureResultAdoptedSignature < Didit::Model
       field :method_, "method", :string
       field :font, "font", :string

@@ -3480,7 +3480,7 @@ module Didit
 
         # Download a signature image
         #
-        # Download the signature or initials a signer applied to a field, as PNG. Use the `image_url` of the field in
+        # Download the signature or initials a signer applied to a field, as PNG. Use the `image_file` of the field in
         # `signatures[].documents[].fields[]`. Your custom-access API key needs **Sessions** read, **Media** read and
         # **Decisions** read.
         #
@@ -3488,7 +3488,7 @@ module Didit
         #
         # @param session_id [String] The User Verification (KYC) or Business Verification (KYB) session.
         # @param node_id [String] The E-signature step: `node_id` of the item in `signatures[]`.
-        # @param field_id [String] The field on this signer's copy, as in the field's `image_url`.
+        # @param field_id [String] The field on this signer's copy, as in the field's `image_file`.
         # @param request_options [Hash, nil] :timeout, :max_retries, :extra_headers, :extra_query, :extra_body
         # @return [String, nil] the body bytes, or nil when a block receives the chunks
         def download_field_image(session_id, node_id, field_id, request_options: nil, &block)
