@@ -1407,6 +1407,7 @@ module Didit
 
     class SessionsCreateResponse < Didit::Model
       field :session_id, "session_id", :string
+      field :reused, "reused", :boolean
       field :session_number, "session_number", :integer
       field :session_token, "session_token", :string
       field :url, "url", :string

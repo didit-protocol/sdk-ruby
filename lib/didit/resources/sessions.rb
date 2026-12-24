@@ -409,19 +409,26 @@ module Didit
       # funding](/console/billing#pay-through-aws-marketplace) or a contract. Sandbox applications bypass the credit
       # check.
       #
-      # **Idempotency:** for a User Verification workflow, when `vendor_data` is provided and an unfinished session
-      # (`Not Started`, `In Progress`, `Resubmitted`, or `Awaiting User`) with the same `vendor_data` already exists
-      # on the workflow's **current latest published version** (and that session already has a hosted verification
-      # URL), the existing session is returned (still `201`) instead of creating a duplicate - with its `callback` and
-      # `metadata` updated to the newly provided values. An unfinished session created on an older version of the
-      # workflow (one that has since been republished) is **not** reused; a new session pinned to the latest published
-      # version is created instead. Sessions in `Approved`, `Declined`, `In Review`, `Expired`, `Abandoned`, or `Kyc
-      # Expired` are never reused. A session an end user started on the workflow's public link is never reused either:
-      # the call creates a new session. A session created before this rule shipped whose origin is unknown is returned
-      # only while it is pending, was never reopened by a resubmission, its window has not elapsed and it is at most
-      # 20 days old; one Didit created for a transaction's remediation or for a key person of a business verification
-      # is returned while it is pending, whatever its age. A Business Verification workflow creates a new session on
-      # every call.
+      # **Idempotency:** For User Verification, use a stable `vendor_data` unique to each person. A new session
+      # returns `201` with `reused: false`. A compatible repeat call in the same application with the same
+      # `workflow_id` and `vendor_data` returns `201` with `reused: true` and the same `session_id` and `url` if an
+      # eligible unfinished session (`Not Started`, `In Progress`, `Resubmitted` or `Awaiting User`) has a hosted URL
+      # on the latest published workflow version. An `Idempotency-Key` replay returns the original response unchanged.
+      # An unfinished session created on an older version of the workflow (one that has since been republished) is
+      # **not** reused; a new session pinned to the latest published version is created instead. Sessions in
+      # `Approved`, `Declined`, `In Review`, `Expired`, `Abandoned`, or `Kyc Expired` are never reused. A session an
+      # end user started on the workflow's public link is never reused either: the call creates a new session. A
+      # session created before this rule shipped whose origin is unknown is returned only while it is pending, was
+      # never reopened by a resubmission, its window has not elapsed and it is less than 20 days old; one Didit
+      # created for a transaction's remediation or for a key person of a business verification is returned while it is
+      # pending, whatever its age. A Business Verification workflow creates a new session on every call.
+      #
+      # **Compatible retries:** Repeat the original `expected_details` after normalization and the `metadata` inputs
+      # used by branches, `status_rules`, webhook steps (all metadata for a default payload) and feature mappings
+      # (`aml_field_sources`, `database_validation_field_sources`, `bank_field_sources`). Adding, changing or removing
+      # a verification input, including by omission, returns `400` with `session_inputs_changed` on the conflicting
+      # field before any session updates. You can change `callback`, replace unrelated metadata and add tags on a
+      # compatible retry. See [Retrying Create Session](/sessions-api/create-session).
       #
       # **Side effects:** the hosted verification URL is generated and stored; if
       # `contact_details.send_notification_emails` is `true` and an email is provided, a verification invite email is
@@ -463,16 +470,16 @@ module Didit
       #   Blocklist...
       # @param callback [String] URL to redirect the user to after verification completes. Didit automatically appends
       #   `verificationSessionId` and `status` (Approved, Declined, In Review) as query parameters. Custom URL schemes
-      #   (e.g. `myapp://`) are supported for mobile callbacks. If omitted, the workflow's default `callback_url` is
-      #   used. When the application has allowed domains (`allowed_domains` on `PATCH /v3/webhook/`), an `h...
+      #   (e.g. `myapp://`) are supported for mobile callbacks. If omitted, a new session uses the workflow's default
+      #   `callback_url` and a reused session keeps its existing callback. When the application has allowe...
       # @param callback_method [String] Determines which device should handle the redirect to the provided callback
       #   URL. Use `initiator` to redirect only the device that started the flow, `completer` for the device that
       #   finishes it, or `both` to allow either device to trigger the callback. If you ever notice the callback not
       #   triggering reliably, we recommend setting this value to `both`.
-      # @param metadata [Object] Arbitrary JSON stored with the session and echoed back in the response and webhooks.
-      #   Any JSON value is accepted (object, string, number, array), but a JSON object of key/value pairs is
-      #   recommended. Not shown to the end user. Use it to pass your own correlation ids, A/B variants, or business
-      #   context.
+      # @param metadata [Object] Arbitrary JSON stored with the session and included in the response and webhooks. Any
+      #   JSON value is accepted (object, string, number, array), but a JSON object of key/value pairs is recommended.
+      #   Not shown to the end user. Use it to pass your own correlation ids, A/B variants, or business context. On a
+      #   KYC retry, repeat the original workflow inputs and include any other keys you want to keep. Send...
       # @param tags [Array<String>] Tags added to the session when it is created, by name. Up to 10, each up to 50
       #   characters. Names are case-insensitive and stored in upper case. A name that does not exist yet in the
       #   application is created as a new tag. The tags show on the session in the console, where you can filter by
@@ -504,7 +511,7 @@ module Didit
       # @param sign [Hash] E-signature input for this session. `documents` are the documents to sign, for a workflow
       #   whose E-signature step takes documents from the session (`signature_documents_source` `session` or `both`): up
       #   to 20 documents and 50 MB in total. `field_values` fills the fields whose `prefill` is `api.<key>`, on
-      #   workflow and session documents alike. Creating a session again for the same `workflow_id` and `...
+      #   workflow and session documents alike. A compatible repeat call for the same `workflow_id` and `...
       # @param user_state [String] Where the person lives, when you know it: an ISO 3166-2 subdivision code (`US-IL`,
       #   `CA-QC`, `ES-M`) or a US state code or name (`IL`, `Illinois`). A place whose law requires explicit biometric
       #   consent (Illinois, Texas, Colorado, Quebec) makes the verification flow ask for it before capturing a face,
