@@ -1,5 +1,21 @@
 # Changelog
 
+## [2.94.0](https://github.com/didit-protocol/sdk-ruby/compare/v2.93.0...v2.94.0) (2026-12-24)
+
+
+### API changes that can break typed code
+
+* **spec:** `sessions.import_shared` (`POST /v3/session/import-shared/`): response `signatures[].documents[].fields[].value_unavailable_reason`: enum value "source_empty" removed ([de5b03f](https://github.com/didit-protocol/sdk-ruby/commit/de5b03f971cb2fde3c01252d8b38569bfdd1c3fc))
+* **spec:** `sessions.retrieve_decision` (`GET /v3/session/{sessionId}/decision/`): response `signatures[].documents[].fields[].value_unavailable_reason`: enum value "source_empty" removed ([de5b03f](https://github.com/didit-protocol/sdk-ruby/commit/de5b03f971cb2fde3c01252d8b38569bfdd1c3fc))
+* **spec:** `sessions.signatures.resend` (`POST /v3/session/{sessionId}/signatures/{nodeId}/signers/{signerId}/resend/`): response `signatures[].documents[].fields[].value_unavailable_reason`: enum value "source_empty" removed ([de5b03f](https://github.com/didit-protocol/sdk-ruby/commit/de5b03f971cb2fde3c01252d8b38569bfdd1c3fc))
+* **spec:** `sessions.signatures.validate` (`POST /v3/session/{sessionId}/signatures/{nodeId}/validate/`): response `signatures[].documents[].fields[].value_unavailable_reason`: enum value "source_empty" removed ([de5b03f](https://github.com/didit-protocol/sdk-ruby/commit/de5b03f971cb2fde3c01252d8b38569bfdd1c3fc))
+* **spec:** `sessions.signatures.void` (`POST /v3/session/{sessionId}/signatures/{nodeId}/void/`): response `signatures[].documents[].fields[].value_unavailable_reason`: enum value "source_empty" removed ([de5b03f](https://github.com/didit-protocol/sdk-ruby/commit/de5b03f971cb2fde3c01252d8b38569bfdd1c3fc))
+
+
+### Features
+
+* **spec:** sync API spec 2026-12-24 ([de5b03f](https://github.com/didit-protocol/sdk-ruby/commit/de5b03f971cb2fde3c01252d8b38569bfdd1c3fc))
+
 ## [2.93.0](https://github.com/didit-protocol/sdk-ruby/compare/v2.92.0...v2.93.0) (2026-12-23)
 
 
