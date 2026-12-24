@@ -4770,11 +4770,12 @@ module Didit
     end
 
     # `not_required`; `pending` (required and not given: the person has not answered yet, or `reason` says why it was
-    # not collected); `given`; `declined` (the person declined and the session ended as `Declined`);
-    # `alternative_selected` (Quebec only: the person chose the verification that uses no biometrics,
-    # `verification_mode` is `non_biometric_alternative`, and the session's face data was deleted. The session goes to
-    # `In Review` for a person to decide; this value stays after they do, so read the session's own `status` for the
-    # outcome).
+    # not collected. A finished session can still say so: when a selfie was taken before the need was known and the
+    # person never answered, the session goes to `In Review` instead of `Approved`); `given`; `declined` (the person
+    # declined and the session ended as `Declined`); `alternative_selected` (Quebec only: the person chose the
+    # verification that uses no biometrics, `verification_mode` is `non_biometric_alternative`, and the session's face
+    # data was deleted. The session goes to `In Review` for a person to decide; this value stays after they do, so
+    # read the session's own `status` for the outcome).
     module SessionDecisionBiometricConsentStatus
       NOT_REQUIRED = "not_required"
       PENDING = "pending"
@@ -7995,8 +7996,9 @@ module Didit
     end
 
     # `book`: the wallet is in your address book (`entry_id`). `didit`: exactly one other Didit participant has proven
-    # ownership of it (`vasp_name`, `proof_state`). `ambiguous`: more than one other participant has proven it, so
-    # nothing about them is returned. `none`: no match.
+    # ownership of it (`proof_state`). `vasp_name` and `vasp_name_confirmed` come with it only when Didit can show
+    # that company's name. `ambiguous`: more than one other participant has proven it, so nothing about them is
+    # returned. `none`: no match.
     module TravelRuleWalletLookupMatch
       BOOK = "book"
       DIDIT = "didit"
@@ -17289,6 +17291,7 @@ module Didit
       field :directory_checked, "directory_checked", :boolean
       field :entry_id, "entry_id", :string
       field :vasp_name, "vasp_name", :string
+      field :vasp_name_confirmed, "vasp_name_confirmed", :boolean
       field :proof_state, "proof_state", :string
     end
 
