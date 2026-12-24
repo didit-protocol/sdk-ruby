@@ -218,6 +218,7 @@ RSpec.describe Didit::Resources::Sessions do
     calls = stub_api(status: 201, body: <<~'JSON')
       {
         "session_id": "11111111-2222-3333-4444-555555555555",
+        "reused": false,
         "session_number": 43762,
         "session_token": "redacted-session_token",
         "url": "https://verify.didit.me/en/session/3FaJ9wLqX2Mz",

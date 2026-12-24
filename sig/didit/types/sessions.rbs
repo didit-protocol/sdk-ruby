@@ -1231,6 +1231,7 @@ module Didit
 
     class SessionsCreateResponse < Didit::Model
       def session_id: () -> String
+      def reused: () -> bool?
       def session_number: () -> Integer
       def session_token: () -> String
       def url: () -> String
