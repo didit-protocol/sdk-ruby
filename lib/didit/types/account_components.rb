@@ -290,9 +290,9 @@ module Didit
       VALUES = [NONE, LIVENESS, FULL_ID].freeze
     end
 
-    # Full application record. `uuid`, `client_id`, and `api_key` never change after creation. `data_location` doesn't
-    # either, except once on the live application created with your organization, before it is used (see the update
-    # request).
+    # Full application record. `uuid`, `client_id`, and the application's own `api_key` never change after creation. A
+    # connected app reads a short-lived key in `api_key` instead (see `api_key`). `data_location` doesn't either,
+    # except once on the live application created with your organization, before it is used (see the update request).
     class Application < Didit::Model
       field :uuid, "uuid", :string
       field :name, "name", :string

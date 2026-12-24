@@ -439,6 +439,13 @@ module Didit
       # `expected_details.registry_country` or `vendor_data` respectively. A KYB workflow without a company registry
       # step skips the check.
       #
+      # **Connected app keys:** a connected app's key with `can_create_sessions: true` may create a session without
+      # write access to sessions. It gets `403` when the request would reuse a pending session instead of creating
+      # one. The `201` response, and its idempotent replay, returns the new session's own `url` and `session_token`
+      # and the `signing_url` of each co-signer the request created; other credentials come back as `null`. To repeat
+      # a request with the same `Idempotency-Key`, use the same connected app key: a newer one gets `409`
+      # `idempotency_key_reused`.
+      #
       # +POST /v3/session/+
       #
       # @param workflow_id [String] Stable identifier of the workflow that defines which verification steps the
