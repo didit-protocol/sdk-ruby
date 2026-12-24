@@ -5167,7 +5167,10 @@ module Didit
     end
 
     module SignatureFieldResultValueUnavailableReason
-      SOURCE_EMPTY: String
+      NOT_VERIFIED: String
+      NOT_APPLICABLE: String
+      NOT_PROVIDED: String
+      SET_AT_CONFIRMATION: String
 
       VALUES: Array[String]
     end
@@ -13837,6 +13840,7 @@ module Didit
       def value_source: () -> String?
       def filled_at: () -> Time?
       def image_url: () -> String?
+      def image_file: () -> String?
       def value_unavailable_reason: () -> String?
       def prefilled_value: () -> String?
     end
