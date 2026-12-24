@@ -15207,6 +15207,7 @@ module Didit
       def directory_checked: () -> bool
       def entry_id: () -> String?
       def vasp_name: () -> String?
+      def vasp_name_confirmed: () -> bool?
       def proof_state: () -> String?
     end
 
