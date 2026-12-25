@@ -153,12 +153,11 @@ module WebhookSpecs
         "status.updated", "data.updated", "user.status.updated", "user.data.updated", "business.status.updated",
         "business.data.updated", "activity.created", "transaction.created", "transaction.status.updated",
         "travel_rule.status.updated", "wallet.alert.triggered", "workflow.compliance_changed",
-        "kyb.registry_search.resolved",
-        "bank.link.completed", "bank.link.cancelled", "bank.link.expired", "bank.link.failed",
-        "bank.connection.created", "bank.connection.updated", "bank.connection.consent_expiring",
+        "kyb.registry_search.resolved", "bank.link.completed", "bank.link.cancelled", "bank.link.expired",
+        "bank.link.failed", "bank.connection.created", "bank.connection.updated", "bank.connection.consent_expiring",
         "bank.connection.renewal_required", "bank.connection.renewed", "bank.connection.revoked",
-        "bank.connection.deleted", "bank.connection.history_complete", "bank.data.updated",
-        "bank.sync.completed", "bank.sync.failed", "bank.sync.recovered"
+        "bank.connection.deleted", "bank.connection.history_complete", "bank.data.updated", "bank.sync.completed",
+        "bank.sync.failed", "bank.sync.recovered"
       )
     end
 
