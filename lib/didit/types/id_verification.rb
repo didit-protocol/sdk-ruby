@@ -205,7 +205,9 @@ module Didit
     end
 
     # Structured, geocoded breakdown of `address`. `null` when the document carries no address or it could not be
-    # parsed.
+    # parsed. When the address was read in Latin script and a Latin-script name exists for the place, `street_1`,
+    # `street_2`, `city`, `region` and `formatted_address` come in Latin script; `postal_code`, `country`, coordinates
+    # and `raw_results` are unchanged.
     class IdVerificationVerifyResponseIdVerificationParsedAddress < Didit::Model
       field :street_1, "street_1", :string
       field :street_2, "street_2", :string

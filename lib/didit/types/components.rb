@@ -7258,10 +7258,12 @@ module Didit
     end
 
     # What confirmed ownership: ownership_confirmed (your confirmation through the console or the API), wallet_proof
-    # (a wallet proof in the widget, or an INTERNAL inbound transfer, set when it is created), address_book_match (a
-    # verified address-book wallet), own_verified_wallet (your user's own verified wallet), inquiry_approved (your
-    # approval of an inbound TRP inquiry or a GTR or Sygna message), known_payment_method (a wallet your user already
-    # paid with) or travel_address (the per-wallet travel address named the wallet).
+    # (a wallet proof in the widget, or an INTERNAL inbound transfer delivered to a recipient that proved the wallet,
+    # set when it is created; one delivered to a named member without wallet proof records ownership_confirmed when
+    # the member confirms the beneficiary), address_book_match (a verified address-book wallet), own_verified_wallet
+    # (your user's own verified wallet), inquiry_approved (your approval of an inbound TRP inquiry or a GTR or Sygna
+    # message), known_payment_method (a wallet your user already paid with) or travel_address (the per-wallet travel
+    # address named the wallet).
     module TravelRuleDataUnmaskedReason
       OWNERSHIP_CONFIRMED = "ownership_confirmed"
       WALLET_PROOF = "wallet_proof"
@@ -14629,7 +14631,9 @@ module Didit
       field :mrz_key, "mrz_key", :string
     end
 
-    # Structured address details
+    # Structured address details. When the address was read in Latin script and a Latin-script name exists for the
+    # place, `street_1`, `street_2`, `city`, `region` and `formatted_address` come in Latin script; `postal_code`,
+    # `country`, coordinates and `raw_results` are unchanged.
     class SessionDecisionIdVerificationsParsedAddress < Didit::Model
       field :city, "city", :string
       field :label, "label", :string
@@ -15328,7 +15332,7 @@ module Didit
       field :name_match_score_id_verification, "name_match_score_id_verification", :float
       field :expected_details_address, "expected_details_address", :string
       field :expected_details_formatted_address, "expected_details_formatted_address", :string
-      field :expected_details_parsed_address, "expected_details_parsed_address", :any
+      field :expected_details_parsed_address, "expected_details_parsed_address", "SessionDecisionPoaVerificationsExpectedDetailsParsedAddress"
       field :extra_fields, "extra_fields", "SessionDecisionPoaVerificationsExtraFields"
       field :extra_files, "extra_files", [:array, :string]
       field :warnings, "warnings", [:array, "SessionDecisionPoaVerificationsWarnings"]
@@ -15377,6 +15381,82 @@ module Didit
       field :page_height, "page_height", :float
     end
 
+    # Expected parsed address details for verification. When the expected address is in Latin script and a
+    # Latin-script name exists for the place, `street_1`, `street_2`, `city`, `region` and `formatted_address` come in
+    # Latin script; `postal_code`, `country`, coordinates and `raw_results` are unchanged.
+    class SessionDecisionPoaVerificationsExpectedDetailsParsedAddress < Didit::Model
+      field :address_type, "address_type", :string
+      field :street_1, "street_1", :string
+      field :street_2, "street_2", :string
+      field :city, "city", :string
+      field :region, "region", :string
+      field :country, "country", :string
+      field :postal_code, "postal_code", :string
+      field :is_verified, "is_verified", :boolean
+      field :document_location, "document_location", "SessionDecisionPoaVerificationsExpectedDetailsParsedAddressDocumentLocation"
+      field :formatted_address, "formatted_address", :string
+      field :raw_results, "raw_results", "SessionDecisionPoaVerificationsExpectedDetailsParsedAddressRawResults"
+    end
+
+    # Geocoded coordinates of the address supplied as `expected_details.address` when the session was created, not of
+    # the address printed on the document. When the two differ, use `poa_parsed_address.document_location` for the
+    # document.
+    class SessionDecisionPoaVerificationsExpectedDetailsParsedAddressDocumentLocation < Didit::Model
+      field :latitude, "latitude", :float
+      field :longitude, "longitude", :float
+    end
+
+    # Raw geocoder result for the address, including coordinates.
+    class SessionDecisionPoaVerificationsExpectedDetailsParsedAddressRawResults < Didit::Model
+      field :types, "types", [:array, :string]
+      field :geometry, "geometry", "SessionDecisionPoaVerificationsExpectedDetailsParsedAddressRawResultsGeometry"
+      field :place_id, "place_id", :string
+      field :formatted_address, "formatted_address", :string
+      field :navigation_points, "navigation_points", [:array, "SessionDecisionPoaVerificationsExpectedDetailsParsedAddressRawResultsNavigationPoints"]
+      field :address_components, "address_components", [:array, "SessionDecisionPoaVerificationsExpectedDetailsParsedAddressRawResultsAddressComponents"]
+    end
+
+    class SessionDecisionPoaVerificationsExpectedDetailsParsedAddressRawResultsAddressComponents < Didit::Model
+      field :types, "types", [:array, :string]
+      field :long_name, "long_name", :string
+      field :short_name, "short_name", :string
+    end
+
+    class SessionDecisionPoaVerificationsExpectedDetailsParsedAddressRawResultsGeometry < Didit::Model
+      field :location, "location", "SessionDecisionPoaVerificationsExpectedDetailsParsedAddressRawResultsGeometryLocation"
+      field :viewport, "viewport", "SessionDecisionPoaVerificationsExpectedDetailsParsedAddressRawResultsGeometryViewport"
+      field :location_type, "location_type", :string
+    end
+
+    class SessionDecisionPoaVerificationsExpectedDetailsParsedAddressRawResultsGeometryLocation < Didit::Model
+      field :lat, "lat", :float
+      field :lng, "lng", :float
+    end
+
+    class SessionDecisionPoaVerificationsExpectedDetailsParsedAddressRawResultsGeometryViewport < Didit::Model
+      field :northeast, "northeast", "SessionDecisionPoaVerificationsExpectedDetailsParsedAddressRawResultsGeometryViewportNortheast"
+      field :southwest, "southwest", "SessionDecisionPoaVerificationsExpectedDetailsParsedAddressRawResultsGeometryViewportSouthwest"
+    end
+
+    class SessionDecisionPoaVerificationsExpectedDetailsParsedAddressRawResultsGeometryViewportNortheast < Didit::Model
+      field :lat, "lat", :float
+      field :lng, "lng", :float
+    end
+
+    class SessionDecisionPoaVerificationsExpectedDetailsParsedAddressRawResultsGeometryViewportSouthwest < Didit::Model
+      field :lat, "lat", :float
+      field :lng, "lng", :float
+    end
+
+    class SessionDecisionPoaVerificationsExpectedDetailsParsedAddressRawResultsNavigationPoints < Didit::Model
+      field :location, "location", "SessionDecisionPoaVerificationsExpectedDetailsParsedAddressRawResultsNavigationPointsLocation"
+    end
+
+    class SessionDecisionPoaVerificationsExpectedDetailsParsedAddressRawResultsNavigationPointsLocation < Didit::Model
+      field :latitude, "latitude", :float
+      field :longitude, "longitude", :float
+    end
+
     # Additional banking and contact details extracted from the document.
     class SessionDecisionPoaVerificationsExtraFields < Didit::Model
       field :bank_account_number, "bank_account_number", :string
@@ -15390,6 +15470,9 @@ module Didit
       field :additional_names, "additional_names", [:array, :string]
     end
 
+    # Structured, geocoded breakdown of the proof of address document address. When the address was read in Latin
+    # script and a Latin-script name exists for the place, `street_1`, `street_2`, `city`, `region` and
+    # `formatted_address` come in Latin script; `postal_code`, `country`, coordinates and `raw_results` are unchanged.
     class SessionDecisionPoaVerificationsPoaParsedAddress < Didit::Model
       field :address_type, "address_type", :string
       field :street_1, "street_1", :string
@@ -15399,9 +15482,62 @@ module Didit
       field :country, "country", :string
       field :postal_code, "postal_code", :string
       field :document_location, "document_location", "SessionDecisionPoaVerificationsPoaParsedAddressDocumentLocation"
+      field :formatted_address, "formatted_address", :string
+      field :raw_results, "raw_results", "SessionDecisionPoaVerificationsPoaParsedAddressRawResults"
     end
 
     class SessionDecisionPoaVerificationsPoaParsedAddressDocumentLocation < Didit::Model
+      field :latitude, "latitude", :float
+      field :longitude, "longitude", :float
+    end
+
+    # Raw geocoder result for the address, including coordinates.
+    class SessionDecisionPoaVerificationsPoaParsedAddressRawResults < Didit::Model
+      field :types, "types", [:array, :string]
+      field :geometry, "geometry", "SessionDecisionPoaVerificationsPoaParsedAddressRawResultsGeometry"
+      field :place_id, "place_id", :string
+      field :formatted_address, "formatted_address", :string
+      field :navigation_points, "navigation_points", [:array, "SessionDecisionPoaVerificationsPoaParsedAddressRawResultsNavigationPoints"]
+      field :address_components, "address_components", [:array, "SessionDecisionPoaVerificationsPoaParsedAddressRawResultsAddressComponents"]
+    end
+
+    class SessionDecisionPoaVerificationsPoaParsedAddressRawResultsAddressComponents < Didit::Model
+      field :types, "types", [:array, :string]
+      field :long_name, "long_name", :string
+      field :short_name, "short_name", :string
+    end
+
+    class SessionDecisionPoaVerificationsPoaParsedAddressRawResultsGeometry < Didit::Model
+      field :location, "location", "SessionDecisionPoaVerificationsPoaParsedAddressRawResultsGeometryLocation"
+      field :viewport, "viewport", "SessionDecisionPoaVerificationsPoaParsedAddressRawResultsGeometryViewport"
+      field :location_type, "location_type", :string
+    end
+
+    class SessionDecisionPoaVerificationsPoaParsedAddressRawResultsGeometryLocation < Didit::Model
+      field :lat, "lat", :float
+      field :lng, "lng", :float
+    end
+
+    class SessionDecisionPoaVerificationsPoaParsedAddressRawResultsGeometryViewport < Didit::Model
+      field :northeast, "northeast", "SessionDecisionPoaVerificationsPoaParsedAddressRawResultsGeometryViewportNortheast"
+      field :southwest, "southwest", "SessionDecisionPoaVerificationsPoaParsedAddressRawResultsGeometryViewportSouthwest"
+    end
+
+    class SessionDecisionPoaVerificationsPoaParsedAddressRawResultsGeometryViewportNortheast < Didit::Model
+      field :lat, "lat", :float
+      field :lng, "lng", :float
+    end
+
+    class SessionDecisionPoaVerificationsPoaParsedAddressRawResultsGeometryViewportSouthwest < Didit::Model
+      field :lat, "lat", :float
+      field :lng, "lng", :float
+    end
+
+    class SessionDecisionPoaVerificationsPoaParsedAddressRawResultsNavigationPoints < Didit::Model
+      field :location, "location", "SessionDecisionPoaVerificationsPoaParsedAddressRawResultsNavigationPointsLocation"
+    end
+
+    class SessionDecisionPoaVerificationsPoaParsedAddressRawResultsNavigationPointsLocation < Didit::Model
       field :latitude, "latitude", :float
       field :longitude, "longitude", :float
     end
