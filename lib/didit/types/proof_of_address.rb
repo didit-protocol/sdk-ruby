@@ -117,11 +117,86 @@ module Didit
       field :poa_parsed_address, "poa_parsed_address", "ProofOfAddressVerifyResponsePoaPoaParsedAddress"
       field :expected_details_address, "expected_details_address", :string
       field :expected_details_formatted_address, "expected_details_formatted_address", :string
-      field :expected_details_parsed_address, "expected_details_parsed_address", :any
+      field :expected_details_parsed_address, "expected_details_parsed_address", "ProofOfAddressVerifyResponsePoaExpectedDetailsParsedAddress"
       field :name_on_document, "name_on_document", :string
       field :extra_fields, "extra_fields", "ProofOfAddressVerifyResponsePoaExtraFields"
       field :warnings, "warnings", [:array, "ProofOfAddressVerifyResponsePoaWarnings"]
       field :detected_codes, "detected_codes", [:array, "DocumentAIDetectedCode"]
+    end
+
+    # Full geocoding result for `expected_address` (street/city/region/country/postal code plus raw geocoder output
+    # and an `is_verified` flag). `null` when `expected_address` was not provided. When the expected address is in
+    # Latin script and a Latin-script name exists for the place, `street_1`, `street_2`, `city`, `region` and
+    # `formatted_address` come in Latin script; `postal_code`, `country`, coordinates and `raw_results` are unchanged.
+    class ProofOfAddressVerifyResponsePoaExpectedDetailsParsedAddress < Didit::Model
+      field :street_1, "street_1", :string
+      field :street_2, "street_2", :string
+      field :city, "city", :string
+      field :region, "region", :string
+      field :country, "country", :string
+      field :postal_code, "postal_code", :string
+      field :is_verified, "is_verified", :boolean
+      field :document_location, "document_location", "ProofOfAddressVerifyResponsePoaExpectedDetailsParsedAddressDocumentLocation"
+      field :formatted_address, "formatted_address", :string
+      field :raw_results, "raw_results", "ProofOfAddressVerifyResponsePoaExpectedDetailsParsedAddressRawResults"
+    end
+
+    # Geocoded coordinates of the supplied `expected_address`, not of the address printed on the document. When the
+    # two differ, use `poa_parsed_address.document_location` for the document.
+    class ProofOfAddressVerifyResponsePoaExpectedDetailsParsedAddressDocumentLocation < Didit::Model
+      field :latitude, "latitude", :float
+      field :longitude, "longitude", :float
+    end
+
+    # Raw geocoder result for the address, including coordinates.
+    class ProofOfAddressVerifyResponsePoaExpectedDetailsParsedAddressRawResults < Didit::Model
+      field :types, "types", [:array, :string]
+      field :geometry, "geometry", "ProofOfAddressVerifyResponsePoaExpectedDetailsParsedAddressRawResultsGeometry"
+      field :place_id, "place_id", :string
+      field :formatted_address, "formatted_address", :string
+      field :navigation_points, "navigation_points", [:array, "ProofOfAddressVerifyResponsePoaExpectedDetailsParsedAddressRawResultsNavigationPoints"]
+      field :address_components, "address_components", [:array, "ProofOfAddressVerifyResponsePoaExpectedDetailsParsedAddressRawResultsAddressComponents"]
+    end
+
+    class ProofOfAddressVerifyResponsePoaExpectedDetailsParsedAddressRawResultsAddressComponents < Didit::Model
+      field :types, "types", [:array, :string]
+      field :long_name, "long_name", :string
+      field :short_name, "short_name", :string
+    end
+
+    class ProofOfAddressVerifyResponsePoaExpectedDetailsParsedAddressRawResultsGeometry < Didit::Model
+      field :location, "location", "ProofOfAddressVerifyResponsePoaExpectedDetailsParsedAddressRawResultsGeometryLocation"
+      field :viewport, "viewport", "ProofOfAddressVerifyResponsePoaExpectedDetailsParsedAddressRawResultsGeometryViewport"
+      field :location_type, "location_type", :string
+    end
+
+    class ProofOfAddressVerifyResponsePoaExpectedDetailsParsedAddressRawResultsGeometryLocation < Didit::Model
+      field :lat, "lat", :float
+      field :lng, "lng", :float
+    end
+
+    class ProofOfAddressVerifyResponsePoaExpectedDetailsParsedAddressRawResultsGeometryViewport < Didit::Model
+      field :northeast, "northeast", "ProofOfAddressVerifyResponsePoaExpectedDetailsParsedAddressRawResultsGeometryViewportNortheast"
+      field :southwest, "southwest", "ProofOfAddressVerifyResponsePoaExpectedDetailsParsedAddressRawResultsGeometryViewportSouthwest"
+    end
+
+    class ProofOfAddressVerifyResponsePoaExpectedDetailsParsedAddressRawResultsGeometryViewportNortheast < Didit::Model
+      field :lat, "lat", :float
+      field :lng, "lng", :float
+    end
+
+    class ProofOfAddressVerifyResponsePoaExpectedDetailsParsedAddressRawResultsGeometryViewportSouthwest < Didit::Model
+      field :lat, "lat", :float
+      field :lng, "lng", :float
+    end
+
+    class ProofOfAddressVerifyResponsePoaExpectedDetailsParsedAddressRawResultsNavigationPoints < Didit::Model
+      field :location, "location", "ProofOfAddressVerifyResponsePoaExpectedDetailsParsedAddressRawResultsNavigationPointsLocation"
+    end
+
+    class ProofOfAddressVerifyResponsePoaExpectedDetailsParsedAddressRawResultsNavigationPointsLocation < Didit::Model
+      field :latitude, "latitude", :float
+      field :longitude, "longitude", :float
     end
 
     # Document-specific extras. Bank fields are populated for bank statements when printed on the document; `null`
@@ -138,7 +213,10 @@ module Didit
       field :additional_names, "additional_names", [:array, :string]
     end
 
-    # Structured, geocoded breakdown of the document address. `null` when the address could not be parsed.
+    # Structured, geocoded breakdown of the document address. `null` when the address could not be parsed. When the
+    # address was read in Latin script and a Latin-script name exists for the place, `street_1`, `street_2`, `city`,
+    # `region` and `formatted_address` come in Latin script; `postal_code`, `country`, coordinates and `raw_results`
+    # are unchanged. `formatted_address` and `raw_results` are returned only when `save_api_request` is `true`.
     class ProofOfAddressVerifyResponsePoaPoaParsedAddress < Didit::Model
       field :street_1, "street_1", :string
       field :street_2, "street_2", :string
@@ -147,10 +225,63 @@ module Didit
       field :country, "country", :string
       field :postal_code, "postal_code", :string
       field :document_location, "document_location", "ProofOfAddressVerifyResponsePoaPoaParsedAddressDocumentLocation"
+      field :formatted_address, "formatted_address", :string
+      field :raw_results, "raw_results", "ProofOfAddressVerifyResponsePoaPoaParsedAddressRawResults"
     end
 
     # Geocoded coordinates of the document address.
     class ProofOfAddressVerifyResponsePoaPoaParsedAddressDocumentLocation < Didit::Model
+      field :latitude, "latitude", :float
+      field :longitude, "longitude", :float
+    end
+
+    # Raw geocoder result for the address, including coordinates. Returned only when `save_api_request` is `true`.
+    class ProofOfAddressVerifyResponsePoaPoaParsedAddressRawResults < Didit::Model
+      field :types, "types", [:array, :string]
+      field :geometry, "geometry", "ProofOfAddressVerifyResponsePoaPoaParsedAddressRawResultsGeometry"
+      field :place_id, "place_id", :string
+      field :formatted_address, "formatted_address", :string
+      field :navigation_points, "navigation_points", [:array, "ProofOfAddressVerifyResponsePoaPoaParsedAddressRawResultsNavigationPoints"]
+      field :address_components, "address_components", [:array, "ProofOfAddressVerifyResponsePoaPoaParsedAddressRawResultsAddressComponents"]
+    end
+
+    class ProofOfAddressVerifyResponsePoaPoaParsedAddressRawResultsAddressComponents < Didit::Model
+      field :types, "types", [:array, :string]
+      field :long_name, "long_name", :string
+      field :short_name, "short_name", :string
+    end
+
+    class ProofOfAddressVerifyResponsePoaPoaParsedAddressRawResultsGeometry < Didit::Model
+      field :location, "location", "ProofOfAddressVerifyResponsePoaPoaParsedAddressRawResultsGeometryLocation"
+      field :viewport, "viewport", "ProofOfAddressVerifyResponsePoaPoaParsedAddressRawResultsGeometryViewport"
+      field :location_type, "location_type", :string
+    end
+
+    class ProofOfAddressVerifyResponsePoaPoaParsedAddressRawResultsGeometryLocation < Didit::Model
+      field :lat, "lat", :float
+      field :lng, "lng", :float
+    end
+
+    class ProofOfAddressVerifyResponsePoaPoaParsedAddressRawResultsGeometryViewport < Didit::Model
+      field :northeast, "northeast", "ProofOfAddressVerifyResponsePoaPoaParsedAddressRawResultsGeometryViewportNortheast"
+      field :southwest, "southwest", "ProofOfAddressVerifyResponsePoaPoaParsedAddressRawResultsGeometryViewportSouthwest"
+    end
+
+    class ProofOfAddressVerifyResponsePoaPoaParsedAddressRawResultsGeometryViewportNortheast < Didit::Model
+      field :lat, "lat", :float
+      field :lng, "lng", :float
+    end
+
+    class ProofOfAddressVerifyResponsePoaPoaParsedAddressRawResultsGeometryViewportSouthwest < Didit::Model
+      field :lat, "lat", :float
+      field :lng, "lng", :float
+    end
+
+    class ProofOfAddressVerifyResponsePoaPoaParsedAddressRawResultsNavigationPoints < Didit::Model
+      field :location, "location", "ProofOfAddressVerifyResponsePoaPoaParsedAddressRawResultsNavigationPointsLocation"
+    end
+
+    class ProofOfAddressVerifyResponsePoaPoaParsedAddressRawResultsNavigationPointsLocation < Didit::Model
       field :latitude, "latitude", :float
       field :longitude, "longitude", :float
     end
