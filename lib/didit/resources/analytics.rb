@@ -47,6 +47,10 @@ module Didit
       # @param tag [String] Transaction widgets only: comma-separated tag UUIDs or tag names.
       # @param transaction_type [String] Transaction widgets only: comma-separated transaction categories.
       # @param action_type [String] Transaction widgets only: comma-separated action types (case-insensitive).
+      # @param currency_type [String] Transaction widgets only: comma-separated currency kinds, `fiat` or `crypto`
+      #   (case-insensitive). `crypto` matches finance transactions sent with `currency_kind: crypto`; `fiat` matches
+      #   every other finance transaction, including those sent without a currency kind. When `transaction_type` selects
+      #   `finance` together with other types, `currency_type` narrows only the finance transactions and the othe...
       # @param request_options [Hash, nil] :timeout, :max_retries, :extra_headers, :extra_query, :extra_body
       # @return [Didit::Types::AnalyticsRetrieveResponse]
       def retrieve(
@@ -60,6 +64,7 @@ module Didit
         tag: OMIT,
         transaction_type: OMIT,
         action_type: OMIT,
+        currency_type: OMIT,
         request_options: nil
       )
         @client.request(
@@ -75,7 +80,8 @@ module Didit
             "branch_path_ids" => branch_path_ids,
             "tag" => tag,
             "transaction_type" => transaction_type,
-            "action_type" => action_type
+            "action_type" => action_type,
+            "currency_type" => currency_type
           },
           scope: :application,
           response: Types::AnalyticsRetrieveResponse,

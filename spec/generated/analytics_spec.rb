@@ -386,7 +386,8 @@ RSpec.describe Didit::Resources::Analytics do
       versions: "3,4",
       branch_path_ids: "default",
       transaction_type: "finance",
-      action_type: "withdrawal"
+      action_type: "withdrawal",
+      currency_type: "crypto"
     )
     request = expect_api_request(
       calls,
@@ -424,6 +425,10 @@ RSpec.describe Didit::Resources::Analytics do
         [
           "action_type",
           "withdrawal"
+        ],
+        [
+          "currency_type",
+          "crypto"
         ]
       ],
       auth: :api_key,
