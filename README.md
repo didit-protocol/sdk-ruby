@@ -275,8 +275,16 @@ tokens = auth.refresh(tokens.refresh_token)               # serialise refreshes 
 
 auth.get_session(access_token)                            # instant revocation check
 auth.revoke_session(access_token)
-step_up = auth.create_step_up(access_token, action: "payout", amount: "250.00", currency: "EUR", return_to: url)
-auth.retrieve_step_up(access_token, step_up.id).approved? # act only on status "approved", for the same rule, amount and currency, and once per id
+
+amount = "250.00"
+step_up = auth.create_step_up(access_token, action: "payout", amount: amount, currency: "EUR", return_to: url)
+payout_approved = step_up.required == false
+if step_up.required == true && %w[payout device].include?(step_up.rule)
+  # After verification at step_up.verification_url, read the result. Accept each id only once.
+  result = auth.retrieve_step_up(access_token, step_up.id)
+  payout_approved = result.approved? && result.rule == step_up.rule &&
+                    result.amount == amount && result.currency == "EUR"
+end
 
 options = auth.create_agent_approval_options(access_token, challenge: agent_challenge).options # WebAuthn options for the browser
 consent = auth.submit_agent_consent(access_token, challenge: agent_challenge, decision: "approve", assertion: assertion,

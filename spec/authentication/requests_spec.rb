@@ -244,6 +244,7 @@ module AuthenticationHelper
         script = Module.new
         load File.expand_path("../../examples/authentication/code_exchange.rb", __dir__), script
         extend script
+
         signed_in = script::SignedIn.new(access_token: ACCESS_TOKEN)
         allow($stdin).to receive(:gets).and_return("\n")
         allow(self).to receive(:puts)
@@ -251,17 +252,19 @@ module AuthenticationHelper
 
         issuer.reply(:post, "/step-up/", 201, step_up_required)
         approved = body.merge("status" => "approved")
-        changes = [{ "rule" => "device" }, { "amount" => "1500.01" }, { "currency" => "USD" }, { "status" => "pending" }]
-        changes.each do |change|
-          issuer.reply(:get, "/step-up/#{STEP_UP_ID}/", 200, approved.merge(change))
-          expect(payout_approved?(signed_in, "1500.00")).to be(false)
+        { "rule" => "device", "amount" => "1500.01", "currency" => "USD", "status" => "pending" }.each do |field, value|
+          issuer.reply(:get, "/step-up/#{STEP_UP_ID}/", 200, approved.merge(field => value))
+          expect(payout_approved?(signed_in, "1500.00")).to be(false), "changed #{field}"
         end
 
-        %w[payout device].each do |rule|
+        %w[payout device bank].each do |rule|
           issuer.reply(:post, "/step-up/", 201, step_up_required.merge("rule" => rule))
           issuer.reply(:get, "/step-up/#{STEP_UP_ID}/", 200, approved.merge("rule" => rule))
-          expect(payout_approved?(signed_in, "1500.00")).to be(true)
+          expect(payout_approved?(signed_in, "1500.00")).to be(rule != "bank")
         end
+
+        issuer.reply(:post, "/step-up/", 200, { "required" => false })
+        expect(payout_approved?(signed_in, "1500.00")).to be(true)
       end
 
       it "percent-encodes the id as one path segment" do
