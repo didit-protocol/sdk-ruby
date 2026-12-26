@@ -151,6 +151,42 @@ module Didit
         )
       end
 
+      # Get phone lookup prices (public, unauthenticated)
+      #
+      # Returns the list price of a phone lookup (`POST /v3/phone/risk/`), the same in every country. Use it to quote
+      # phone lookups before you integrate, or to show their prices in your own product.
+      #
+      # `basic` and `risk` are the tiers a lookup is requested at, by the value you send in `tier`. They are
+      # alternatives: one lookup is charged as `basic` or as `risk`, never as both.
+      #
+      # `social` is not a tier here but an add-on: the social profiles you ask for with `enable_social: true`, charged
+      # on top of the lookup named in `add_on_to` (`risk`). The API refuses it on a `basic` lookup. `total_price_usd`
+      # is what the lookup costs with it, the `risk` price and the `social` price together.
+      #
+      # Public: send no auth header. The response contains no organization data and is the same for every caller. It
+      # is cached publicly for five minutes, may be served stale for five more while it refreshes, and carries an
+      # `ETag`. A server-side client can send it back in `If-None-Match` to get a `304 Not Modified` when nothing
+      # changed. The same response is served at `/v1/organization/phone-lookup-pricing/`.
+      #
+      # Lookups are charged in USD; the EUR amounts are converted at Didit's current exchange rate. These are list
+      # prices before your plan discount. A negotiated or contract price replaces the list price for your
+      # organization. For the price of verification codes and messages by country, see `GET
+      # /v3/organization/phone-verification-pricing/`.
+      #
+      # +GET /v3/organization/phone-lookup-pricing/+
+      #
+      # @param request_options [Hash, nil] :timeout, :max_retries, :extra_headers, :extra_query, :extra_body
+      # @return [Didit::Types::PhoneLookupPricing]
+      def phone_lookup(request_options: nil)
+        @client.request(
+          :get,
+          "/v3/organization/phone-lookup-pricing/",
+          auth: :none,
+          response: Types::PhoneLookupPricing,
+          request_options: request_options
+        )
+      end
+
       # Get phone verification and message prices by country (public, unauthenticated)
       #
       # Returns, for each destination in Didit's phone catalog, a list quote for one phone verification code on each
