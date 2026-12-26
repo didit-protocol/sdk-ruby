@@ -14,14 +14,14 @@ module Didit
     include Enumerable
 
     EMPTY_SEEN = begin
-      # @type var empty: Array[untyped]
-      empty = []
-      empty.freeze
+      # @type var empty_seen: Array[untyped]
+      empty_seen = []
+      empty_seen.freeze
     end
     EMPTY_HISTORY = begin
-      # @type var empty: Hash[untyped, bool]
-      empty = {}
-      empty.freeze
+      # @type var empty_history: Hash[untyped, bool]
+      empty_history = {}
+      empty_history.freeze
     end
     private_constant :EMPTY_SEEN, :EMPTY_HISTORY
 
