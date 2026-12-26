@@ -131,7 +131,7 @@ RSpec.describe "Design contract" do
       expect(Didit::Webhooks::Event.fields.keys).to include(
         :event_id, :webhook_type, :timestamp, :created_at, :application_id, :environment
       )
-      expect(Didit::Webhooks::EVENT_CLASSES.size).to eq(28)
+      expect(Didit::Webhooks::EVENT_CLASSES.size).to eq(29)
       expect(Didit::Webhooks::UnknownEvent).to be < Didit::Webhooks::Event
     end
   end

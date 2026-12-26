@@ -185,7 +185,8 @@ event = Didit::Webhooks.verify(raw_body, headers, [new_secret, old_secret]) # du
 - `verify_parsed(payload, headers, secret)` is for frameworks that only give you the parsed JSON; it can check `X-Signature-V2` only.
 - The deprecated `X-Signature-Simple` counts only with `allow_simple: true`; then `event.body_authenticated?` is false and you should re-fetch the record from the API.
 - Failures raise `Didit::WebhookVerificationError` with `reason`: `:missing_signature`, `:invalid_signature`, `:missing_timestamp`, `:timestamp_mismatch`, `:timestamp_out_of_tolerance` or `:invalid_payload`.
-- Events are typed: `StatusUpdatedEvent`, `DataUpdatedEvent`, `UserStatusUpdatedEvent`, `UserDataUpdatedEvent`, `BusinessStatusUpdatedEvent`, `BusinessDataUpdatedEvent`, `ActivityCreatedEvent`, `TransactionCreatedEvent`, `TransactionStatusUpdatedEvent`, `TravelRuleStatusUpdatedEvent`, `WorkflowComplianceChangedEvent`, `KybRegistrySearchResolvedEvent`, the `Bank*Event` classes for every `bank.*` type, and `UnknownEvent` for anything else. Session events carry the typed `decision`.
+- Events are typed: `StatusUpdatedEvent`, `DataUpdatedEvent`, `UserStatusUpdatedEvent`, `UserDataUpdatedEvent`, `BusinessStatusUpdatedEvent`, `BusinessDataUpdatedEvent`, `ActivityCreatedEvent`, `TransactionCreatedEvent`, `TransactionStatusUpdatedEvent`, `TravelRuleStatusUpdatedEvent`, `WalletAlertTriggeredEvent`, `WorkflowComplianceChangedEvent`, `KybRegistrySearchResolvedEvent`, the `Bank*Event` classes for every `bank.*` type, and `UnknownEvent` for anything else. Session events carry the typed `decision`.
+- `WalletAlertTriggeredEvent` (`wallet.alert.triggered`) reports that a screened wallet's alert opened, reopened or got worse (`alert_event`). Its `triggered_at` (a `Time`), `dominant_risk_category` and `transaction_id` can be `nil`.
 - `kyb.registry_search.resolved` callbacks arrive unsigned, so `verify` rejects them (with `:missing_signature`, or a timestamp reason when their timestamp fails the checks that come first). `Didit::Webhooks.parse_event(JSON.parse(body))` reads one without verifying it; treat it as untrusted and re-fetch the data from the API.
 
 See [`examples/webhooks/`](examples/webhooks/) for Rails, Sinatra and Rack receivers. In a Rails controller that inherits from `ActionController::Base`, skip CSRF protection for the webhook action.
@@ -273,14 +274,22 @@ id = auth.verify_id_token(tokens.id_token, nonce: session[:nonce])
 tokens = auth.refresh(tokens.refresh_token)               # serialise refreshes per session: reusing one revokes it
 
 auth.get_session(access_token)                            # instant revocation check
-auth.revoke_session(access_token)
-step_up = auth.create_step_up(access_token, action: "payout", amount: "250.00", currency: "EUR", return_to: url)
-auth.retrieve_step_up(access_token, step_up.id).approved? # act only on status "approved", for the same rule, amount and currency, and once per id
+
+amount = "250.00"
+step_up = auth.create_step_up(access_token, action: "payout", amount: amount, currency: "EUR", return_to: url)
+payout_approved = step_up.required == false
+if step_up.required == true && %w[payout device].include?(step_up.rule)
+  # After verification at step_up.verification_url, read the result. Accept each id only once.
+  result = auth.retrieve_step_up(access_token, step_up.id)
+  payout_approved = result.approved? && result.rule == step_up.rule &&
+                    result.amount == amount && result.currency == "EUR"
+end
 
 options = auth.create_agent_approval_options(access_token, challenge: agent_challenge).options # WebAuthn options for the browser
 consent = auth.submit_agent_consent(access_token, challenge: agent_challenge, decision: "approve", assertion: assertion,
                                     scopes: ["read"], organization_ids: [org_id], lifetime: 86_400)
 consent.approved? ? consent.code : consent.denied?        # the agent request secret (challenge) is never logged
+auth.revoke_session(access_token)
 ```
 
 Discovery and keys are fetched on first use and cached as the issuer's `Cache-Control` says; an unknown key id triggers at most one refetch per minute.

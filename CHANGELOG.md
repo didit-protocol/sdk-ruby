@@ -1,5 +1,19 @@
 # Changelog
 
+## [2.103.0](https://github.com/didit-protocol/sdk-ruby/compare/v2.102.0...v2.103.0) (2026-12-26)
+
+
+### Features
+
+* **webhooks:** type the wallet.alert.triggered event ([30d0b89](https://github.com/didit-protocol/sdk-ruby/commit/30d0b89682af9ddf898155ead992fbb74c158205))
+
+## [2.102.0](https://github.com/didit-protocol/sdk-ruby/compare/v2.101.2...v2.102.0) (2026-12-26)
+
+
+### Features
+
+* **spec:** sync API spec 2026-12-26 ([df31aeb](https://github.com/didit-protocol/sdk-ruby/commit/df31aeb893533fa95ed5909a7248b130409195a9))
+
 ## [2.101.2](https://github.com/didit-protocol/sdk-ruby/compare/v2.101.1...v2.101.2) (2026-12-26)
 
 
