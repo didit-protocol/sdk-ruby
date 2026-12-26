@@ -77,8 +77,10 @@ def payout_approved?(signed_in, amount)
   puts "verify first: #{step_up.verification_url}"
   print "press Enter once you are back: "
   $stdin.gets
-  # The ?status=approved on the return URL proves nothing: read the step-up.
-  AUTH.retrieve_step_up(signed_in.access_token, step_up.id.to_s).approved?
+  # The ?status=approved on the return URL proves nothing: read the step-up, and
+  # check that it was approved for this payout. Accept each step-up id only once.
+  result = AUTH.retrieve_step_up(signed_in.access_token, step_up.id.to_s)
+  result.approved? && %w[payout device].include?(result.rule) && result.amount == amount && result.currency == "EUR"
 end
 
 if $PROGRAM_NAME == __FILE__
