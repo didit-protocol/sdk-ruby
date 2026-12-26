@@ -172,4 +172,59 @@ RSpec.describe Didit::Internal::Request do
       expect(delays).to eq([2.0])
     end
   end
+
+  describe "timestamp serialization" do
+    let(:expected_utc) { "2025-12-31T19:00:00.123456Z" }
+    let(:offset_seconds) { 5 * 3600 }
+
+    def build_timestamp(frozen: false)
+      timestamp = Time.new(2026, 1, 1, 0, 0, Rational(123_456, 1_000_000), "+05:00")
+      frozen ? timestamp.freeze : timestamp
+    end
+
+    it "serializes mutable non-UTC timestamps without mutating them across all three paths" do
+      serializers = [
+        described_class.method(:query_value),
+        described_class.method(:json_value),
+        Didit::Internal::Multipart.method(:text)
+      ]
+
+      serializers.each do |serialize|
+        timestamp = build_timestamp
+        expect(serialize.call(timestamp)).to eq(expected_utc)
+        expect(timestamp.utc_offset).to eq(offset_seconds)
+        expect(timestamp).not_to be_utc
+      end
+    end
+
+    it "serializes frozen non-UTC timestamps across all three paths" do
+      serializers = [
+        described_class.method(:query_value),
+        described_class.method(:json_value),
+        Didit::Internal::Multipart.method(:text)
+      ]
+
+      serializers.each do |serialize|
+        timestamp = build_timestamp(frozen: true)
+        expect(serialize.call(timestamp)).to eq(expected_utc)
+        expect(timestamp.utc_offset).to eq(offset_seconds)
+        expect(timestamp).not_to be_utc
+      end
+    end
+
+    it "preserves caller timestamps through encode_query and JSON/multipart encode_body" do
+      query_time = build_timestamp
+      json_time = build_timestamp(frozen: true)
+      multipart_time = build_timestamp(frozen: true)
+
+      query = described_class.encode_query("since" => query_time)
+      json_body, = described_class.encode_body({ "at" => json_time }, nil, :json, [])
+      multipart_body, = described_class.encode_body({ "at" => multipart_time }, nil, :multipart, [])
+
+      expect(URI.decode_www_form(query)).to eq([["since", expected_utc]])
+      expect(JSON.parse(json_body)).to eq("at" => expected_utc)
+      expect(multipart_body).to include("name=\"at\"\r\n\r\n#{expected_utc}\r\n")
+      expect([query_time, json_time, multipart_time].map(&:utc_offset)).to eq([offset_seconds] * 3)
+    end
+  end
 end
