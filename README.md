@@ -275,7 +275,7 @@ tokens = auth.refresh(tokens.refresh_token)               # serialise refreshes 
 auth.get_session(access_token)                            # instant revocation check
 auth.revoke_session(access_token)
 step_up = auth.create_step_up(access_token, action: "payout", amount: "250.00", currency: "EUR", return_to: url)
-auth.retrieve_step_up(access_token, step_up.id).approved? # act only on status "approved"
+auth.retrieve_step_up(access_token, step_up.id).approved? # act only on status "approved", for the same rule, amount and currency, and once per id
 
 options = auth.create_agent_approval_options(access_token, challenge: agent_challenge).options # WebAuthn options for the browser
 consent = auth.submit_agent_consent(access_token, challenge: agent_challenge, decision: "approve", assertion: assertion,
