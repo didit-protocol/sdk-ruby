@@ -109,4 +109,90 @@ RSpec.describe Didit::Page do
     expect(raw.parse).to be_a(described_class)
     expect(raw.parse.map(&:session_id)).to eq(%w[a])
   end
+
+  it "isolates interleaved enumerators and independent next_page branches from the same page" do
+    stub_pages("#{base}?limit=2&offset=2", second_next: "#{base}?limit=2&offset=4")
+    page = client.sessions.list(limit: 2)
+    enum_a = page.auto_paging_each
+    enum_b = page.auto_paging_each
+
+    seen_a = [enum_a.next.session_id, enum_a.next.session_id, enum_a.next.session_id]
+    branch_a = page.next_page
+    seen_b = [enum_b.next.session_id, enum_b.next.session_id, enum_b.next.session_id]
+    branch_b = page.next_page
+
+    loop { seen_a << enum_a.next.session_id }
+    loop { seen_b << enum_b.next.session_id }
+
+    expect(seen_a).to eq(%w[a b c d e])
+    expect(seen_b).to eq(%w[a b c d e])
+    expect(branch_a.map(&:session_id)).to eq(%w[c d])
+    expect(branch_b.map(&:session_id)).to eq(%w[c d])
+    expect(branch_a.next_page.map(&:session_id)).to eq(%w[e])
+    expect(branch_b.next_page.map(&:session_id)).to eq(%w[e])
+    expect(branch_a.next_page.next_page).to be_nil
+  end
+
+  it "supports repeated and concurrent enumeration of the same page" do
+    stub_pages("#{base}?limit=2&offset=2", second_next: "#{base}?limit=2&offset=4")
+    page = client.sessions.list(limit: 2)
+    enum = page.auto_paging_each
+
+    expect(enum.map(&:session_id)).to eq(%w[a b c d e])
+    expect(enum.map(&:session_id)).to eq(%w[a b c d e])
+
+    results = Array.new(4) { Thread.new { page.auto_paging_each.map(&:session_id) } }.map(&:value)
+    expect(results).to all(eq(%w[a b c d e]))
+  end
+
+  it "rejects normalized loops across seeded history, interleaved enumerators and next_page branches" do
+    stub_request(:get, base).with(query: { "limit" => "2" })
+                            .to_return(body: page_json(%w[a], "#{base}?offset=2&limit=2"), headers: json_headers)
+    stub_request(:get, base).with(query: { "limit" => "2", "offset" => "2" })
+                            .to_return(body: page_json(%w[b], "#{base}?limit=2&offset=4"), headers: json_headers)
+    stub_request(:get, base).with(query: { "limit" => "2", "offset" => "4" })
+                            .to_return(body: page_json(%w[c], "#{base}?limit=2#again"), headers: json_headers)
+
+    page1 = client.sessions.list(limit: 2)
+    page2 = page1.next_page
+    enum_a = page1.auto_paging_each
+    enum_b = page2.auto_paging_each
+
+    expect(enum_a.next.session_id).to eq("a")
+    expect(enum_b.next.session_id).to eq("b")
+    expect(enum_a.next.session_id).to eq("b")
+    expect(enum_b.next.session_id).to eq("c")
+    expect { enum_b.next }.to raise_error(Didit::APIResponseValidationError, /twice/)
+    expect(enum_a.next.session_id).to eq("c")
+    expect { enum_a.next }.to raise_error(Didit::APIResponseValidationError, /twice/)
+    expect { page2.next_page.next_page }.to raise_error(Didit::APIResponseValidationError, /twice/)
+  end
+
+  it "enforces origin checks on subsequent pages during auto_paging_each and next_page branches" do
+    stub_request(:get, base).with(query: { "limit" => "2" })
+                            .to_return(body: page_json(%w[a b], "#{base}?limit=2&offset=2"), headers: json_headers)
+    stub_request(:get, base).with(query: { "limit" => "2", "offset" => "2" })
+                            .to_return(body: page_json(%w[c], "https://evil.example/v3/sessions/?offset=4"),
+                                       headers: json_headers)
+
+    page = client.sessions.list(limit: 2)
+    yielded = []
+    expect { page.auto_paging_each { |item| yielded << item.session_id } }
+      .to raise_error(Didit::APIResponseValidationError, /another origin/)
+    expect(yielded).to eq(%w[a b c])
+    expect { page.next_page.next_page }.to raise_error(Didit::APIResponseValidationError, /another origin/)
+    expect(a_request(:get, /evil\.example/)).not_to have_been_made
+  end
+
+  it "keeps page history intact when a subsequent fetch fails so enumeration can retry" do
+    stub_request(:get, base).with(query: { "limit" => "2" })
+                            .to_return(body: page_json(%w[a], "#{base}?limit=2&offset=2"), headers: json_headers)
+    stub_request(:get, base).with(query: { "limit" => "2", "offset" => "2" })
+                            .to_return({ status: 500 },
+                                       { body: page_json(%w[b], nil), headers: json_headers })
+
+    page = client.sessions.list(limit: 2)
+    expect { page.auto_paging_each.to_a }.to raise_error(Didit::InternalServerError)
+    expect(page.auto_paging_each.map(&:session_id)).to eq(%w[a b])
+  end
 end

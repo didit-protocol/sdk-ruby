@@ -13,6 +13,18 @@ module Didit
   class Page
     include Enumerable
 
+    EMPTY_SEEN = begin
+      # @type var empty_seen: Array[untyped]
+      empty_seen = []
+      empty_seen.freeze
+    end
+    EMPTY_HISTORY = begin
+      # @type var empty_history: Hash[untyped, bool]
+      empty_history = {}
+      empty_history.freeze
+    end
+    private_constant :EMPTY_SEEN, :EMPTY_HISTORY
+
     # @return [Array] the items of this page, typed
     attr_reader :results
 
@@ -24,7 +36,7 @@ module Didit
       @data = data.is_a?(Hash) ? data : {}
       list = @data["results"]
       @results = list.is_a?(Array) ? list.map { |value| Model.coerce(value, item) } : []
-      @seen = seen || [Page.normalize(prepared.uri)]
+      @seen = normalize_seen(seen, prepared.uri)
     end
 
     # @return [Integer, nil] the total number of items across pages
@@ -57,18 +69,13 @@ module Didit
     # Fetches the next page, or returns nil on the last one.
     # @return [Didit::Page, nil]
     def next_page
-      url = next_url
-      return nil if url.nil?
+      resolved = resolve_next(@seen)
+      return nil unless resolved
 
-      target = resolve(url)
-      key = Page.normalize(target)
-      if @seen.include?(key)
-        raise APIResponseValidationError.new(
-          "The API returned the pagination link #{Internal::Util.display_url(target)} twice; stopping to avoid " \
-          "a loop.", status: 200
-        )
-      end
-      @client.fetch_page(@prepared, target, @item, @seen + [key])
+      target, key = resolved
+      page = @client.fetch_page(@prepared, target, @item, EMPTY_SEEN)
+      page.replace_seen(@seen.merge(key => true).freeze)
+      page
     end
 
     # Iterates every item of every page, fetching pages as needed.
@@ -76,11 +83,13 @@ module Didit
     def auto_paging_each(&block)
       return enum_for(:auto_paging_each) unless block
 
+      # @type var visited: Hash[untyped, bool]
+      visited = @seen.dup
       # @type var page: Page[untyped]?
       page = self
       while page
         page.results.each(&block)
-        page = page.next_page
+        page = page.next_page_for_traversal(visited)
       end
       nil
     end
@@ -108,7 +117,46 @@ module Didit
       [Internal::Util.origin(uri), uri.path, query]
     end
 
+    protected
+
+    def next_page_for_traversal(visited)
+      resolved = resolve_next(visited)
+      return nil unless resolved
+
+      target, key = resolved
+      page = @client.fetch_page(@prepared, target, @item, EMPTY_SEEN)
+      visited[key] = true
+      page
+    end
+
+    def replace_seen(seen)
+      @seen = seen
+    end
+
     private
+
+    def normalize_seen(seen, uri)
+      return { Page.normalize(uri) => true }.freeze if seen.nil?
+      return seen.frozen? ? seen : seen.dup.freeze if seen.is_a?(Hash)
+      return EMPTY_HISTORY if seen.empty?
+
+      seen.to_h { |key| [key, true] }.freeze
+    end
+
+    def resolve_next(visited)
+      url = next_url
+      return nil if url.nil?
+
+      target = resolve(url)
+      key = Page.normalize(target)
+      if visited.key?(key)
+        raise APIResponseValidationError.new(
+          "The API returned the pagination link #{Internal::Util.display_url(target)} twice; stopping to avoid " \
+          "a loop.", status: 200
+        )
+      end
+      [target, key]
+    end
 
     def link(value)
       value.is_a?(String) && !value.strip.empty? ? value.strip : nil
