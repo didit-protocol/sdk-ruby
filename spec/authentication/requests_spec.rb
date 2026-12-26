@@ -238,6 +238,32 @@ module AuthenticationHelper
         end
       end
 
+      it "approves only the same payout in the code exchange example" do
+        ENV.update("DIDIT_APPLICATION_ID" => APPLICATION_ID, "DIDIT_REDIRECT_URI" => REDIRECT_URI,
+                   "DIDIT_AUTH_ISSUER" => ISSUER)
+        script = Module.new
+        load File.expand_path("../../examples/authentication/code_exchange.rb", __dir__), script
+        extend script
+        signed_in = script::SignedIn.new(access_token: ACCESS_TOKEN)
+        allow($stdin).to receive(:gets).and_return("\n")
+        allow(self).to receive(:puts)
+        allow(self).to receive(:print)
+
+        issuer.reply(:post, "/step-up/", 201, step_up_required)
+        approved = body.merge("status" => "approved")
+        changes = [{ "rule" => "device" }, { "amount" => "1500.01" }, { "currency" => "USD" }, { "status" => "pending" }]
+        changes.each do |change|
+          issuer.reply(:get, "/step-up/#{STEP_UP_ID}/", 200, approved.merge(change))
+          expect(payout_approved?(signed_in, "1500.00")).to be(false)
+        end
+
+        %w[payout device].each do |rule|
+          issuer.reply(:post, "/step-up/", 201, step_up_required.merge("rule" => rule))
+          issuer.reply(:get, "/step-up/#{STEP_UP_ID}/", 200, approved.merge("rule" => rule))
+          expect(payout_approved?(signed_in, "1500.00")).to be(true)
+        end
+      end
+
       it "percent-encodes the id as one path segment" do
         expect { auth.retrieve_step_up(ACCESS_TOKEN, "a/b c?d#e%") }.to raise_error(Didit::NotFoundError)
         expect(issuer.requests.last.uri.to_s).to end_with("/step-up/a%2Fb%20c%3Fd%23e%25/")
