@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.101.1](https://github.com/didit-protocol/sdk-ruby/compare/v2.101.0...v2.101.1) (2026-12-26)
+
+
+### Bug Fixes
+
+* avoid mutating caller Time values during request serialization ([#395](https://github.com/didit-protocol/sdk-ruby/issues/395)) ([0dfdb32](https://github.com/didit-protocol/sdk-ruby/commit/0dfdb32c69f766d61b2bd274d6c69cf4ac85ca73))
+
 ## [2.101.0](https://github.com/didit-protocol/sdk-ruby/compare/v2.100.0...v2.101.0) (2026-12-26)
 
 
