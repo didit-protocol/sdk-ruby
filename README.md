@@ -274,7 +274,6 @@ id = auth.verify_id_token(tokens.id_token, nonce: session[:nonce])
 tokens = auth.refresh(tokens.refresh_token)               # serialise refreshes per session: reusing one revokes it
 
 auth.get_session(access_token)                            # instant revocation check
-auth.revoke_session(access_token)
 
 amount = "250.00"
 step_up = auth.create_step_up(access_token, action: "payout", amount: amount, currency: "EUR", return_to: url)
@@ -290,6 +289,7 @@ options = auth.create_agent_approval_options(access_token, challenge: agent_chal
 consent = auth.submit_agent_consent(access_token, challenge: agent_challenge, decision: "approve", assertion: assertion,
                                     scopes: ["read"], organization_ids: [org_id], lifetime: 86_400)
 consent.approved? ? consent.code : consent.denied?        # the agent request secret (challenge) is never logged
+auth.revoke_session(access_token)
 ```
 
 Discovery and keys are fetched on first use and cached as the issuer's `Cache-Control` says; an unknown key id triggers at most one refetch per minute.
