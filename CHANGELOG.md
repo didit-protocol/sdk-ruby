@@ -1,5 +1,19 @@
 # Changelog
 
+## [2.100.0](https://github.com/didit-protocol/sdk-ruby/compare/v2.99.0...v2.100.0) (2026-12-26)
+
+
+### API changes that can break typed code
+
+* **spec:** `proof_of_address.verify` (`POST /v3/poa/`): response `poa.poa_parsed_address.formatted_address`: removed ([68d3e22](https://github.com/didit-protocol/sdk-ruby/commit/68d3e22a8dfea226d07fe6deed1f711f51301149))
+* **spec:** `proof_of_address.verify` (`POST /v3/poa/`): response `poa.poa_parsed_address.raw_results`: removed ([68d3e22](https://github.com/didit-protocol/sdk-ruby/commit/68d3e22a8dfea226d07fe6deed1f711f51301149))
+
+
+### Features
+
+* **spec:** sync API spec 2026-12-25 ([9b2d12d](https://github.com/didit-protocol/sdk-ruby/commit/9b2d12d88e261b9874396ae40c83a8ebf99df448))
+* **spec:** sync API spec 2026-12-26 ([68d3e22](https://github.com/didit-protocol/sdk-ruby/commit/68d3e22a8dfea226d07fe6deed1f711f51301149))
+
 ## [2.99.0](https://github.com/didit-protocol/sdk-ruby/compare/v2.98.0...v2.99.0) (2026-12-25)
 
 
