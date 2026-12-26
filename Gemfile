@@ -11,6 +11,8 @@ gem "jwt", ENV["JWT_VERSION"] if ENV["JWT_VERSION"]
 
 group :test do
   gem "rack", "~> 3.1"
+  # RBS 4 needs Ruby 3.3 or newer (spec/contract_spec.rb checks generated signatures with it).
+  gem "rbs", "~> 4.2", require: false if RUBY_VERSION >= "3.3"
   gem "rspec", "~> 3.13"
   # Development only: simplecov 1.x needs Ruby 3.3, the SDK still supports Ruby 3.1 and 3.2 (see gemspec).
   if RUBY_VERSION >= "3.3"

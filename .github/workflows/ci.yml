@@ -30,7 +30,7 @@ jobs:
     runs-on: ${{ matrix.os }}
     timeout-minutes: 20
     env:
-      BUNDLE_WITHOUT: lint
+      BUNDLE_WITHOUT: lint:typecheck
     strategy:
       fail-fast: false
       matrix:
@@ -160,7 +160,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     env:
-      BUNDLE_WITHOUT: lint
+      BUNDLE_WITHOUT: lint:typecheck
     steps:
       - name: Check out the repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
