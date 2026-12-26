@@ -214,9 +214,8 @@ module Didit
     end
 
     # Structured, geocoded breakdown of the document address. `null` when the address could not be parsed. When the
-    # address was read in Latin script and a Latin-script name exists for the place, `street_1`, `street_2`, `city`,
-    # `region` and `formatted_address` come in Latin script; `postal_code`, `country`, coordinates and `raw_results`
-    # are unchanged. `formatted_address` and `raw_results` are returned only when `save_api_request` is `true`.
+    # address was read in Latin script and a Latin-script name exists for the place, `street_1`, `street_2`, `city`
+    # and `region` come in Latin script; `postal_code`, `country` and `document_location` are unchanged.
     class ProofOfAddressVerifyResponsePoaPoaParsedAddress < Didit::Model
       field :street_1, "street_1", :string
       field :street_2, "street_2", :string
@@ -225,63 +224,10 @@ module Didit
       field :country, "country", :string
       field :postal_code, "postal_code", :string
       field :document_location, "document_location", "ProofOfAddressVerifyResponsePoaPoaParsedAddressDocumentLocation"
-      field :formatted_address, "formatted_address", :string
-      field :raw_results, "raw_results", "ProofOfAddressVerifyResponsePoaPoaParsedAddressRawResults"
     end
 
     # Geocoded coordinates of the document address.
     class ProofOfAddressVerifyResponsePoaPoaParsedAddressDocumentLocation < Didit::Model
-      field :latitude, "latitude", :float
-      field :longitude, "longitude", :float
-    end
-
-    # Raw geocoder result for the address, including coordinates. Returned only when `save_api_request` is `true`.
-    class ProofOfAddressVerifyResponsePoaPoaParsedAddressRawResults < Didit::Model
-      field :types, "types", [:array, :string]
-      field :geometry, "geometry", "ProofOfAddressVerifyResponsePoaPoaParsedAddressRawResultsGeometry"
-      field :place_id, "place_id", :string
-      field :formatted_address, "formatted_address", :string
-      field :navigation_points, "navigation_points", [:array, "ProofOfAddressVerifyResponsePoaPoaParsedAddressRawResultsNavigationPoints"]
-      field :address_components, "address_components", [:array, "ProofOfAddressVerifyResponsePoaPoaParsedAddressRawResultsAddressComponents"]
-    end
-
-    class ProofOfAddressVerifyResponsePoaPoaParsedAddressRawResultsAddressComponents < Didit::Model
-      field :types, "types", [:array, :string]
-      field :long_name, "long_name", :string
-      field :short_name, "short_name", :string
-    end
-
-    class ProofOfAddressVerifyResponsePoaPoaParsedAddressRawResultsGeometry < Didit::Model
-      field :location, "location", "ProofOfAddressVerifyResponsePoaPoaParsedAddressRawResultsGeometryLocation"
-      field :viewport, "viewport", "ProofOfAddressVerifyResponsePoaPoaParsedAddressRawResultsGeometryViewport"
-      field :location_type, "location_type", :string
-    end
-
-    class ProofOfAddressVerifyResponsePoaPoaParsedAddressRawResultsGeometryLocation < Didit::Model
-      field :lat, "lat", :float
-      field :lng, "lng", :float
-    end
-
-    class ProofOfAddressVerifyResponsePoaPoaParsedAddressRawResultsGeometryViewport < Didit::Model
-      field :northeast, "northeast", "ProofOfAddressVerifyResponsePoaPoaParsedAddressRawResultsGeometryViewportNortheast"
-      field :southwest, "southwest", "ProofOfAddressVerifyResponsePoaPoaParsedAddressRawResultsGeometryViewportSouthwest"
-    end
-
-    class ProofOfAddressVerifyResponsePoaPoaParsedAddressRawResultsGeometryViewportNortheast < Didit::Model
-      field :lat, "lat", :float
-      field :lng, "lng", :float
-    end
-
-    class ProofOfAddressVerifyResponsePoaPoaParsedAddressRawResultsGeometryViewportSouthwest < Didit::Model
-      field :lat, "lat", :float
-      field :lng, "lng", :float
-    end
-
-    class ProofOfAddressVerifyResponsePoaPoaParsedAddressRawResultsNavigationPoints < Didit::Model
-      field :location, "location", "ProofOfAddressVerifyResponsePoaPoaParsedAddressRawResultsNavigationPointsLocation"
-    end
-
-    class ProofOfAddressVerifyResponsePoaPoaParsedAddressRawResultsNavigationPointsLocation < Didit::Model
       field :latitude, "latitude", :float
       field :longitude, "longitude", :float
     end

@@ -191,61 +191,9 @@ module Didit
       def country: () -> String?
       def postal_code: () -> String?
       def document_location: () -> Didit::Types::ProofOfAddressVerifyResponsePoaPoaParsedAddressDocumentLocation?
-      def formatted_address: () -> String?
-      def raw_results: () -> Didit::Types::ProofOfAddressVerifyResponsePoaPoaParsedAddressRawResults?
     end
 
     class ProofOfAddressVerifyResponsePoaPoaParsedAddressDocumentLocation < Didit::Model
-      def latitude: () -> Float?
-      def longitude: () -> Float?
-    end
-
-    class ProofOfAddressVerifyResponsePoaPoaParsedAddressRawResults < Didit::Model
-      def types: () -> Array[String]?
-      def geometry: () -> Didit::Types::ProofOfAddressVerifyResponsePoaPoaParsedAddressRawResultsGeometry?
-      def place_id: () -> String?
-      def formatted_address: () -> String?
-      def navigation_points: () -> Array[Didit::Types::ProofOfAddressVerifyResponsePoaPoaParsedAddressRawResultsNavigationPoints]?
-      def address_components: () -> Array[Didit::Types::ProofOfAddressVerifyResponsePoaPoaParsedAddressRawResultsAddressComponents]?
-    end
-
-    class ProofOfAddressVerifyResponsePoaPoaParsedAddressRawResultsAddressComponents < Didit::Model
-      def types: () -> Array[String]?
-      def long_name: () -> String?
-      def short_name: () -> String?
-    end
-
-    class ProofOfAddressVerifyResponsePoaPoaParsedAddressRawResultsGeometry < Didit::Model
-      def location: () -> Didit::Types::ProofOfAddressVerifyResponsePoaPoaParsedAddressRawResultsGeometryLocation?
-      def viewport: () -> Didit::Types::ProofOfAddressVerifyResponsePoaPoaParsedAddressRawResultsGeometryViewport?
-      def location_type: () -> String?
-    end
-
-    class ProofOfAddressVerifyResponsePoaPoaParsedAddressRawResultsGeometryLocation < Didit::Model
-      def lat: () -> Float?
-      def lng: () -> Float?
-    end
-
-    class ProofOfAddressVerifyResponsePoaPoaParsedAddressRawResultsGeometryViewport < Didit::Model
-      def northeast: () -> Didit::Types::ProofOfAddressVerifyResponsePoaPoaParsedAddressRawResultsGeometryViewportNortheast?
-      def southwest: () -> Didit::Types::ProofOfAddressVerifyResponsePoaPoaParsedAddressRawResultsGeometryViewportSouthwest?
-    end
-
-    class ProofOfAddressVerifyResponsePoaPoaParsedAddressRawResultsGeometryViewportNortheast < Didit::Model
-      def lat: () -> Float?
-      def lng: () -> Float?
-    end
-
-    class ProofOfAddressVerifyResponsePoaPoaParsedAddressRawResultsGeometryViewportSouthwest < Didit::Model
-      def lat: () -> Float?
-      def lng: () -> Float?
-    end
-
-    class ProofOfAddressVerifyResponsePoaPoaParsedAddressRawResultsNavigationPoints < Didit::Model
-      def location: () -> Didit::Types::ProofOfAddressVerifyResponsePoaPoaParsedAddressRawResultsNavigationPointsLocation?
-    end
-
-    class ProofOfAddressVerifyResponsePoaPoaParsedAddressRawResultsNavigationPointsLocation < Didit::Model
       def latitude: () -> Float?
       def longitude: () -> Float?
     end
