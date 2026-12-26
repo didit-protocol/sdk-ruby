@@ -73,12 +73,15 @@ def payout_approved?(signed_in, amount)
   )
   # Fail closed: only an explicit "required": false lets the payout go ahead.
   return true if step_up.required == false
+  return false unless step_up.required == true && %w[payout device].include?(step_up.rule)
 
   puts "verify first: #{step_up.verification_url}"
   print "press Enter once you are back: "
   $stdin.gets
-  # The ?status=approved on the return URL proves nothing: read the step-up.
-  AUTH.retrieve_step_up(signed_in.access_token, step_up.id.to_s).approved?
+  # The ?status=approved on the return URL proves nothing: read the step-up, and
+  # check that it was approved for this payout. Accept each step-up id only once.
+  result = AUTH.retrieve_step_up(signed_in.access_token, step_up.id.to_s)
+  result.approved? && result.rule == step_up.rule && result.amount == amount && result.currency == "EUR"
 end
 
 if $PROGRAM_NAME == __FILE__

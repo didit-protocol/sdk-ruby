@@ -274,14 +274,22 @@ id = auth.verify_id_token(tokens.id_token, nonce: session[:nonce])
 tokens = auth.refresh(tokens.refresh_token)               # serialise refreshes per session: reusing one revokes it
 
 auth.get_session(access_token)                            # instant revocation check
-auth.revoke_session(access_token)
-step_up = auth.create_step_up(access_token, action: "payout", amount: "250.00", currency: "EUR", return_to: url)
-auth.retrieve_step_up(access_token, step_up.id).approved? # act only on status "approved"
+
+amount = "250.00"
+step_up = auth.create_step_up(access_token, action: "payout", amount: amount, currency: "EUR", return_to: url)
+payout_approved = step_up.required == false
+if step_up.required == true && %w[payout device].include?(step_up.rule)
+  # After verification at step_up.verification_url, read the result. Accept each id only once.
+  result = auth.retrieve_step_up(access_token, step_up.id)
+  payout_approved = result.approved? && result.rule == step_up.rule &&
+                    result.amount == amount && result.currency == "EUR"
+end
 
 options = auth.create_agent_approval_options(access_token, challenge: agent_challenge).options # WebAuthn options for the browser
 consent = auth.submit_agent_consent(access_token, challenge: agent_challenge, decision: "approve", assertion: assertion,
                                     scopes: ["read"], organization_ids: [org_id], lifetime: 86_400)
 consent.approved? ? consent.code : consent.denied?        # the agent request secret (challenge) is never logged
+auth.revoke_session(access_token)
 ```
 
 Discovery and keys are fetched on first use and cached as the issuer's `Cache-Control` says; an unknown key id triggers at most one refetch per minute.
