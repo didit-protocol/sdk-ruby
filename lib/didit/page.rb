@@ -140,10 +140,7 @@ module Didit
       return seen.frozen? ? seen : seen.dup.freeze if seen.is_a?(Hash)
       return EMPTY_HISTORY if seen.empty?
 
-      # @type var history: Hash[untyped, bool]
-      history = {}
-      seen.each { |key| history[key] = true }
-      history.freeze
+      seen.to_h { |key| [key, true] }.freeze
     end
 
     def resolve_next(visited)
