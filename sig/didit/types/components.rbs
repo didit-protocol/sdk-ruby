@@ -11331,11 +11331,29 @@ module Didit
       def `type`: () -> String
     end
 
+    class PhoneLookupAddOnPrice < Didit::Model
+      def price_usd: () -> String
+      def price_eur: () -> String
+      def add_on_to: () -> String
+      def total_price_usd: () -> String
+    end
+
     class PhoneLookupList < Didit::Model
       def count: () -> Integer?
       def `next`: () -> String?
       def previous: () -> String?
       def results: () -> Array[Didit::Types::PhoneLookupSummary]?
+    end
+
+    class PhoneLookupPrice < Didit::Model
+      def price_usd: () -> String
+      def price_eur: () -> String
+    end
+
+    class PhoneLookupPricing < Didit::Model
+      def basic: () -> Didit::Types::PhoneLookupPrice
+      def risk: () -> Didit::Types::PhoneLookupPrice
+      def social: () -> Didit::Types::PhoneLookupAddOnPrice
     end
 
     class PhoneLookupSummary < Didit::Model

@@ -13067,11 +13067,33 @@ module Didit
       field :type, "type", :string
     end
 
+    # The list price of an add-on, before your plan discount, and what the lookup costs with it.
+    class PhoneLookupAddOnPrice < Didit::Model
+      field :price_usd, "price_usd", :string
+      field :price_eur, "price_eur", :string
+      field :add_on_to, "add_on_to", :string
+      field :total_price_usd, "total_price_usd", :string
+    end
+
     class PhoneLookupList < Didit::Model
       field :count, "count", :integer
       field :next, "next", :string
       field :previous, "previous", :string
       field :results, "results", [:array, "PhoneLookupSummary"]
+    end
+
+    # The list price of one lookup, before your plan discount.
+    class PhoneLookupPrice < Didit::Model
+      field :price_usd, "price_usd", :string
+      field :price_eur, "price_eur", :string
+    end
+
+    # The list prices of a phone lookup, the same in every country. `basic` and `risk` are alternatives; `social` is
+    # charged on top of `risk`.
+    class PhoneLookupPricing < Didit::Model
+      field :basic, "basic", "PhoneLookupPrice"
+      field :risk, "risk", "PhoneLookupPrice"
+      field :social, "social", "PhoneLookupAddOnPrice"
     end
 
     # One result from your application's Phone risk lookup history.

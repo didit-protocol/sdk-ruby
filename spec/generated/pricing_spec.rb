@@ -395,6 +395,40 @@ RSpec.describe Didit::Resources::Pricing do
     exercise_readers(result)
   end
 
+  it "pricing.phone_lookup sends GET /v3/organization/phone-lookup-pricing/" do
+    calls = stub_api(status: 200, body: <<~'JSON')
+      {
+        "basic": {
+          "price_usd": "0.0060",
+          "price_eur": "0.0055"
+        },
+        "risk": {
+          "price_usd": "0.0400",
+          "price_eur": "0.0369"
+        },
+        "social": {
+          "price_usd": "0.0500",
+          "price_eur": "0.0462",
+          "add_on_to": "risk",
+          "total_price_usd": "0.0900"
+        }
+      }
+    JSON
+    result = client.pricing.phone_lookup
+    request = expect_api_request(
+      calls,
+      method: :get,
+      url: "https://verification.didit.me/v3/organization/phone-lookup-pricing/",
+      query: [],
+      auth: :none,
+      accept: "application/json"
+    )
+    expect_no_body(request)
+    expect(result).to be_a(Didit::Types::PhoneLookupPricing)
+    expect(result.to_h).to eq(JSON.parse(calls.body, symbolize_names: true))
+    exercise_readers(result)
+  end
+
   it "pricing.phone_verification sends GET /v3/organization/phone-verification-pricing/" do
     calls = stub_api(status: 200, body: <<~'JSON')
       {
