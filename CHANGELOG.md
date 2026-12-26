@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.101.2](https://github.com/didit-protocol/sdk-ruby/compare/v2.101.1...v2.101.2) (2026-12-26)
+
+
+### Performance Improvements
+
+* **pagination:** avoid quadratic history scans and copies ([#397](https://github.com/didit-protocol/sdk-ruby/issues/397)) ([4dcb00f](https://github.com/didit-protocol/sdk-ruby/commit/4dcb00f522eb2955519cc405695ee651ce7991b0))
+
 ## [2.101.1](https://github.com/didit-protocol/sdk-ruby/compare/v2.101.0...v2.101.1) (2026-12-26)
 
 
