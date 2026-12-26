@@ -182,7 +182,7 @@ module Didit
 
       def query_value(value)
         case value
-        when Time then value.utc.iso8601(6)
+        when Time then value.getutc.iso8601(6)
         when Date then value.iso8601
         else value.to_s
         end
@@ -216,7 +216,7 @@ module Didit
           value.each { |k, v| out[k.to_s] = json_value(v) unless v.equal?(OMIT) }
           out
         when Array then value.map { |v| json_value(v) }
-        when Time then value.utc.iso8601(6)
+        when Time then value.getutc.iso8601(6)
         when Date then value.iso8601
         when Symbol then value.to_s
         when Didit::Model then json_value(value.to_h)
