@@ -159,11 +159,9 @@ RSpec.describe "API contract" do
   end
 
   it "matches the RBS signature of every generated method" do
-    begin
-      require "rbs"
-    rescue LoadError
-      skip "the rbs gem comes with Steep, on Ruby 3.3 or newer"
-    end
+    skip "RBS 4 requires Ruby 3.3 or newer" if Gem::Version.new(RUBY_VERSION) < Gem::Version.new("3.3")
+
+    require "rbs"
     signatures = Contract.signatures
     Contract.server.each do |op|
       method = Contract.method_for(op[:name])
