@@ -32,7 +32,7 @@ module Didit
       def text(value)
         case value
         when Hash, Array then JSON.generate(Request.json_value(value))
-        when Time then value.utc.iso8601(6)
+        when Time then value.getutc.iso8601(6)
         when Date then value.iso8601
         else value.to_s
         end
