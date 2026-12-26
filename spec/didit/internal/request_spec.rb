@@ -213,11 +213,11 @@ RSpec.describe Didit::Internal::Request do
     end
 
     it "preserves caller timestamps through encode_query and JSON/multipart encode_body" do
-      query_time = build_timestamp
+      query_time = build_timestamp(frozen: true)
       json_time = build_timestamp(frozen: true)
       multipart_time = build_timestamp(frozen: true)
 
-      query = described_class.encode_query("since" => query_time)
+      query = described_class.encode_query("since" => [query_time])
       json_body, = described_class.encode_body({ "at" => json_time }, nil, :json, [])
       multipart_body, = described_class.encode_body({ "at" => multipart_time }, nil, :multipart, [])
 
