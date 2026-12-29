@@ -178,7 +178,8 @@ RSpec.describe Didit::Resources::Account do
           {
             "product": "authentication",
             "status": "disabled",
-            "modules": {}
+            "modules": {
+            }
           }
         ]
       }
@@ -259,7 +260,8 @@ RSpec.describe Didit::Resources::Account do
               {
                 "product": "authentication",
                 "status": "disabled",
-                "modules": {}
+                "modules": {
+                }
               }
             ]
           }
@@ -332,7 +334,8 @@ RSpec.describe Didit::Resources::Account do
           {
             "product": "authentication",
             "status": "disabled",
-            "modules": {}
+            "modules": {
+            }
           }
         ]
       }
@@ -392,7 +395,8 @@ RSpec.describe Didit::Resources::Account do
           {
             "product": "authentication",
             "status": "disabled",
-            "modules": {}
+            "modules": {
+            }
           }
         ]
       }

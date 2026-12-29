@@ -291,7 +291,9 @@ RSpec.describe Didit::Resources::Bank do
           "bic": "XXXXESBBXXX",
           "account_number": null,
           "sort_code": null,
-          "other": []
+          "other": [
+      
+          ]
         },
         "account_ref": "ar_f3c1a85e9d27b640c8e1",
         "account_ref_previous": null,
@@ -749,7 +751,9 @@ RSpec.describe Didit::Resources::Bank do
               "bic": "XXXXESBBXXX",
               "account_number": null,
               "sort_code": null,
-              "other": []
+              "other": [
+      
+              ]
             },
             "account_ref": "ar_f3c1a85e9d27b640c8e1",
             "account_ref_previous": null,
@@ -1089,7 +1093,9 @@ RSpec.describe Didit::Resources::Bank do
               "bic": null
             },
             "remittance": {
-              "unstructured": [],
+              "unstructured": [
+      
+              ],
               "structured": null,
               "reference": null
             },
@@ -1684,7 +1690,9 @@ RSpec.describe Didit::Resources::Bank do
             "updated_at": "2026-11-20T06:00:12Z"
           }
         ],
-        "modified": [],
+        "modified": [
+      
+        ],
         "removed": [
           {
             "id": "e5b1f8a3-0d47-4c92-a6e0-7f3c2d9b1845",
