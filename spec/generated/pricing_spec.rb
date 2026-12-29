@@ -50,8 +50,7 @@ RSpec.describe Didit::Resources::Pricing do
                 "available": false,
                 "market": null,
                 "price_usd": null,
-                "add_ons": {
-                },
+                "add_ons": {},
                 "ongoing": {
                   "available": false,
                   "price_usd_per_month": null
@@ -179,15 +178,11 @@ RSpec.describe Didit::Resources::Pricing do
           },
           "bank_data_api_one_time": {
             "live_applications": false,
-            "countries": [
-      
-            ]
+            "countries": []
           },
           "bank_data_api_ongoing": {
             "live_applications": false,
-            "countries": [
-      
-            ]
+            "countries": []
           },
           "account_check": {
             "live": true,

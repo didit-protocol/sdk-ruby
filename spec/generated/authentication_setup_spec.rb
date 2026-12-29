@@ -72,8 +72,7 @@ RSpec.describe Didit::Resources::AuthenticationSetup do
           "font": "Inter",
           "theme": "device"
         },
-        "texts": {
-        },
+        "texts": {},
         "defaults": {
           "sign_in_title": "Sign in to Docs Demo (Sandbox)",
           "subtitle": "Welcome back! Sign in to continue.",
@@ -154,9 +153,7 @@ RSpec.describe Didit::Resources::AuthenticationSetup do
         "redirect_uris": [
           "https://app.example.com/auth/callback"
         ],
-        "allowed_origins": [
-      
-        ],
+        "allowed_origins": [],
         "post_logout_redirect_uri": "",
         "session_lifetime": 2592000,
         "idle_timeout": 86400,
@@ -165,9 +162,7 @@ RSpec.describe Didit::Resources::AuthenticationSetup do
         "revoke_on_password_change": true,
         "allow_subaddresses": false,
         "signup_policy": "anyone",
-        "allowed_email_domains": [
-      
-        ]
+        "allowed_email_domains": []
       }
     JSON
     result = client.authentication_setup.get_configuration(
@@ -498,18 +493,14 @@ RSpec.describe Didit::Resources::AuthenticationSetup do
         "sign_in_ui": "hosted",
         "agent_humans_only": false,
         "agents_enabled": false,
-        "agent_scopes": [
-      
-        ],
+        "agent_scopes": [],
         "agent_lifetime": 604800,
         "agent_idle_timeout": 7200,
         "agent_approval": "passkey",
         "organizations_enabled": false,
         "mfa_policy": "organization_admins",
         "default_member_role": "member",
-        "webhook_events_disabled": [
-      
-        ]
+        "webhook_events_disabled": []
       }
     JSON
     result = client.authentication_setup.get_settings(
@@ -733,8 +724,7 @@ RSpec.describe Didit::Resources::AuthenticationSetup do
           "font": "Inter",
           "theme": "device"
         },
-        "texts": {
-        },
+        "texts": {},
         "defaults": {
           "sign_in_title": "Sign in to Docs Demo (Sandbox)",
           "subtitle": "Welcome back! Sign in to continue.",
@@ -814,9 +804,7 @@ RSpec.describe Didit::Resources::AuthenticationSetup do
         "redirect_uris": [
           "https://app.example.com/auth/callback"
         ],
-        "allowed_origins": [
-      
-        ],
+        "allowed_origins": [],
         "post_logout_redirect_uri": "",
         "session_lifetime": 604800,
         "idle_timeout": 86400,
@@ -825,9 +813,7 @@ RSpec.describe Didit::Resources::AuthenticationSetup do
         "revoke_on_password_change": true,
         "allow_subaddresses": false,
         "signup_policy": "invited",
-        "allowed_email_domains": [
-      
-        ]
+        "allowed_email_domains": []
       }
     JSON
     result = client.authentication_setup.update_configuration(
@@ -1057,18 +1043,14 @@ RSpec.describe Didit::Resources::AuthenticationSetup do
         "sign_in_ui": "hosted",
         "agent_humans_only": false,
         "agents_enabled": false,
-        "agent_scopes": [
-      
-        ],
+        "agent_scopes": [],
         "agent_lifetime": 604800,
         "agent_idle_timeout": 7200,
         "agent_approval": "passkey",
         "organizations_enabled": false,
         "mfa_policy": "everyone",
         "default_member_role": "member",
-        "webhook_events_disabled": [
-      
-        ]
+        "webhook_events_disabled": []
       }
     JSON
     result = client.authentication_setup.update_settings(

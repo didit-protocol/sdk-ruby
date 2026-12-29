@@ -30,15 +30,9 @@ RSpec.describe Didit::Resources::Phone do
           "verification_method": null,
           "verification_attempts": 0,
           "verified_at": null,
-          "warnings": [
-      
-          ],
-          "lifecycle": [
-      
-          ],
-          "matches": [
-      
-          ],
+          "warnings": [],
+          "lifecycle": [],
+          "matches": [],
           "phone_intelligence": {
             "score": 3.0,
             "phone_type_risk": "Low",
@@ -49,9 +43,7 @@ RSpec.describe Didit::Resources::Phone do
             "is_ported": false,
             "is_recently_ported": false,
             "carrier_type": "mobile",
-            "reason_codes": [
-      
-            ]
+            "reason_codes": []
           },
           "enrichment": {
             "score": 3.0,
@@ -63,9 +55,7 @@ RSpec.describe Didit::Resources::Phone do
             "is_ported": false,
             "is_recently_ported": false,
             "carrier_type": "mobile",
-            "reason_codes": [
-      
-            ]
+            "reason_codes": []
           }
         },
         "vendor_data": "lead-123",
@@ -163,9 +153,7 @@ RSpec.describe Didit::Resources::Phone do
           "verification_method": "whatsapp",
           "verification_attempts": 1,
           "verified_at": "2026-06-12T01:24:47.311323Z",
-          "warnings": [
-      
-          ],
+          "warnings": [],
           "lifecycle": [
             {
               "type": "PHONE_VERIFICATION_MESSAGE_SENT",
@@ -206,9 +194,7 @@ RSpec.describe Didit::Resources::Phone do
               "fee": 0
             }
           ],
-          "matches": [
-      
-          ]
+          "matches": []
         },
         "vendor_data": "user-1234",
         "metadata": null,
@@ -725,9 +711,7 @@ RSpec.describe Didit::Resources::Phone do
       {
         "decision": "allow",
         "score": 12,
-        "matched_rules": [
-      
-        ],
+        "matched_rules": [],
         "policy": {
           "policy_id": "9d3e0f25-7b69-4c14-8f38-2e5a9b1c6d44",
           "score": 40,
@@ -735,9 +719,7 @@ RSpec.describe Didit::Resources::Phone do
             "sim_swap"
           ]
         },
-        "challenge_channels": [
-      
-        ],
+        "challenge_channels": [],
         "email": null,
         "existing_user": false,
         "exception": null

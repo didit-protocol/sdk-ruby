@@ -483,8 +483,7 @@ RSpec.describe Didit::Resources::Messages do
         ],
         "status_callback_url": "",
         "inbound_url": "",
-        "opt_out": {
-        },
+        "opt_out": {},
         "append_opt_out_line": true
       }
     JSON
@@ -552,8 +551,7 @@ RSpec.describe Didit::Resources::Messages do
             ],
             "status_callback_url": "",
             "inbound_url": "",
-            "opt_out": {
-            },
+            "opt_out": {},
             "append_opt_out_line": true
           }
         ]
@@ -594,8 +592,7 @@ RSpec.describe Didit::Resources::Messages do
         ],
         "status_callback_url": "",
         "inbound_url": "",
-        "opt_out": {
-        },
+        "opt_out": {},
         "append_opt_out_line": true
       }
     JSON
