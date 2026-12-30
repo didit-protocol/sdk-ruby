@@ -2363,7 +2363,8 @@ module Didit
       #
       # Setting `is_skipped: true` drops the party out of the Key People aggregation and immediately recomputes the
       # `KYBKeyPeopleCheck` and the parent session status, so the business session can settle and then be approved or
-      # declined. Sending `is_skipped: false` puts the party back in scope and the check goes back to waiting on it.
+      # declined. Sending `is_skipped: false` puts the party back in scope and the check goes back to waiting on it,
+      # or to `In Review` for an owner company beyond the workflow's `kyb_corporate_max_levels`.
       #
       # Unlike the applicant-facing skip in the hosted Key People screen, this endpoint is **not** gated by the role's
       # `allow_skip` setting - that flag limits what the applicant may decide, not what your analyst may override.

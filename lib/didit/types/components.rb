@@ -14551,9 +14551,11 @@ module Didit
     # `first_name_latin` / `last_name_latin` / etc. as a fallback. Documents that print the holder's parents add
     # `father_name`/`mother_name` when each parent is labelled, `parent_1_name`/`parent_2_name` when they are not, or
     # `parents_names` when they were read as a single text, plus the matching `*_document_number` when it is printed,
-    # and `legal_representative_name`/`legal_representative_document_number` for a minor's legal representative. These
-    # keys are absent when the document does not print them, and the names (the legal representative's too) are `null`
-    # when the workflow returns `extra_fields` but not `last_name`.
+    # and `legal_representative_name`/`legal_representative_document_number` for a minor's legal representative. The
+    # backs of the 2000 and 2023 Greek ID cards add the father's given name only: `father_name` from the text printed
+    # in Latin letters and `father_name_non_latin` from the text printed in Greek letters. These keys are absent when
+    # the document does not print them or they were not read, and the names (the legal representative's too) are
+    # `null` when the workflow returns `extra_fields` but not `last_name`.
     class SessionDecisionIdVerificationsExtraFields < Didit::Model
       field :dl_categories, "dl_categories", [:array, :string]
       field :blood_group, "blood_group", :string
