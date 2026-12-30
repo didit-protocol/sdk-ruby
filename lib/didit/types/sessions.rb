@@ -1303,14 +1303,17 @@ module Didit
       VALUES = [UTILITY_BILL, BANK_STATEMENT, GOVERNMENT_ISSUED_DOCUMENT, OTHER_POA_DOCUMENT, UNKNOWN].freeze
     end
 
-    # Target status. `Approved` and `Declined` record a final manual decision (each can also overturn the other).
-    # `Resubmitted` clears the selected steps and sends the session back to the user. Any other value returns `400`.
+    # Target status. `Approved` and `Declined` record a manual decision (each can also overturn the other).
+    # `Resubmitted` clears the selected steps and sends the session back to the user. `In Review` returns a decided
+    # session to review and is accepted only when the current status is `Approved` or `Declined`. Any other value
+    # returns `400`.
     module SessionsUpdateStatusParamsNewStatus
       APPROVED = "Approved"
       DECLINED = "Declined"
       RESUBMITTED = "Resubmitted"
+      IN_REVIEW = "In Review"
 
-      VALUES = [APPROVED, DECLINED, RESUBMITTED].freeze
+      VALUES = [APPROVED, DECLINED, RESUBMITTED, IN_REVIEW].freeze
     end
 
     # Feature type of the node. The aliases `ID_VERIFICATION`, `POA`, `PHONE`, and `EMAIL` are normalized server-side
