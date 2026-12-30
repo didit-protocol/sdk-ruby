@@ -2606,12 +2606,12 @@ module Didit
         )
       end
 
-      # Approve, decline, or request resubmission for a verification session
+      # Approve, decline, resubmit, or return a verification session to review
       #
-      # Manually override the final decision of a KYC or KYB verification session. Set `new_status` to `Approved` or
+      # Manually override the decision of a KYC or KYB verification session. Set `new_status` to `Approved` or
       # `Declined` to record a manual decision, or to `Resubmitted` to clear specific verification steps and let the
-      # user redo them through the same verification URL. The endpoint accepts both user (KYC) and business (KYB)
-      # session IDs.
+      # user redo them through the same verification URL. Set it to `In Review` to return an `Approved` or `Declined`
+      # session to review. The endpoint accepts both user (KYC) and business (KYB) session IDs.
       #
       # Call it once a session has reached a reviewable state: the current status must be `Approved`, `Declined`, `In
       # Review`, `Kyc Expired`, `Abandoned`, or `Resubmitted`. Sessions that are still `Not Started`, `In Progress`,
@@ -2619,6 +2619,13 @@ module Didit
       # permission (a scoped API key needs write access to decisions). The eligible-state check runs before body
       # validation, so an ineligible session returns the `Wrong Current Status` error even when the payload is also
       # invalid.
+      #
+      # `In Review` is accepted only when the current status is `Approved` or `Declined`; from any other status it
+      # returns `400`. The session then waits for a new decision and its check results stay as they are. `comment` is
+      # optional, as for every status. The person gets no email: `send_email: true`, or `email_preview_token`,
+      # `nodes_to_resubmit` or `link_to_session_id` in the body (even empty), returns `400`. `Approved` and `Declined`
+      # are therefore not the last word: `In Review` can come after either, so keep processing `status.updated` after
+      # a decision and act on the latest status.
       #
       # For `Resubmitted`, pass `nodes_to_resubmit` to choose which workflow steps the user must redo, or omit it to
       # auto-select existing feature attempts in a resubmittable state (`Declined`, `In Review`, `Not Finished`,
@@ -2634,19 +2641,21 @@ module Didit
       # "alternative_selected"`), only steps that take no face can be resubmitted: naming a face step, or an ID step
       # that accepts no document, returns `400`.
       #
-      # Every call that changes the status fires the `status.updated` [webhook](/integration/webhooks) once the change
-      # commits and appends an activity entry (with actor attribution and your `comment`) to the session's `reviews`,
-      # visible in [Get Decision](#get-/v3/session/-sessionId-/decision/) and in the console activity timeline. The
-      # user-profile aggregates linked to the session's `vendor_data` update as well. Declining disables ongoing AML
-      # monitoring for the session; re-approving re-enables it (from `Resubmitted`, `Declined`, or `Kyc Expired`) when
-      # the workflow has monitoring turned on. Approving or declining a child KYC that belongs to a KYB key-people
-      # check recomputes the parent business session's status. Set `send_email: true` (with `email_address`) to notify
-      # the user: a status notice for `Approved`/`Declined`, or a resubmission email containing the verification link
-      # and per-step reasons for `Resubmitted`. To check the email first, preview it with [Preview Decision
-      # Email](/sessions-api/preview-decision-email) (`Approved`, `Declined`) or [Preview Resubmission
-      # Email](/sessions-api/preview-resubmission) (`Resubmitted`) and pass its `preview_token` as
-      # `email_preview_token`: the update then sends exactly the previewed email, or returns `409` before changing
-      # anything when the email or the session changed since the preview or the receipt is older than 15 minutes.
+      # Every call that changes the status fires one `status.updated` [webhook](/integration/webhooks), with the new
+      # status, once the change commits (unless the status changes again before the webhook is created: then you may
+      # receive only the later status) and appends an activity entry (with actor attribution and your `comment`) to
+      # the session's `reviews`, visible in [Get Decision](#get-/v3/session/-sessionId-/decision/) and in the console
+      # activity timeline. The user-profile aggregates linked to the session's `vendor_data` update as well. Declining
+      # disables ongoing AML monitoring for the session; re-approving re-enables it (from `Resubmitted`, `Declined`,
+      # or `Kyc Expired`) when the workflow has monitoring turned on. Approving, declining or returning to review a
+      # child session that belongs to a KYB key-people check recomputes the parent business session's status. Set
+      # `send_email: true` (with `email_address`) to notify the user: a status notice for `Approved`/`Declined`, or a
+      # resubmission email containing the verification link and per-step reasons for `Resubmitted`. To check the email
+      # first, preview it with [Preview Decision Email](/sessions-api/preview-decision-email) (`Approved`, `Declined`)
+      # or [Preview Resubmission Email](/sessions-api/preview-resubmission) (`Resubmitted`) and pass its
+      # `preview_token` as `email_preview_token`: the update then sends exactly the previewed email, or returns `409`
+      # before changing anything when the email or the session changed since the preview or the receipt is older than
+      # 15 minutes.
       #
       # Repeating `Approved` or `Declined` on a session that already has that status returns `200` without a status
       # webhook, status activity entry or email. An `Approved` request can still create a same-person link as
@@ -2672,19 +2681,21 @@ module Didit
       #
       # @param session_id [String] UUID of the verification session to update. Accepts both user (KYC) and business
       #   (KYB) session IDs - the service resolves the ID across both session types.
-      # @param new_status [String] Target status. `Approved` and `Declined` record a final manual decision (each can
-      #   also overturn the other). `Resubmitted` clears the selected steps and sends the session back to the user. Any
-      #   other value returns `400`.
-      # @param comment [String] Free-text reason for the change, stored on the session's review trail and returned in
-      #   the `reviews` array of [Get Decision](#get-/v3/session/-sessionId-/decision/). For example `Duplicated user`.
+      # @param new_status [String] Target status. `Approved` and `Declined` record a manual decision (each can also
+      #   overturn the other). `Resubmitted` clears the selected steps and sends the session back to the user. `In
+      #   Review` returns a decided session to review and is accepted only when the current status is `Approved` or
+      #   `Declined`. Any other value returns `400`.
+      # @param comment [String] Optional free-text reason for the change, stored with who made it on the session's
+      #   review trail and returned in the `reviews` array of [Get Decision](#get-/v3/session/-sessionId-/decision/).
+      #   For example `Duplicated user`.
       # @param nodes_to_resubmit [Array<Hash>] Workflow steps the user must redo. Only acted on when `new_status` is
-      #   `Resubmitted`. For `Approved`/`Declined` the entries are still schema-validated (an invalid `feature` value
-      #   returns `400`) but schema-valid entries are semantically ignored. If omitted, the server auto-selects existing
-      #   OCR, Liveness, Face Match, POA, Phone, Email, AML, Database Validation, and Questionnaire attempts whose
-      #   statu...
-      # @param send_email [Boolean] Whether to email the user about the change. Requires `email_address`. For
-      #   `Approved`/`Declined` the user receives a status notice; for `Resubmitted` the email includes the verification
-      #   link and the per-step resubmission reasons.
+      #   `Resubmitted`. Returns `400` with `In Review`, even when empty. For `Approved`/`Declined` the entries are
+      #   still schema-validated (an invalid `feature` value returns `400`) but schema-valid entries are semantically
+      #   ignored. If omitted, the server auto-selects existing OCR, Liveness, Face Match, POA, Phone, Email, AML,
+      #   Database V...
+      # @param send_email [Boolean] Whether to email the user about the change. Requires `email_address`. `true`
+      #   returns `400` with `In Review`, which sends no email. For `Approved`/`Declined` the user receives a status
+      #   notice; for `Resubmitted` the email includes the verification link and the per-step resubmission reasons.
       # @param email_address [String] Recipient for the notification email. **Required when `send_email` is `true`** -
       #   omitting it returns `400`.
       # @param email_language [String] Language for the notification email. Accepts any string at schema level;
@@ -2692,8 +2703,8 @@ module Didit
       # @param email_preview_token [String] Optional receipt from [Preview Decision
       #   Email](/sessions-api/preview-decision-email) (for `Approved` and `Declined`) or [Preview Resubmission
       #   Email](/sessions-api/preview-resubmission) (for `Resubmitted`): its `preview_token`. Valid only with
-      #   `send_email: true`; without it the request returns `400`. The recipient, language, session status, sender and
-      #   email (and, for a resubmission, the selected s...
+      #   `send_email: true`; without it the request returns `400`. Returns `400` with `In Review`. The recipient,
+      #   language, session status, sender and email (and, fo...
       # @param link_to_session_id [String] Optional UUID of another live KYC verification in the same application.
       #   Requires new_status=Approved and link_reason. Both participants must be KYC; self-links, deleted, missing and
       #   foreign-application targets return 400. The target need not be approved or have a person profile. Existing

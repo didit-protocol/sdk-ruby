@@ -1138,6 +1138,7 @@ module Didit
       APPROVED: String
       DECLINED: String
       RESUBMITTED: String
+      IN_REVIEW: String
 
       VALUES: Array[String]
     end

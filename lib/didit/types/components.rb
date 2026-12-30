@@ -5973,7 +5973,9 @@ module Didit
 
     # Overall lifecycle status of the session - the rolled-up workflow result. Terminal values are `Approved`,
     # `Declined`, `In Review`, `Expired`, `Kyc Expired`, and `Abandoned`; `Not Started`, `In Progress`, `Awaiting
-    # User`, and `Resubmitted` indicate the session is still moving through the workflow.
+    # User`, and `Resubmitted` indicate the session is still moving through the workflow. `Approved` and `Declined`
+    # can still change: a reviewer or [Update Session Status](/sessions-api/update-status) can return either to `In
+    # Review`.
     module SessionDecisionStatus
       NOT_STARTED = "Not Started"
       IN_PROGRESS = "In Progress"
@@ -14891,6 +14893,8 @@ module Didit
     class SessionDecisionKeyPeopleChecks < Didit::Model
       field :status, "status", :string
       field :node_id, "node_id", :string
+      field :kyb_ubo_ownership_threshold, "kyb_ubo_ownership_threshold", :integer
+      field :kyb_shareholder_ownership_threshold, "kyb_shareholder_ownership_threshold", :integer
       field :registry, "registry", "SessionDecisionKeyPeopleChecksRegistry"
       field :submitted, "submitted", "SessionDecisionKeyPeopleChecksSubmitted"
       field :ubo_kyc_summary, "ubo_kyc_summary", "SessionDecisionKeyPeopleChecksUboKycSummary"

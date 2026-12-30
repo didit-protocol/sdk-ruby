@@ -13010,6 +13010,8 @@ module Didit
     class SessionDecisionKeyPeopleChecks < Didit::Model
       def status: () -> String?
       def node_id: () -> String?
+      def kyb_ubo_ownership_threshold: () -> Integer?
+      def kyb_shareholder_ownership_threshold: () -> Integer?
       def registry: () -> Didit::Types::SessionDecisionKeyPeopleChecksRegistry?
       def submitted: () -> Didit::Types::SessionDecisionKeyPeopleChecksSubmitted?
       def ubo_kyc_summary: () -> Didit::Types::SessionDecisionKeyPeopleChecksUboKycSummary?
