@@ -3,7 +3,9 @@
 
 module Didit
   module Types
-    # Initial lifecycle status. Defaults to `ACTIVE`.
+    # Initial lifecycle status. Defaults to `ACTIVE`. `BLOCKED` also adds the `vendor_data` to the system blocklist,
+    # as a later change to `BLOCKED` does, so new sessions for it are refused. It can't be combined with
+    # `send_verification_link: true`.
     module UsersCreateParamsStatus
       ACTIVE = "ACTIVE"
       FLAGGED = "FLAGGED"
