@@ -99,7 +99,9 @@ module Didit
       # @param display_name [String, nil] Friendly display name shown in the console (takes precedence over
       #   `full_name` for UI display).
       # @param date_of_birth [Date, String, nil] Date of birth in `YYYY-MM-DD` format.
-      # @param status [String] Initial lifecycle status. Defaults to `ACTIVE`.
+      # @param status [String] Initial lifecycle status. Defaults to `ACTIVE`. `BLOCKED` also adds the `vendor_data`
+      #   to the system blocklist, as a later change to `BLOCKED` does, so new sessions for it are refused. It can't be
+      #   combined with `send_verification_link: true`.
       # @param metadata [Hash, nil] Arbitrary JSON object you attach to the user. Defaults to `{}`. If
       #   `metadata.contact` is an object and its `email` is non-empty, it must be a valid email address, otherwise the
       #   request fails with a `400` keyed by `metadata`. An absent, `null` or empty email, a `contact` that is not an

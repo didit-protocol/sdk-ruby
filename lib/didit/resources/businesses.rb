@@ -66,7 +66,8 @@ module Didit
       # @param legal_name [String, nil] Official legal name of the company.
       # @param registration_number [String, nil] Company registration or incorporation number.
       # @param country_code [String, nil] Country of incorporation (ISO 3166-1 alpha-2, e.g. `GB`, `US`).
-      # @param status [String] Initial lifecycle status. Defaults to `ACTIVE`.
+      # @param status [String] Initial lifecycle status. Defaults to `ACTIVE`. `BLOCKED` also adds the `vendor_data`
+      #   to the system blocklist, as a later change to `BLOCKED` does, so new sessions for it are refused.
       # @param metadata [Hash, nil] Arbitrary JSON object you attach to the business. Defaults to `{}`.
       # @param idempotency_key [String] sent as the Idempotency-Key header
       # @param request_options [Hash, nil] :timeout, :max_retries, :extra_headers, :extra_query, :extra_body
