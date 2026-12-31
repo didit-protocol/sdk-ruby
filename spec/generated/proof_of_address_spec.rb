@@ -17,6 +17,7 @@ RSpec.describe Didit::Resources::ProofOfAddress do
           "document_language": "es",
           "issuer": "Aguas del Norte",
           "issue_date": "2026-04-10",
+          "issue_date_source": "issue",
           "expiration_date": null,
           "poa_address": "AVDA. MONSEÑOR TAVELLA N° 1291, B° VILLA LAVALLE CP: 4400, CAPITAL - SALTA",
           "poa_formatted_address": "Av. Monseñor Tavella 1291 b, A4400 Salta, Argentina",

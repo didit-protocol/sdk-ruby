@@ -4876,6 +4876,16 @@ module Didit
       VALUES: Array[String]
     end
 
+    module SessionDecisionPoaVerificationsIssueDateSource
+      ISSUE: String
+      PRINT: String
+      BILLING_PERIOD_END: String
+      REFERENCE_MONTH: String
+      DUE_DATE: String
+
+      VALUES: Array[String]
+    end
+
     module SessionDecisionPoaVerificationsStatus
       NOT_FINISHED: String
       APPROVED: String
@@ -13425,6 +13435,7 @@ module Didit
       def document_metadata: () -> Didit::Types::SessionDecisionPoaVerificationsDocumentMetadata?
       def issuer: () -> String?
       def issue_date: () -> Date?
+      def issue_date_source: () -> String?
       def expiration_date: () -> Date?
       def poa_address: () -> String?
       def poa_formatted_address: () -> String?

@@ -2101,6 +2101,7 @@ RSpec.describe Didit::Resources::Sessions do
             },
             "issuer": "Aguas del Norte",
             "issue_date": "2021-02-01",
+            "issue_date_source": "issue",
             "expiration_date": null,
             "poa_address": "AVDA. MONSEÑOR TAVELLA N° 3396, SALTA",
             "poa_formatted_address": "Av. Monseñor Tavella 3396, A4400 Salta, Argentina",
