@@ -5850,6 +5850,22 @@ module Didit
       VALUES = [ID_VERIFICATION, NFC, LIVENESS, FACEMATCH, PROOF_OF_ADDRESS, PHONE, EMAIL, AML, LOCATION, DATABASE_VALIDATION, QUESTIONNAIRE, DOCUMENT_AI, KYB_REGISTRY, KYB_DOCUMENTS, KYB_KEY_PEOPLE, GEOLOCATION, SIGNATURE].freeze
     end
 
+    # Which date `issue_date` was taken from: `issue` (issue date; on a utility bill only a labelled one), `print`
+    # (labelled print or generation date), `billing_period_end` (end of the billing, service or statement period, or
+    # the commencement/effective date of an agreement), `reference_month` (first day of the billing or reference
+    # month) or `due_date` (30 days before the payment due date, utility bills only). `null` when there is no usable
+    # date (a billing date more than 7 days in the future is not used), on records saved before the source was stored,
+    # and after a reviewer changes the date.
+    module SessionDecisionPoaVerificationsIssueDateSource
+      ISSUE = "issue"
+      PRINT = "print"
+      BILLING_PERIOD_END = "billing_period_end"
+      REFERENCE_MONTH = "reference_month"
+      DUE_DATE = "due_date"
+
+      VALUES = [ISSUE, PRINT, BILLING_PERIOD_END, REFERENCE_MONTH, DUE_DATE].freeze
+    end
+
     # Feature-level status of this Proof of Address step. Independent of the top-level session `status` - a session
     # can reach its overall decision while an individual feature stays `In Review`.
     module SessionDecisionPoaVerificationsStatus
@@ -15352,6 +15368,7 @@ module Didit
       field :document_metadata, "document_metadata", "SessionDecisionPoaVerificationsDocumentMetadata"
       field :issuer, "issuer", :string
       field :issue_date, "issue_date", :date
+      field :issue_date_source, "issue_date_source", :string
       field :expiration_date, "expiration_date", :date
       field :poa_address, "poa_address", :string
       field :poa_formatted_address, "poa_formatted_address", :string

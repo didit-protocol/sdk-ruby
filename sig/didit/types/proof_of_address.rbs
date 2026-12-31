@@ -54,6 +54,16 @@ module Didit
       VALUES: Array[String]
     end
 
+    module ProofOfAddressVerifyResponsePoaIssueDateSource
+      ISSUE: String
+      PRINT: String
+      BILLING_PERIOD_END: String
+      REFERENCE_MONTH: String
+      DUE_DATE: String
+
+      VALUES: Array[String]
+    end
+
     module ProofOfAddressVerifyResponsePoaStatus
       APPROVED: String
       DECLINED: String
@@ -90,6 +100,7 @@ module Didit
       def document_language: () -> String?
       def issuer: () -> String?
       def issue_date: () -> Date?
+      def issue_date_source: () -> String?
       def expiration_date: () -> Date?
       def poa_address: () -> String?
       def poa_formatted_address: () -> String?
