@@ -1965,10 +1965,10 @@ module Didit
       # accepted and simply returns the current KYC data without firing the webhook.
       #
       # Accepts an API key or a console user token; either way the credential needs the `write:sessions` permission.
-      # Authentication and permission failures both return `403` - this API never responds `401`. Note that the
-      # session lookup runs before credential checks, so an unknown `sessionId` returns `404` even with missing
-      # credentials. This endpoint has a dedicated rate limit of 10 requests per minute per API key (invalid requests
-      # count too); the shared write budget of 300 requests per minute also applies.
+      # Authentication and permission failures both return `403` - this API never responds `401`. An unknown
+      # `sessionId` returns `404` only to a valid credential; without one the answer is the same as for a session that
+      # exists. This endpoint has a dedicated rate limit of 10 requests per minute per API key (invalid requests count
+      # too); the shared write budget of 300 requests per minute also applies.
       #
       # +PATCH /v3/session/{sessionId}/update-data/+
       #
@@ -2228,9 +2228,9 @@ module Didit
       # decision are **not** re-evaluated, and no review/audit entry is recorded.
       #
       # Accepts an API key or a console user token; either way the credential needs the `write:businesses` permission.
-      # Authentication and permission failures both return `403` - this API never responds `401`. Note that the
-      # session lookup runs before credential checks, so an unknown `sessionId` returns `404` even with missing
-      # credentials. The shared write budget of 300 requests per minute per API key applies.
+      # Authentication and permission failures both return `403` - this API never responds `401`. An unknown
+      # `sessionId` returns `404` only to a valid credential; without one the answer is the same as for a session that
+      # exists. The shared write budget of 300 requests per minute per API key applies.
       #
       # For User Verification sessions, the KYC counterpart is `PATCH /v3/session/{sessionId}/update-data/`; to change
       # the session decision itself use `PATCH /v3/session/{sessionId}/update-status/`.
@@ -2524,10 +2524,10 @@ module Didit
       # change the outcome.
       #
       # Accepts an API key or a console user token; either way the credential needs the `write:sessions` permission.
-      # Authentication and permission failures both return `403` - this API never responds `401`. Note that the
-      # session lookup runs before credential checks, so an unknown `sessionId` returns `404` even with missing
-      # credentials. This endpoint has a dedicated rate limit of 10 requests per minute per API key (invalid requests
-      # count too); the shared write budget of 300 requests per minute also applies.
+      # Authentication and permission failures both return `403` - this API never responds `401`. An unknown
+      # `sessionId` returns `404` only to a valid credential; without one the answer is the same as for a session that
+      # exists. This endpoint has a dedicated rate limit of 10 requests per minute per API key (invalid requests count
+      # too); the shared write budget of 300 requests per minute also applies.
       #
       # An empty JSON body `{}` is a no-op: it returns `200` echoing the current POA record without firing the webhook
       # (`has_changes` stays false).
