@@ -31,6 +31,7 @@ module Didit
     class AnalyticsRetrieveResponse < Didit::Model
       def data_points: () -> Array[Didit::Types::ApplicationAnalyticsDataPoint]?
       def request_breakdown: () -> Didit::Types::ApplicationAnalyticsRequestBreakdown?
+      def standalone_api_stats: () -> Hash[String, Didit::Types::ApplicationAnalyticsStandaloneApiStatsValue]?
       def previous_data_points: () -> Array[Didit::Types::ApplicationAnalyticsDataPoint]?
       def previous_request_breakdown: () -> Didit::Types::ApplicationAnalyticsRequestBreakdown?
       def conversion_rate: () -> Float?

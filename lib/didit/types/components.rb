@@ -272,6 +272,7 @@ module Didit
     module ApplicationAnalyticsWidgetKind
       SESSIONS_VOLUME = "sessions_volume"
       WORKFLOW_FUNNEL = "workflow_funnel"
+      VERIFICATION_FUNNEL = "verification_funnel"
       AVERAGE_VERIFICATION_TIME = "average_verification_time"
       COUNTRY_DISTRIBUTION = "country_distribution"
       WARNING_INSIGHTS = "warning_insights"
@@ -293,7 +294,7 @@ module Didit
       LEADERBOARD = "leaderboard"
       HISTOGRAM = "histogram"
 
-      VALUES = [SESSIONS_VOLUME, WORKFLOW_FUNNEL, AVERAGE_VERIFICATION_TIME, COUNTRY_DISTRIBUTION, WARNING_INSIGHTS, CONVERSION_RATE, CONVERSION_BY_COUNTRY, RESUBMISSION_INSIGHTS, ORIGINAL_STATUS_DISTRIBUTION, DATABASE_VALIDATION_COVERAGE, DATABASE_VALIDATION_LATENCY, DEMOGRAPHICS, DEVICE_DETAILS, HORIZONTAL_BAR, KYB_REGISTRY_COVERAGE, KYB_REGISTRY_DATA_COMPLETENESS, METRIC, TIME_SERIES, BREAKDOWN, STATUS_TIME_SERIES, LEADERBOARD, HISTOGRAM].freeze
+      VALUES = [SESSIONS_VOLUME, WORKFLOW_FUNNEL, VERIFICATION_FUNNEL, AVERAGE_VERIFICATION_TIME, COUNTRY_DISTRIBUTION, WARNING_INSIGHTS, CONVERSION_RATE, CONVERSION_BY_COUNTRY, RESUBMISSION_INSIGHTS, ORIGINAL_STATUS_DISTRIBUTION, DATABASE_VALIDATION_COVERAGE, DATABASE_VALIDATION_LATENCY, DEMOGRAPHICS, DEVICE_DETAILS, HORIZONTAL_BAR, KYB_REGISTRY_COVERAGE, KYB_REGISTRY_DATA_COMPLETENESS, METRIC, TIME_SERIES, BREAKDOWN, STATUS_TIME_SERIES, LEADERBOARD, HISTOGRAM].freeze
     end
 
     # Export or compliance-report kind.
@@ -9347,6 +9348,15 @@ module Didit
       field :abandoned, "abandoned", :integer
     end
 
+    class ApplicationAnalyticsStandaloneApiStatsValue < Didit::Model
+      field :total, "total", :integer
+      field :approved, "approved", :integer
+      field :declined, "declined", :integer
+      field :canceled, "canceled", :integer
+      field :pending, "pending", :integer
+      field :in_review, "in_review", :integer
+    end
+
     # Today's verifications by local hour against the same weekday last week.
     class ApplicationAnalyticsToday < Didit::Model
       field :time_zone, "time_zone", :string
@@ -9414,6 +9424,12 @@ module Didit
       field :grouping_mode, "grouping_mode", :string
       field :data_points, "data_points", [:array, "ApplicationAnalyticsDataPoint"]
       field :request_breakdown, "request_breakdown", "ApplicationAnalyticsRequestBreakdown"
+      field :standalone_api_stats, "standalone_api_stats", [:map, "ApplicationAnalyticsStandaloneApiStatsValue"]
+      field :created, "created", :integer
+      field :started, "started", :integer
+      field :submitted, "submitted", :integer
+      field :approved, "approved", :integer
+      field :largest_drop_step, "largest_drop_step", :string
       field :previous_data_points, "previous_data_points", [:array, "ApplicationAnalyticsDataPoint"]
       field :previous_request_breakdown, "previous_request_breakdown", "ApplicationAnalyticsRequestBreakdown"
       field :conversion_rate, "conversion_rate", :float
