@@ -34,8 +34,8 @@ module Didit
       # @param widget_keys [String] Comma-separated widget keys, answered in this order. Keys the scope does not
       #   accept are dropped; when none is left you get the scope's defaults. KYC: `kyc_sessions_volume`,
       #   `kyc_warning_insights`, `kyc_id_locations`, `kyc_ip_locations`, `kyc_workflow_funnel`,
-      #   `kyc_average_verification_time`, `kyc_conversion_rate`, `kyc_conversion_by_country`,
-      #   `kyc_resubmission_insights`, `kyc_original_status_dist...
+      #   `kyc_verification_funnel`, `kyc_average_verification_time`, `kyc_conversion_rate`,
+      #   `kyc_conversion_by_country`, `kyc_resubmission_insights`...
       # @param workflow_ids [String] Comma-separated workflow IDs. Limits the KYC summary and the KYC and KYB widgets
       #   to those workflows. Values that are not UUIDs are ignored; when none is valid the filter is dropped. The
       #   summary also accepts `workflow_id`.

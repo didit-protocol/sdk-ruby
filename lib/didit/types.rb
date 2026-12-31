@@ -122,6 +122,7 @@ module Didit
     autoload :ApplicationAnalyticsRequestBreakdown, "didit/types/components"
     autoload :ApplicationAnalyticsResubmissionPoint, "didit/types/components"
     autoload :ApplicationAnalyticsResubmissionStats, "didit/types/components"
+    autoload :ApplicationAnalyticsStandaloneApiStatsValue, "didit/types/components"
     autoload :ApplicationAnalyticsToday, "didit/types/components"
     autoload :ApplicationAnalyticsTodayOutcomes, "didit/types/components"
     autoload :ApplicationAnalyticsVerificationTimePoint, "didit/types/components"

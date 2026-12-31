@@ -234,6 +234,7 @@ module Didit
     module ApplicationAnalyticsWidgetKind
       SESSIONS_VOLUME: String
       WORKFLOW_FUNNEL: String
+      VERIFICATION_FUNNEL: String
       AVERAGE_VERIFICATION_TIME: String
       COUNTRY_DISTRIBUTION: String
       WARNING_INSIGHTS: String
@@ -7867,6 +7868,15 @@ module Didit
       def abandoned: () -> Integer?
     end
 
+    class ApplicationAnalyticsStandaloneApiStatsValue < Didit::Model
+      def total: () -> Integer
+      def approved: () -> Integer
+      def declined: () -> Integer
+      def canceled: () -> Integer
+      def pending: () -> Integer
+      def in_review: () -> Integer
+    end
+
     class ApplicationAnalyticsToday < Didit::Model
       def time_zone: () -> String
       def date: () -> Date
@@ -7927,6 +7937,12 @@ module Didit
       def grouping_mode: () -> String?
       def data_points: () -> Array[Didit::Types::ApplicationAnalyticsDataPoint]?
       def request_breakdown: () -> Didit::Types::ApplicationAnalyticsRequestBreakdown?
+      def standalone_api_stats: () -> Hash[String, Didit::Types::ApplicationAnalyticsStandaloneApiStatsValue]?
+      def created: () -> Integer?
+      def started: () -> Integer?
+      def submitted: () -> Integer?
+      def approved: () -> Integer?
+      def largest_drop_step: () -> String?
       def previous_data_points: () -> Array[Didit::Types::ApplicationAnalyticsDataPoint]?
       def previous_request_breakdown: () -> Didit::Types::ApplicationAnalyticsRequestBreakdown?
       def conversion_rate: () -> Float?

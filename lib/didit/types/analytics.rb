@@ -36,6 +36,7 @@ module Didit
     class AnalyticsRetrieveResponse < Didit::Model
       field :data_points, "data_points", [:array, "ApplicationAnalyticsDataPoint"]
       field :request_breakdown, "request_breakdown", "ApplicationAnalyticsRequestBreakdown"
+      field :standalone_api_stats, "standalone_api_stats", [:map, "ApplicationAnalyticsStandaloneApiStatsValue"]
       field :previous_data_points, "previous_data_points", [:array, "ApplicationAnalyticsDataPoint"]
       field :previous_request_breakdown, "previous_request_breakdown", "ApplicationAnalyticsRequestBreakdown"
       field :conversion_rate, "conversion_rate", :float

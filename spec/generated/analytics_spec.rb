@@ -55,6 +55,7 @@ RSpec.describe Didit::Resources::Analytics do
           "total_manually_approved": 1,
           "total_manually_declined": 1
         },
+        "standalone_api_stats": {},
         "conversion_rate": 70.0,
         "location_stats": {
           "countries": [
