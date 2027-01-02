@@ -2608,9 +2608,10 @@ module Didit
       VALUES = [FILE, API, PROVIDER].freeze
     end
 
-    # The job's state as the console shows it; `errors` is a completed job with rejected rows. `waiting`: the month's
-    # import limit is used up. `held`: a check holds the import for review by Didit. `declined`: Didit declined the
-    # held import. `undoing` and `undone`: Undo import is running or finished.
+    # The job's state as the console shows it; `errors` is a completed job with rejected rows. `waiting`: no import
+    # capacity is available now, for example because the month's import limit is used up. `held`: a check holds the
+    # import for review by Didit. `declined`: Didit declined the held import. `undoing` and `undone`: Undo import is
+    # running or finished.
     module ImportJobSummaryState
       READY = "ready"
       QUEUED = "queued"
@@ -3982,8 +3983,8 @@ module Didit
       VALUES = [NUMBER, PREFIX, COUNTRY, NETWORK].freeze
     end
 
-    # Where this network stands: `submitted` - the request reached it; `in_review` - it is reviewing; `approved`;
-    # `rejected`.
+    # The decision recorded for this network: `submitted` - the request is recorded, with no answer yet; `in_review` -
+    # under review; `approved`; `rejected`.
     module PhoneNetworkDecisionStatus
       SUBMITTED = "submitted"
       IN_REVIEW = "in_review"
@@ -4002,8 +4003,10 @@ module Didit
       VALUES = [SILENT_VERIFICATION, SIM_SWAP, NUMBER_VERIFICATION].freeze
     end
 
-    # `submitted` - sent to the networks; `in_review` - they are reviewing; `approved` - every network approved;
-    # `partly_approved` - some approved and some rejected; `rejected` - none approved.
+    # `submitted` - the request is recorded, with no answer yet; `in_review` - under review, with no approval yet;
+    # `approved` - every network approved; `partly_approved` - at least one approved, and the others rejected it or
+    # have not decided; `rejected` - every network rejected. An approval is a recorded decision and does not mean the
+    # feature is active.
     module PhoneNetworkRegistrationStatus
       SUBMITTED = "submitted"
       IN_REVIEW = "in_review"
@@ -4034,8 +4037,8 @@ module Didit
       VALUES = [SUBMITTED, IN_REVIEW, APPROVED, PARTLY_APPROVED, REJECTED].freeze
     end
 
-    # `on` while the networks review: the feature answers for your verified test numbers, marked `test: true`. `off`
-    # once the registration is approved or rejected.
+    # `on` while a network has still to decide: the registration accepts test numbers. `off` once every network has
+    # approved or rejected the request. It does not run silent checks, for verified test numbers either.
     module PhoneNetworkRegistrationTestAccess
       ON = "on"
       OFF = "off"
@@ -4043,15 +4046,18 @@ module Didit
       VALUES = [ON, OFF].freeze
     end
 
-    # `code_sent` - Didit sent it a code, which makes it a verified test number once checked; `verified` - it answers
-    # the feature under test access.
+    # `code_sent` - Didit sent it a code; in a sandbox application the send is simulated. Check the code next: the
+    # registration lists the number as `verified` once that check answers `Approved`. A verified test number cannot
+    # run a silent check.
     module PhoneNetworkRegistrationTestNumberStatus
       CODE_SENT = "code_sent"
 
       VALUES = [CODE_SENT].freeze
     end
 
-    # `code_sent` until the code Didit sent is checked, then `verified`
+    # `code_sent` until the check of its code answers `Approved`, then `verified`. A correct code that is declined
+    # leaves it `code_sent`. In a sandbox application `verified` is simulated and does not show that anyone holds the
+    # number
     module PhoneNetworkRegistrationTestNumberSummaryStatus
       CODE_SENT = "code_sent"
       VERIFIED = "verified"
@@ -4059,8 +4065,7 @@ module Didit
       VALUES = [CODE_SENT, VERIFIED].freeze
     end
 
-    # `on` - the registration is under review, so the feature answers for its test numbers, with `test: true` in the
-    # answer.
+    # `on` - a network has still to decide, so the registration accepts test numbers. It does not run silent checks.
     module PhoneNetworkRegistrationTestNumberTestAccess
       ON = "on"
 
@@ -4188,8 +4193,9 @@ module Didit
       VALUES = [FIXED, CONVERSION].freeze
     end
 
-    # `live` - the network answers silent checks for production traffic. `test` - it answers only while it approves
-    # production use, for the verified test numbers of a registration.
+    # Silent verification is not available yet, so neither value means a check runs today. `live` - the network is
+    # listed as approved. `test` - it is listed as still under approval. Verified test numbers cannot run a check
+    # either.
     module PhoneSilentCoverageNetworkApproval
       LIVE = "live"
       TEST = "test"
@@ -4197,9 +4203,10 @@ module Didit
       VALUES = [LIVE, TEST].freeze
     end
 
-    # When `eligible` is `false`, why: `unsupported_network` - the number's mobile network cannot run the check;
-    # `not_mobile_data` - the device is not on mobile data (send `ip_address` to have this checked);
-    # `country_not_covered` - silent verification does not run in the number's country.
+    # When `eligible` is `false`, the first of these that applies: `country_not_covered` - the number's country is not
+    # listed; `not_mobile_data` - Didit does not know the `ip_address` you sent as mobile data, which does not prove
+    # the phone is on another connection; `unsupported_network` - the number's mobile network is unknown or not listed
+    # as `live`.
     module PhoneSilentEligibilityReason
       UNSUPPORTED_NETWORK = "unsupported_network"
       NOT_MOBILE_DATA = "not_mobile_data"
@@ -4208,8 +4215,10 @@ module Didit
       VALUES = [UNSUPPORTED_NETWORK, NOT_MOBILE_DATA, COUNTRY_NOT_COVERED].freeze
     end
 
-    # `submitted` - sent to the networks; `in_review` - they are reviewing; `approved` - every network approved;
-    # `partly_approved` - some approved and some rejected; `rejected` - none approved.
+    # `submitted` - the request is recorded, with no answer yet; `in_review` - under review, with no approval yet;
+    # `approved` - every network approved; `partly_approved` - at least one approved, and the others rejected it or
+    # have not decided; `rejected` - every network rejected. An approval is a recorded decision and does not mean the
+    # feature is active.
     module PhoneSilentRegistrationStatus
       SUBMITTED = "submitted"
       IN_REVIEW = "in_review"
@@ -6132,9 +6141,10 @@ module Didit
       VALUES = [CSV, NDJSON].freeze
     end
 
-    # The job's state as the console shows it; `errors` is a completed job with rejected rows. `waiting`: the month's
-    # import limit is used up. `held`: a check holds the import for review by Didit. `declined`: Didit declined the
-    # held import. `undoing` and `undone`: Undo import is running or finished.
+    # The job's state as the console shows it; `errors` is a completed job with rejected rows. `waiting`: no import
+    # capacity is available now, for example because the month's import limit is used up. `held`: a check holds the
+    # import for review by Didit. `declined`: Didit declined the held import. `undoing` and `undone`: Undo import is
+    # running or finished.
     module SessionImportJobState
       READY = "ready"
       QUEUED = "queued"
@@ -6153,10 +6163,11 @@ module Didit
       VALUES = [READY, QUEUED, RUNNING, PAUSED, COMPLETED, ERRORS, FAILED, CANCELLED, WAITING, HELD, DECLINED, UNDOING, UNDONE].freeze
     end
 
-    # `WAITING`: the month's limit is used up. The import continues by itself when the limit goes up (a top-up, the
-    # next month, or Didit approving a limit request). `HELD`: a check held the file for review by Didit; nothing is
-    # written. `DECLINED`: Didit declined the held file (`review_note` says why); nothing was written and the source
-    # and credentials are erased. `UNDOING` and `UNDONE`: an Undo import is running or has finished.
+    # `WAITING`: no import capacity is available now: the month's limit is used up or reserved by other jobs, or
+    # imports were turned off. The import can continue by itself when capacity returns (a top-up, the next month, or
+    # Didit approving a limit request) and its source still works. `HELD`: a check held the file for review by Didit;
+    # nothing is written. `DECLINED`: Didit declined the held file (`review_note` says why); nothing was written and
+    # the source and credentials are erased. `UNDOING` and `UNDONE`: an Undo import is running or has finished.
     module SessionImportJobStatus
       PENDING = "PENDING"
       PROCESSING = "PROCESSING"
@@ -13367,8 +13378,8 @@ module Didit
       field :tts_voice, "tts_voice", :string
     end
 
-    # Where silent verification runs: one entry per country, and per country the mobile networks that can run the
-    # check.
+    # Listed coverage of silent verification, which is not available yet: one entry per country with its mobile
+    # networks.
     class PhoneSilentCoverage < Didit::Model
       field :countries, "countries", [:array, "PhoneSilentCoverageCountry"]
     end
