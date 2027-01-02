@@ -5,9 +5,11 @@ module Didit
   module Types
     # `one_time` (default) reads the data once: when the read completes the connection ends itself and reads `status:
     # revoked` with `status_reason: collection_complete`, and its data stays readable until `consent.retain_until`.
-    # `ongoing` keeps access open until the consent ends or someone stops it. With a preselected bank that cannot keep
-    # access open for the requested segment, you get `400 ongoing_access_not_available` with `field: institution_id`.
-    # Choose a bank that supports that segment, or request `access: one_time` without `consent_days` and with
+    # `ongoing` keeps access open until the consent ends or someone stops it. With real banks, `one_time` is open in
+    # the United Kingdom and the European Economic Area only: the United States offers `ongoing` only, so the advice
+    # below to request `access: one_time` does not apply there. With a preselected bank that cannot keep access open
+    # for the requested segment, you get `400 ongoing_access_not_available` with `field: institution_id`. Choose a
+    # bank that supports that segment, or request `access: one_time` without `consent_days` and with
     # `allow_one_time_fallback` omitted or `false`. Both are ongoing-only: a `consent_days` value or
     # `allow_one_time_fallback: true` with `one_time` answers another `400`. Without a preselected bank, a live link
     # returns the same code with `field: access` if ongoing access is closed in the requested country, or in every
@@ -18,14 +20,16 @@ module Didit
     # a separate read and leaves the original expiry unchanged. In an enabled country, the picker lists banks that
     # support ongoing access for the requested segment, and a bank that offers only a one-time read can appear
     # disabled. If none qualify, the live request also fails with `field: access`. `allow_one_time_fallback: true`
-    # lets the person choose a one-time-only bank after confirming the reduced access on its own screen. It also helps
-    # when a preselected bank passed the creation-time checks but refuses ongoing access during sign-in. With no
-    # preselected bank, it also lets a link through in an enabled country where no bank is ready to keep access open
-    # for the requested segment: the same request answers `400` with `field: access` without the flag and `201` with
-    # it, because the picker then lists every bank and the person chooses a one-time read. It does not help when the
-    # country is not enabled for ongoing access or when a preselected bank cannot keep access open for the requested
-    # segment: those still answer `400`. If the country is unserved or offers no banks, you get `400
-    # country_not_available` with `field: country`. Choose a country with coverage.
+    # lets the person choose a one-time-only bank after confirming the reduced access on its own screen. The bank has
+    # to offer one-time reads, so it never helps at a bank in the United States. It also helps when a preselected bank
+    # passed the creation-time checks but refuses ongoing access during sign-in. With no preselected bank, it also
+    # lets a link through in an enabled country where no bank is ready to keep access open for the requested segment:
+    # the same request answers `400` with `field: access` without the flag and `201` with it, because the picker then
+    # lists every bank and the person chooses a one-time read. It does not help when the country is not enabled for
+    # ongoing access or when a preselected bank cannot keep access open for the requested segment: those still answer
+    # `400`. If the country is unserved, offers no banks or does not offer the access you asked for, you get `400
+    # country_not_available` with `field: country`, or with `field: institution_id` when you preselected a bank that
+    # offers no one-time reads. Choose a country and an access mode that go together.
     module BankCreateLinkParamsAccess
       ONE_TIME = "one_time"
       ONGOING = "ongoing"

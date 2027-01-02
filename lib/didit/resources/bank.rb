@@ -136,8 +136,8 @@ module Didit
       # @param connection_id [String] The connection to renew. Only with `mode: renew`.
       # @param access [String] `one_time` (default) reads the data once: when the read completes the connection ends
       #   itself and reads `status: revoked` with `status_reason: collection_complete`, and its data stays readable
-      #   until `consent.retain_until`. `ongoing` keeps access open until the consent ends or someone stops it. With a
-      #   preselected bank that cannot keep access open for the requested segment, you get `400 ongoing_acce...
+      #   until `consent.retain_until`. `ongoing` keeps access open until the consent ends or someone stops it. With
+      #   real banks, `one_time` is open in the United Kingdom and the European Economic Area only: the United...
       # @param country [String] Optional. Without it the person picks among the countries your application enabled. It
       #   has to be a country Bank Link serves; a malformed value answers `400 invalid_request`, and a country the
       #   product does not serve, or where no bank is offered, answers `400 country_not_available`, both with `field:
@@ -149,8 +149,8 @@ module Didit
       #   them. Default `any`.
       # @param data [Array<String>] What to read. `accounts` is always included: name, type, currency, identifiers and
       #   the holder name where the bank shares it. Default `["accounts"]`. On routes where balances are fetched only on
-      #   explicit on-demand refresh, ongoing links require `transactions` in `data` (one-time reads do not). Requesting
-      #   `access: ongoing` without `transactions` on such a route is refused during bank sign-in unless...
+      #   explicit on-demand refresh, as in the United States, ongoing links require `transactions` in `data`. With
+      #   `ownership.compare: none` (the default), a live link that names the United States or a US bank with...
       # @param history_days [Integer] The most days of transaction history to request, 1 to 365, default 90. It is a
       #   request "up to": when the bank or the connection can give less, the link still completes with the history it
       #   can give, and each account reports what was obtained in `history_coverage`. Cannot be sent with
