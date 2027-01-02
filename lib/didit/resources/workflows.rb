@@ -159,21 +159,21 @@ module Didit
       #
       # Update a workflow. Versioning depends on the `status` field you send and the current state of the version: (1)
       # no `status` on a **published** version → the published version is updated in place (same `uuid`, same
-      # `version`); (2) no `status` on a **draft** → the draft is updated and immediately published; (3) `status:
-      # "published"` on a **published** version → a NEW published version is created under the same `workflow_id` (new
-      # `uuid`, `version` + 1) and returned, and any existing draft in the group is deleted; (4) `status: "draft"`
-      # keeps a draft as a draft (autosave) but is rejected with 400 on a published version (`"Cannot revert a
-      # published version to draft."`). The body accepts the same strict field whitelist as create - unknown keys are
-      # rejected with 400.
+      # `version`); (2) no `status` on a **draft** → the draft is edited in place and stays a draft: send `status:
+      # "published"` to publish it; (3) `status: "published"` on a **published** version → a NEW published version is
+      # created under the same `workflow_id` and returned, with a new `uuid` and a `version` one above the highest
+      # remaining version, and the group's open draft is deleted; (4) `status: "draft"` keeps a draft as a draft
+      # (autosave) but is rejected with 400 on a published version (`"Cannot revert a published version to draft."`).
+      # The body accepts the same strict field whitelist as create - unknown keys are rejected with 400.
       #
       # +PATCH /v3/workflows/{settings_uuid}/+
       #
       # @param settings_uuid [String] Per-version UUID of the workflow to update.
       # @param workflow_label [String] Display name for the workflow (max 50 characters).
       # @param is_default [Boolean] Set this workflow as the default for new sessions.
-      # @param status [String] Controls versioning. Omit to update the current version in place (drafts auto-publish).
-      #   `published` on an already-published version creates and returns a NEW version. `draft` is only valid while the
-      #   version is still a draft.
+      # @param status [String] Controls versioning. Omit to update the current version in place: a draft stays a draft
+      #   until you send `published`. `published` on an already-published version creates and returns a NEW version.
+      #   `draft` is only valid while the version is still a draft.
       # @param features [Array<Hash>] If provided, this replaces the full feature order and configuration.
       # @param is_white_label_enabled [Boolean] Enable white-label customization for sessions created with this
       #   workflow.
