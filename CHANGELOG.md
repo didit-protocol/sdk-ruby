@@ -1,5 +1,18 @@
 # Changelog
 
+## [2.109.0](https://github.com/didit-protocol/sdk-ruby/compare/v2.108.0...v2.109.0) (2027-01-02)
+
+
+### API changes that can break typed code
+
+* **spec:** `sessions.import_shared` (`POST /v3/session/import-shared/`): response `id_verifications[].personal_number`: can now be null ([e5a7de6](https://github.com/didit-protocol/sdk-ruby/commit/e5a7de6af660f464021e0cfd1201bf4b4b26b2c1))
+* **spec:** `sessions.retrieve_decision` (`GET /v3/session/{sessionId}/decision/`): response `id_verifications[].personal_number`: can now be null ([e5a7de6](https://github.com/didit-protocol/sdk-ruby/commit/e5a7de6af660f464021e0cfd1201bf4b4b26b2c1))
+
+
+### Features
+
+* **spec:** sync API spec 2027-01-02 ([e5a7de6](https://github.com/didit-protocol/sdk-ruby/commit/e5a7de6af660f464021e0cfd1201bf4b4b26b2c1))
+
 ## [2.108.0](https://github.com/didit-protocol/sdk-ruby/compare/v2.107.0...v2.108.0) (2026-12-31)
 
 
