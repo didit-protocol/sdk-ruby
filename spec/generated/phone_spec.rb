@@ -1344,29 +1344,24 @@ RSpec.describe Didit::Resources::Phone do
         "feature": "sim_swap",
         "country": "BR",
         "use_case": "account_recovery",
-        "status": "partly_approved",
+        "status": "submitted",
         "networks": [
           {
             "name": "Mobile network A",
-            "status": "approved",
-            "decided_at": "2026-11-20T15:02:00Z",
+            "status": "submitted",
+            "decided_at": null,
             "reason": null
           },
           {
             "name": "Mobile network B",
-            "status": "in_review",
+            "status": "submitted",
             "decided_at": null,
             "reason": null
           }
         ],
         "live_at": null,
         "test_access": "on",
-        "test_numbers": [
-          {
-            "phone_number": "+34600000012",
-            "status": "verified"
-          }
-        ]
+        "test_numbers": []
       }
     JSON
     result = client.phone.network.registrations.create(
@@ -1482,7 +1477,7 @@ RSpec.describe Didit::Resources::Phone do
             "reason": null
           }
         ],
-        "live_at": null,
+        "live_at": "2026-11-20T15:02:00Z",
         "test_access": "on",
         "test_numbers": [
           {
@@ -2086,17 +2081,17 @@ RSpec.describe Didit::Resources::Phone do
       {
         "registration_id": "sr_7c2d9e146a584b039e271d4f8a0b5c33",
         "country": "BR",
-        "status": "in_review",
+        "status": "submitted",
         "networks": [
           {
             "name": "Mobile network A",
-            "status": "approved",
-            "decided_at": "2026-11-20T15:02:00Z",
+            "status": "submitted",
+            "decided_at": null,
             "reason": null
           },
           {
             "name": "Mobile network B",
-            "status": "in_review",
+            "status": "submitted",
             "decided_at": null,
             "reason": null
           }
@@ -2153,7 +2148,7 @@ RSpec.describe Didit::Resources::Phone do
             "reason": "Use case not covered by the approval"
           }
         ],
-        "live_at": "2026-11-21T08:00:00Z"
+        "live_at": "2026-11-20T15:02:00Z"
       }
     JSON
     result = client.phone.silent.registrations.retrieve(

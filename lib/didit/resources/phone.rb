@@ -678,12 +678,15 @@ module Didit
         #
         # Update channel settings for multiple countries, the SMS route (`Route A` or `Route B`) and the routing
         # objective (`price`, `balanced` or `conversion`). The `sms`, `voice`, `whatsapp` and `silent` switches apply
-        # to delivery for the whole country. Didit checks each `closed_channels` entry on the initial send and every
-        # fallback hop. The entry blocks its channel when `signals.device_platform` matches a listed platform (`web`,
-        # `ios`, or `android`). Both `ipados` and `tvos` match `ios`. Omit `platforms` or pass `[]` to block the
-        # channel for every send. Listing all three platforms also blocks the channel for every send, including a send
-        # that omits `signals.device_platform`. A list of one or two platforms applies only when the send matches one
-        # of them. A restricted API key needs write access to `applications`.
+        # to delivery for the whole country. Silent verification is not available yet, so the `silent` switch cannot
+        # turn on a silent check. Switched off, it still closes the channel: [moving a
+        # verification](/standalone-apis/phone-verifications-next) to `silent` answers `400 channel_not_allowed`.
+        # Didit checks each `closed_channels` entry on the initial send and every fallback hop. The entry blocks its
+        # channel when `signals.device_platform` matches a listed platform (`web`, `ios`, or `android`). Both `ipados`
+        # and `tvos` match `ios`. Omit `platforms` or pass `[]` to block the channel for every send. Listing all three
+        # platforms also blocks the channel for every send, including a send that omits `signals.device_platform`. A
+        # list of one or two platforms applies only when the send matches one of them. A restricted API key needs
+        # write access to `applications`.
         #
         # +PATCH /v3/phone/countries/+
         #
@@ -1002,7 +1005,8 @@ module Didit
         # The answer carries the `decision` (`allow`, `review`, `challenge` or `block`), a `score` from 0 to 100, the
         # rules that decided, the flow policy's score and the conditions that met it, and an email block when an
         # address was scored. `challenge_channels` lists where a challenged verification may continue: SMS and voice
-        # are withheld.
+        # are withheld. `silent` can be listed, but silent verification is not available yet, so `silent` cannot
+        # deliver a verification.
         #
         # Send `ip_address` and `device_signals` when you have them; the `existing_user` flag tells the scoring a
         # returning user is asking. `trusted_user` with a `fraud_override` signed for this one request takes it past
@@ -1070,6 +1074,9 @@ module Didit
         # `sim_swap_within` is the window, in hours, after a SIM change in which a code is required instead of a
         # silent check, or the number is blocked. `daily_cap` stops new codes at this spend per day, in USD.
         #
+        # **Silent verification is not available yet.** No silent check runs, whatever these settings say. `silent` is
+        # accepted in `challenge_channels`, but it cannot deliver a verification.
+        #
         # **Authentication.** Send your application's API key in `x-api-key`.
         #
         # +PATCH /v3/phone/fraud/+
@@ -1077,9 +1084,10 @@ module Didit
         # @param level [String] standard, strict or custom
         # @param rules [Array<Hash>]
         # @param challenge_channels [Array<String>] Where a challenged verification may continue; SMS and voice are
-        #   withheld
+        #   withheld. `silent` is accepted, but silent verification is not available yet, so `silent` cannot deliver a
+        #   verification
         # @param sim_swap_within [Integer] Hours: after a SIM change in this window, ask for a code instead of silent,
-        #   or block
+        #   or block. Silent verification is not available yet, so no silent check runs
         # @param daily_cap [String, nil] New codes stop at this spend per day, in USD, as a decimal string with at
         #   most two decimals; `null` removes the cap
         # @param idempotency_key [String] sent as the Idempotency-Key header
@@ -1571,21 +1579,25 @@ module Didit
 
           # Ask the networks to approve a network feature
           #
-          # Ask the mobile networks to approve a network feature for one country, so your application can use it for
-          # production traffic there: `feature` (`silent_verification`, `sim_swap` or `number_verification`),
-          # `country`, `use_case`, `company_name` and the `website` where the flow runs, plus optionally the
-          # `networks` to ask, a `purpose` shown to them and your expected `monthly_volume`.
+          # Submit a request for the mobile networks to approve a network feature in one country: `feature`
+          # (`silent_verification`, which is not available yet, `sim_swap` or `number_verification`), `country`,
+          # `use_case`, `company_name` and the `website` where the flow runs, plus optionally the `networks` to ask, a
+          # `purpose` shown to them and your expected `monthly_volume`.
           #
-          # The answer is the registration with each network's decision (`networks[].status`) and the overall
-          # `status`: `submitted`, `in_review`, `approved`, `partly_approved` or `rejected`.
+          # The answer is the registration with the decision recorded for each network (`networks[].status`) and the
+          # overall `status`: `submitted`, `in_review`, `approved`, `partly_approved` or `rejected`. An approval does
+          # not mean the feature is active.
           #
-          # **Test access.** While the networks review, `test_access` is `on`: the feature answers for the
-          # registration's verified test numbers and marks those answers `test: true`. Add up to 5 with `POST
-          # /v3/phone/network/registrations/{registration_id}/test-numbers/`. It turns `off` once the registration is
-          # approved or rejected.
+          # **Test access.** While a network has still to decide, `test_access` is `on` and you can add up to 5 test
+          # numbers with `POST /v3/phone/network/registrations/{registration_id}/test-numbers/`. It turns `off` once
+          # every network has approved or rejected the request. Test access does not run silent checks:
+          # `silent_verification` answers for no number yet, verified test numbers included.
           #
-          # **One per feature, use case and country.** The same three again while one is open answers `409
-          # registration_exists`.
+          # **One open registration.** For `sim_swap` and `number_verification`, one per feature, use case and
+          # country. For `silent_verification`, one per country whatever the use case, and one created with `POST
+          # /v3/phone/silent/registrations/` counts too. Another one while it is open answers `409
+          # registration_exists`. A registration is open while its `status` is `submitted`, `in_review` or
+          # `partly_approved`; once it is `approved` or `rejected`, you can register again.
           #
           # **Authentication.** Send your application's API key in `x-api-key`.
           #
@@ -1688,8 +1700,11 @@ module Didit
           #
           # Track one feature approval, network by network: the feature, country and use case you submitted, the
           # overall `status`, each mobile network's decision (`status`, `decided_at` and, when it rejected the
-          # request, `reason`), `live_at` once the feature is live for you in the country, and the `test_numbers` that
-          # answer it while `test_access` is `on`.
+          # request, `reason`), `live_at` (when the first approval was recorded), `test_access` and the registration's
+          # `test_numbers`.
+          #
+          # These are recorded decisions: neither an approval nor `live_at` means the feature is active. Silent
+          # verification is not available yet, and a verified test number cannot run a silent check.
           #
           # **Authentication.** Send your application's API key in `x-api-key`.
           #
@@ -1715,12 +1730,15 @@ module Didit
           class TestNumbers < Didit::Resource
             # Add a test number while the networks review
             #
-            # Add a number you hold as a test number while the networks review a registration, so you can try the
-            # feature before it is approved: send it in E.164 (`phone_number`).
+            # Add a number you hold as a test number while the networks review a registration: send it in E.164
+            # (`phone_number`).
             #
             # Didit sends it a code and answers with `verification_id` and `status: code_sent`; check the code with
-            # `POST /v3/phone/check/` and the `verification_id`. Once the code is checked the number is `verified`,
-            # and the feature answers for it under test access, marked `test: true`.
+            # `POST /v3/phone/check/` and the `verification_id`. The number becomes `verified` when that check answers
+            # `Approved`. A correct code can still be declined, for example for a blocklisted number, and the number
+            # then stays `code_sent`. Rely on an approved live check to confirm that you hold the number: a sandbox
+            # application texts no phone, so its `verified` is simulated. Silent verification is not available yet, so
+            # a verified test number cannot run a silent check.
             #
             # **Limits.** A registration takes up to 5 test numbers (`409 too_many_test_numbers`), and test access
             # ends when the networks decide (`409 review_finished`).
@@ -1733,7 +1751,8 @@ module Didit
             #
             # @param registration_id [String] The registration id, `nr_` followed by 32 hexadecimal characters, as it
             #   was created.
-            # @param phone_number [String] A number you hold, in E.164. Didit sends it a code to confirm it.
+            # @param phone_number [String] A number you hold, in E.164. Didit sends it a code to check; in a sandbox
+            #   application the send is simulated and no phone is texted.
             # @param idempotency_key [String] sent as the Idempotency-Key header
             # @param request_options [Hash, nil] :timeout, :max_retries, :extra_headers, :extra_query, :extra_body
             # @return [Didit::Types::PhoneNetworkRegistrationTestNumber]
@@ -1753,8 +1772,8 @@ module Didit
 
             # Remove a test number
             #
-            # Remove a test number from a registration: it is deleted at once, the feature stops answering for it, and
-            # the number can be added again while test access is on.
+            # Remove a test number from a registration: it is deleted at once, and the number can be added again while
+            # test access is on.
             #
             # The number is in the path in E.164, URL-encoded: `+34600000012` becomes `%2B34600000012`.
             #
@@ -2193,20 +2212,22 @@ module Didit
           @registrations ||= Registrations.new(@client)
         end
 
-        # List where silent verification runs
+        # List silent verification coverage (not available yet)
         #
-        # Where silent verification runs: every country where at least one mobile network can run the check, and per
-        # country the networks that can. Read this instead of hardcoding a list, because coverage grows as networks
-        # approve the feature.
+        # **Not available yet.** No country or mobile network runs silent verification for live traffic, and phone
+        # verifications use a one-time code. The countries this returns, networks marked `live` included, do not mean
+        # you can use it today.
         #
-        # `approval` says whether a network answers for production traffic (`live`) or only while it approves
-        # production use (`test`), in which case it answers for the verified test numbers of a registration. `wifi`
-        # says whether the SIM check also runs over Wi-Fi, so a device without mobile data can still complete it.
+        # The countries and mobile networks listed for silent verification.
+        #
+        # This endpoint only reports that list. `approval` is the network's listed status, `live` or `test`, and
+        # `wifi` is whether the country is listed for checks over Wi-Fi. Neither permits a silent check, and verified
+        # test numbers cannot run one either. The example responses are illustrative.
         #
         # **Narrowing.** `country` answers for one ISO 3166-1 alpha-2 country.
         #
-        # **Before you start.** `POST /v3/phone/silent/eligibility/` answers for one number, and a silent check that
-        # cannot run falls back to the verification's code channels.
+        # **Before you start.** `POST /v3/phone/silent/eligibility/` compares one number with this list. To verify a
+        # number today, [send a one-time code](/standalone-apis/phone-send).
         #
         # **Authentication.** Send your application's API key in `x-api-key`.
         #
@@ -2229,31 +2250,45 @@ module Didit
           )
         end
 
-        # Check silent eligibility before you start
+        # Check silent eligibility (not available yet)
         #
-        # Whether a silent check can run for one number now, so you can decide whether to offer it before you start a
-        # verification. `eligible` is the answer and, when it is `false`, `reason` says why: `unsupported_network`
-        # (the number's mobile network cannot run the check), `not_mobile_data` (the device is not on mobile data) or
-        # `country_not_covered` (silent verification does not run in the number's country).
+        # **Not available yet.** No country or mobile network runs silent verification for live traffic, and phone
+        # verifications use a one-time code. Do not use this answer to decide what to offer your users until then.
         #
-        # `network` is the mobile network the number belongs to, `country` its ISO 3166-1 alpha-2 code, and
-        # `wifi_possible` whether the SIM check can still run over Wi-Fi when the device has no mobile data.
+        # Compares one number with the listed coverage. It does not permit or start a silent check, and `eligible:
+        # true` does not mean one can run. When `eligible` is `false`, `reason` gives the first of these that applies:
+        # `country_not_covered` (the number's country is not listed), `not_mobile_data` (you sent an IP address that
+        # Didit does not know as mobile data) or `unsupported_network` (the number's mobile network is unknown or not
+        # listed as `live`). The example responses are illustrative.
         #
-        # **Mobile data.** Send `ip_address`, the phone's public IP, to have the answer also confirm the device is on
-        # mobile data. Without it, the answer is about the network alone.
+        # `network` is the listed mobile network the number was matched to, `country` the number's ISO 3166-1 alpha-2
+        # code, and `wifi_possible` whether that country is listed for checks over Wi-Fi.
         #
-        # **What follows.** A verification that runs the silent check first falls back to its next code channel when
-        # the check cannot run.
+        # **Mobile data.** Send `ip_address`, the phone's public IP, to have the answer also consider whether Didit
+        # already knows that address as mobile data. This does not confirm the device's connection: for a listed
+        # country, an address Didit has no record of answers `not_mobile_data` even when the phone is on mobile data.
+        # The address is not used when the country is not listed, which answers `country_not_covered`. Without it, the
+        # answer is about the country and the network alone.
         #
-        # **Authentication.** Send your application's API key in `x-api-key`. To check a client SDK's publishable key
-        # as well, include it in `X-Publishable-Key`.
+        # **What follows.** Whatever the answer, verify the number with [a one-time
+        # code](/standalone-apis/phone-send).
+        #
+        # **Authentication.** Send your application's API key in `x-api-key`. Keep it on your server.
+        #
+        # To check a client SDK's publishable key as well, include it in `X-Publishable-Key` next to `x-api-key`, and
+        # also send `X-SDK-Platform` with the key's platform and the app it runs in: for a `web` key, `Origin` with
+        # one of its registered origins; for an `ios` or `android` key, `X-App-Id` with one of its registered app IDs
+        # and no `Origin`. A key sent without these details, or with details that do not match it, answers `401
+        # invalid_publishable_key`.
         #
         # **Rate limit.** Requests count against the key's budget; over it the answer is `429` with `Retry-After`.
         #
         # +POST /v3/phone/silent/eligibility/+
         #
         # @param phone_number [String] The number in international format (E.164), for example `+34600000012`.
-        # @param ip_address [String] The phone's public IP, so the answer also confirms the device is on mobile data.
+        # @param ip_address [String] The phone's public IP. Didit checks whether it already knows this address as
+        #   mobile data. It does not confirm the device's connection, and for a listed country, an address Didit has no
+        #   record of answers `not_mobile_data` even when the phone is on mobile data.
         # @param idempotency_key [String] sent as the Idempotency-Key header
         # @param request_options [Hash, nil] :timeout, :max_retries, :extra_headers, :extra_query, :extra_body
         # @return [Didit::Types::PhoneSilentEligibility]
@@ -2273,19 +2308,27 @@ module Didit
 
         # The +phone.silent.registrations+ resource.
         class Registrations < Didit::Resource
-          # Submit a country for carrier approval of silent verification
+          # Register a country for silent verification (not available yet)
           #
-          # Submit a country for carrier approval of silent verification, so silent checks run for your application's
-          # production traffic there: `country`, the `use_case` it runs in, your `company_name` and the `website`
-          # where the flow runs. Optionally name the `networks` to ask, your expected `monthly_volume` and links to
-          # `flow_screenshots`.
+          # **Not available yet.** No country or mobile network runs silent verification for live traffic, and phone
+          # verifications use a one-time code. Submitting a registration does not turn it on.
           #
-          # The answer is the registration. `status` starts `submitted`, moves to `in_review`, and ends as `approved`,
-          # `partly_approved` (some networks approved and some rejected) or `rejected`. `networks` lists each mobile
-          # network's own decision and `live_at` is when silent verification went live for you in the country.
+          # Submit a request for carrier approval of silent verification in one country: `country`, the `use_case` it
+          # runs in, your `company_name` and the `website` where the flow runs. Optionally name the `networks` to ask,
+          # your expected `monthly_volume` and links to `flow_screenshots`.
           #
-          # **One per country.** A country with an open registration answers `409 registration_exists`: track that one
-          # with `GET /v3/phone/silent/registrations/{registration_id}/` instead.
+          # The answer is the registration, which records the review. `status` starts `submitted` (the request is
+          # recorded) and can become `in_review`, `partly_approved` (at least one network approved, and the others
+          # rejected it or have not decided), `approved` or `rejected`. `networks` lists the decision recorded for
+          # each mobile network, and `live_at` is when the first approval was recorded. Neither an approval nor
+          # `live_at` means silent verification is active.
+          #
+          # **One per country.** Your application can have one open silent registration per country, whatever its
+          # `use_case` and whether it was created here or with `POST /v3/phone/network/registrations/`. Another one
+          # answers `409 registration_exists`, even for a different use case: track the open one with `GET
+          # /v3/phone/silent/registrations/{registration_id}/` instead. A registration is open while its `status` is
+          # `submitted`, `in_review` or `partly_approved`; once it is `approved` or `rejected`, you can register
+          # again.
           #
           # **Authentication.** Send your application's API key in `x-api-key`.
           #
@@ -2333,13 +2376,17 @@ module Didit
             )
           end
 
-          # Track a carrier approval, network by network
+          # Track a silent verification registration (not available yet)
+          #
+          # **Not available yet.** No country or mobile network runs silent verification for live traffic, and phone
+          # verifications use a one-time code. A registration does not turn it on.
           #
           # Track a carrier approval, network by network: the registration's `status`, each mobile network's decision
-          # (`status`, `decided_at` and, when it rejected the request, `reason`), and `live_at` once silent
-          # verification is live for you in the country.
+          # (`status`, `decided_at` and, when it rejected the request, `reason`), and `live_at`, when the first
+          # approval was recorded.
           #
-          # A registration that is `partly_approved` runs silent verification on the networks that approved it.
+          # These are recorded decisions. `approved`, `partly_approved` or a `live_at` date does not mean silent
+          # verification is active, on any network.
           #
           # **Authentication.** Send your application's API key in `x-api-key`.
           #
