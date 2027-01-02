@@ -12,9 +12,9 @@ module Didit
       VALUES = [DRAFT, PUBLISHED].freeze
     end
 
-    # Controls versioning. Omit to update the current version in place (drafts auto-publish). `published` on an
-    # already-published version creates and returns a NEW version. `draft` is only valid while the version is still a
-    # draft.
+    # Controls versioning. Omit to update the current version in place: a draft stays a draft until you send
+    # `published`. `published` on an already-published version creates and returns a NEW version. `draft` is only
+    # valid while the version is still a draft.
     module WorkflowsUpdateParamsStatus
       DRAFT = "draft"
       PUBLISHED = "published"
