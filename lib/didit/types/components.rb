@@ -14113,13 +14113,16 @@ module Didit
       field :service_id, "service_id", :string
     end
 
-    # The input data used for validation. Fields vary by country - see the Database Validation docs
-    # (`/core-technology/database-validation/overview`) for country-specific formats.
+    # Data reported for the check. Fields vary by country - see the Database Validation docs
+    # (`/core-technology/database-validation/overview`) for country-specific formats. For Dutch driving licences,
+    # `screened_data.national_id` may include the validated BSN in the response. Didit sends neither the licence BSN
+    # nor the card key to the Netherlands residential check (`nld_residential`).
     class SessionDecisionDatabaseValidationsScreenedData < Didit::Model
       field :last_name, "last_name", :string
       field :first_name, "first_name", :string
       field :tax_number, "tax_number", :string
       field :personal_number, "personal_number", :string
+      field :national_id, "national_id", :string
       field :document_number, "document_number", :string
       field :date_of_birth, "date_of_birth", :date
       field :document_type, "document_type", :string

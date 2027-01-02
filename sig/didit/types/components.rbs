@@ -12307,6 +12307,7 @@ module Didit
       def first_name: () -> String?
       def tax_number: () -> String?
       def personal_number: () -> String?
+      def national_id: () -> String?
       def document_number: () -> String?
       def date_of_birth: () -> Date?
       def document_type: () -> String?
