@@ -1233,6 +1233,7 @@ RSpec.describe Didit::Resources::Cases do
         {
           "node_id": "node_id-value",
           "status": "Not Finished",
+          "adverse_media_status": "not_requested",
           "total_hits": 1,
           "entity_type": "entity_type-value",
           "hits": [

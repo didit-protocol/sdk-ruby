@@ -17,6 +17,15 @@ module Didit
       VALUES: Array[String]
     end
 
+    module AmlScreenResponseAmlAdverseMediaStatus
+      NOT_REQUESTED: String
+      COMPLETED: String
+      PENDING: String
+      NOT_PERFORMED: String
+
+      VALUES: Array[String]
+    end
+
     module AmlScreenResponseAmlEntityType
       PERSON: String
       COMPANY: String
@@ -88,6 +97,7 @@ module Didit
 
     class AmlScreenResponseAml < Didit::Model
       def status: () -> String?
+      def adverse_media_status: () -> String?
       def total_hits: () -> Integer?
       def entity_type: () -> String?
       def hits: () -> Array[Didit::Types::AmlScreenResponseAmlHits]?

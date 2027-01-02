@@ -69,6 +69,19 @@ module Didit
       VALUES = [USER, BUSINESS].freeze
     end
 
+    # For saved standalone checks, read this field in `aml_screenings[]`. Workflows and older checks without a
+    # recorded request setting omit it. `not_requested` means news was disabled (default). `completed` means the
+    # search finished, even with no news hits. `pending` means unfinished and never indicates clearance.
+    # `not_performed` means news was unavailable and the search did not run.
+    module AMLScreeningAdverseMediaStatus
+      NOT_REQUESTED = "not_requested"
+      COMPLETED = "completed"
+      PENDING = "pending"
+      NOT_PERFORMED = "not_performed"
+
+      VALUES = [NOT_REQUESTED, COMPLETED, PENDING, NOT_PERFORMED].freeze
+    end
+
     # Known values of an open enum: the API may send others.
     module AMLScreeningHitsDatasets
       PEP = "PEP"
@@ -8905,6 +8918,7 @@ module Didit
     class AMLScreening < Didit::Model
       field :node_id, "node_id", :string
       field :status, "status", :string
+      field :adverse_media_status, "adverse_media_status", :string
       field :total_hits, "total_hits", :integer
       field :entity_type, "entity_type", :string
       field :hits, "hits", [:array, "AMLScreeningHits"]
@@ -13387,10 +13401,10 @@ module Didit
     end
 
     # Social footprint of the phone number: the online platforms it is registered on. Returned when a requested social
-    # check completes. Request it with `tier: "social"` on a Phone Risk lookup, or with `enable_social: true` on a
-    # risk-tier lookup or Phone Verification check. Every count may be null when no data was returned for it.
-    # `profiles_registered: 0` means the platforms were checked and the phone number was found on none of them - a
-    # valid, billable answer and a common synthetic-identity signal.
+    # check completes. Request it with `enable_social: true` on a risk-tier Phone Risk lookup or a Phone Verification
+    # check. Every count may be null when no data was returned for it. `profiles_registered: 0` means the platforms
+    # were checked and the phone number was found on none of them - a valid, billable answer and a common
+    # synthetic-identity signal.
     class PhoneSocialFootprint < Didit::Model
       field :profiles_registered, "profiles_registered", :integer
       field :profiles_checked, "profiles_checked", :integer

@@ -21,6 +21,22 @@ module Didit
       VALUES = [PERSON, COMPANY].freeze
     end
 
+    # `not_requested` means news was disabled (default). `completed` means the search finished, even with no news
+    # hits. `pending` means unfinished and never indicates clearance. `not_performed` means news was unavailable and
+    # the search did not run. If a saved search finishes later, Didit sends `data.updated`. A search can also stay
+    # `pending`, and then no `data.updated` follows for it: do not wait without a limit, keep the check uncleared,
+    # then review it yourself or send a new request, which runs and bills a new screening. `status.updated` does not
+    # mean the news search finished. Use `request_id` in `GET /v3/session/{request_id}/decision/` to retrieve the
+    # updated person or business decision.
+    module AmlScreenResponseAmlAdverseMediaStatus
+      NOT_REQUESTED = "not_requested"
+      COMPLETED = "completed"
+      PENDING = "pending"
+      NOT_PERFORMED = "not_performed"
+
+      VALUES = [NOT_REQUESTED, COMPLETED, PENDING, NOT_PERFORMED].freeze
+    end
+
     # Echo of the screened entity type.
     module AmlScreenResponseAmlEntityType
       PERSON = "person"
@@ -101,6 +117,7 @@ module Didit
 
     class AmlScreenResponseAml < Didit::Model
       field :status, "status", :string
+      field :adverse_media_status, "adverse_media_status", :string
       field :total_hits, "total_hits", :integer
       field :entity_type, "entity_type", :string
       field :hits, "hits", [:array, "AmlScreenResponseAmlHits"]

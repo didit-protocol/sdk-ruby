@@ -52,6 +52,7 @@ RSpec.describe Didit::Resources::Aml do
         "request_id": "d27c5509-7a66-45a9-b05e-d69d9f4c336a",
         "aml": {
           "status": "Approved",
+          "adverse_media_status": "not_requested",
           "total_hits": 0,
           "entity_type": "person",
           "hits": [],
