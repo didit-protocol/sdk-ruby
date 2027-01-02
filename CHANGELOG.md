@@ -1,5 +1,17 @@
 # Changelog
 
+## [2.110.0](https://github.com/didit-protocol/sdk-ruby/compare/v2.109.0...v2.110.0) (2027-01-02)
+
+
+### API changes that can break typed code
+
+* **spec:** `phone.assess_risk` (`POST /v3/phone/risk/`): request body `tier`: enum value "social" removed ([d891211](https://github.com/didit-protocol/sdk-ruby/commit/d891211de1bf94d54a16424682ee75624dbddb36))
+
+
+### Features
+
+* **spec:** sync API spec 2027-01-02 ([d891211](https://github.com/didit-protocol/sdk-ruby/commit/d891211de1bf94d54a16424682ee75624dbddb36))
+
 ## [2.109.0](https://github.com/didit-protocol/sdk-ruby/compare/v2.108.0...v2.109.0) (2027-01-02)
 
 
