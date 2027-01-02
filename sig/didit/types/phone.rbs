@@ -19,7 +19,6 @@ module Didit
     module PhoneAssessRiskParamsTier
       BASIC: String
       RISK: String
-      SOCIAL: String
 
       VALUES: Array[String]
     end

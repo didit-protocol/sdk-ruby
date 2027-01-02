@@ -62,6 +62,15 @@ module Didit
       VALUES: Array[String]
     end
 
+    module AMLScreeningAdverseMediaStatus
+      NOT_REQUESTED: String
+      COMPLETED: String
+      PENDING: String
+      NOT_PERFORMED: String
+
+      VALUES: Array[String]
+    end
+
     module AMLScreeningHitsDatasets
       PEP: String
       PEP_LEVEL_1: String
@@ -7442,6 +7451,7 @@ module Didit
     class AMLScreening < Didit::Model
       def node_id: () -> String?
       def status: () -> String?
+      def adverse_media_status: () -> String?
       def total_hits: () -> Integer?
       def entity_type: () -> String?
       def hits: () -> Array[Didit::Types::AMLScreeningHits]?
